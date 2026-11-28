@@ -206,6 +206,8 @@ def ancestors(e, parents):
 
 
 def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__.strip()); return 0
     names = candidates()
     idx = index(names)
     for name in names:

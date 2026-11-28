@@ -30,7 +30,7 @@ def _firmar_desktop():
     text = (
         "[Desktop Entry]\nType=Application\nName=Firmar documentos\n"
         "Comment=Firma PDF e imágenes con tu firma (hyprfrijol)\n"
-        f"Exec={ROOT}/scripts/hf-firmar %f\n"
+        f'Exec="{ROOT}/scripts/hf-firmar" %f\n'
         "Icon=org.gnome.Keysign\nTerminal=false\nCategories=Office;\n"
         "MimeType=application/pdf;image/png;image/jpeg;\nKeywords=firma;firmar;pdf;signature;\n"
     )
@@ -47,7 +47,7 @@ def _tareas_desktop():
     text = (
         "[Desktop Entry]\nType=Application\nName=Tareas\n"
         "Comment=Tu lista de pendientes con fecha (hyprfrijol)\n"
-        f"Exec={ROOT}/scripts/hf-tareas\n"
+        f'Exec="{ROOT}/scripts/hf-tareas"\n'
         "Icon=org.gnome.Todo\nTerminal=false\nCategories=Office;Utility;\n"
         "Keywords=tareas;pendientes;todo;lista;recordatorio;tasks;\n"
     )

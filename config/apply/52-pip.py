@@ -34,6 +34,8 @@ def hypr_lua(s, c):
     e = _bar_edges(s)
     left, top, right, bottom = e["izquierda"] + m, e["arriba"] + m, e["derecha"] + m, e["abajo"] + m
     corner = s.get("pipCorner", "sup-der")
+    if not isinstance(corner, str):
+        corner = "sup-der"
     free = s.get("pipFree")
     if corner == "libre" and isinstance(free, list) and len(free) == 2:
         fx = min(1.0, max(0.0, _num(free[0], 1.0)))

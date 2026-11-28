@@ -284,7 +284,7 @@ def hfai():
         ld.exec_module(_HFAI)
     return _HFAI
 
-def parse(text, s=None, wake=True, custom_ok=True):
+def parse(text, s=None, wake=True, custom_ok=True, fix=True):
     """Frase → intención (dict). Nunca ejecuta nada. intent == "unknown" si no la entiende."""
     s = s or settings()
     raw = text or ""
@@ -303,7 +303,7 @@ def parse(text, s=None, wake=True, custom_ok=True):
             return c
     # el reconocedor a veces tuerce el verbo («Repromuze», «Abrí»): se corrige la primera palabra si se parece mucho
     first = t.split(" ", 1)[0]
-    if first not in VERBS and len(first) >= 4:
+    if fix and first not in VERBS and len(first) >= 4:
         near = difflib.get_close_matches(first, VERBS, 1, 0.75)
         if near:
             t = near[0] + t[len(first):]
@@ -1031,6 +1031,10 @@ def selftest(ai=False):
     print(f"{n - bad}/{n} bien")
     return bad == 0
 
+# «sí», «venga, adelante», «mejor no»… sueltos contestan a Emma («¿Lo hago?»), no son órdenes (adelante = navegador)
+YESNO = re.compile(r"(?:(?:si|vale|ok|okey|okay|venga|adelante|hazlo|dale|claro|perfecto|genial|bueno|de acuerdo|por supuesto|"
+                   r"sin problema|exacto|eso|no|nop|cancela(?:lo)?|mejor no|no lo hagas|dejalo|olvidalo|ni hablar|espera)\s*)+")
+
 def main(argv):
     cmd = argv[0] if argv else ""
     rest = [a for a in argv[1:] if not a.startswith("--")]
@@ -1044,8 +1048,13 @@ def main(argv):
         it = parse(" ".join(rest))
         print(json.dumps({**it, "plan": plan_of(it)}, ensure_ascii=False)); return
     if cmd == "turn":     # conversación por voz (Dictado.qml): una orden que las reglas conocen se hace ya; si no, a Emma
-        it = parse(" ".join(rest))
-        if it["intent"] in ("unknown", "none"):
+        text = " ".join(rest)
+        it = parse(text)
+        if it["intent"] in ("unknown", "none") or YESNO.fullmatch(fold(clean(text))):
+            print(json.dumps({"chat": True})); return
+        # sin vuelta atrás: si es pregunta («¿Cierro la ventana?») o el verbo vino corregido («Cierras…»), que lo decida Emma
+        if (it["intent"] in ("lock", "power") or (it["intent"], it.get("op")) in (("window", "close"), ("browser", "close-tab"))) \
+                and ("?" in text or "¿" in text or parse(text, fix=False) != it):
             print(json.dumps({"chat": True})); return
         r = execute(it, no_ai=True)
         print(json.dumps({"chat": False, **it, **r}, ensure_ascii=False)); return

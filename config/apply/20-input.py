@@ -48,7 +48,7 @@ def hypr_lua(s, c):
         f'    left_handed = {_b(s.get("leftHanded", False))}, natural_scroll = {_b(s.get("mouseNatural", False))}, scroll_factor = {_num(s.get("mouseScroll", 1), 0.2, 5, 1)},',
         f'    touchpad = {{ tap_to_click = {_b(s.get("tapToClick", True))}, natural_scroll = {_b(s.get("naturalScroll", True))}, disable_while_typing = {_b(s.get("disableWhileTyping", True))},',
         f'        tap_and_drag = {_b(s.get("tapAndDrag", True))}, clickfinger_behavior = {_b(s.get("clickMethod") == "clickfinger")}, scroll_factor = {_num(s.get("touchpadScrollFactor", 1), 0.2, 5, 1)} }},',
-        f'    tablet = {{ output = {json.dumps(str(s.get("tabletOutput") or ""))}, left_handed = {_b(s.get("tabletLeftHanded", False))} }},',
+        f'    tablet = {{ output = {json.dumps(str(s.get("tabletOutput") or ""), ensure_ascii=False)}, left_handed = {_b(s.get("tabletLeftHanded", False))} }},',
         "} })",
         f'hl.config({{ misc = {{ middle_click_paste = {_b(s.get("middlePaste", True))} }} }})',
     ]
@@ -59,7 +59,7 @@ def hypr_lua(s, c):
         out += [
             "do",
             f"    local spec = {{ sensitivity = {tspeed}, scroll_method = \"{tscroll}\" }}",
-            f"    local names, seen = {{ {', '.join(json.dumps(n) for n in names)} }}, {{}}",
+            f"    local names, seen = {{ {', '.join(json.dumps(n, ensure_ascii=False) for n in names)} }}, {{}}",
             "    local ok, devs = pcall(hl.get_devices)",
             "    for _, d in ipairs(ok and devs or {}) do",
             "        local n = string.lower(d.name or \"\")",

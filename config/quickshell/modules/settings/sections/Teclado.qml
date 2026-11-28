@@ -1,6 +1,6 @@
 // Ajustes › Teclado y atajos — distribuciones xkb (evdev.lst), cambio de distribución, repetición, Bloq Num,
 // Bloq Mayús como Escape (config/apply/input.py) y atajos reales de Hyprland (hyprctl binds), reasignables
-// para las acciones de config/apply/keybind-actions.json (config/apply/keybinds.py).
+// para las acciones de config/apply/keybind-actions.json (config/apply/60-binds.py).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -58,8 +58,8 @@ RowLayout {
             onStreamFinished: {
                 try {
                     const seen = {};
-                    root.binds = JSON.parse(text).filter(b => !b.mouse && b.key && !/^XF86/.test(b.key))
-                        .map(b => ({ keys: root.modsOf(b.modmask).concat([root.keyOf(b.key)]).join(" + "), desc: b.description || "", disp: String(b.dispatcher).replace(/^HL\.Dispatcher\(|\)$/g, "") }))
+                    root.binds = JSON.parse(text).filter(b => !b.mouse && (b.key || b.keycode) && !/^XF86/.test(b.key))
+                        .map(b => ({ keys: root.modsOf(b.modmask).concat([root.keyOf(b.key || "code:" + b.keycode)]).join(" + "), desc: b.description || "", disp: String(b.dispatcher).replace(/^HL\.Dispatcher\(|\)$/g, "") }))
                         .filter(b => { const k = b.keys + b.desc; if (seen[k]) return false; seen[k] = true; return true; })
                         .sort((a, b) => (b.desc !== "") - (a.desc !== ""));
                 } catch (e) { root.binds = []; }
@@ -112,6 +112,7 @@ RowLayout {
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.ov }
             Dropdown {
+                visible: root.kb.length < 4   // hasta 4 distribuciones
                 Layout.fillWidth: true
                 flat: true
                 alignLeft: true
@@ -212,7 +213,7 @@ RowLayout {
         Txt { visible: right.list.length === 0; muted: true; text: root.binds.length ? "Ningún atajo coincide" : "No se pudieron leer los atajos (hyprctl binds)" }
         Mono { tech: true;
             Layout.fillWidth: true
-            text: right.list.length > 24 && !q.text ? (right.list.length - 24) + " más · busca para verlos · se guarda como hl.bind (config/apply/keybinds.py)" : "Se guarda como hl.unbind + hl.bind (config/apply/keybinds.py) · avisa si una tecla ya está en uso"
+            text: right.list.length > 24 && !q.text ? (right.list.length - 24) + " más · busca para verlos · se guarda como hl.bind (config/apply/60-binds.py)" : "Se guarda como hl.unbind + hl.bind (config/apply/60-binds.py) · avisa si una tecla ya está en uso"
         }
     }
 }

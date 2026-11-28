@@ -13,7 +13,10 @@ y, si estamos en la sesión de hyprfrijol y algo cambió, recarga Hyprland y kit
 Uso:  hf-apply [--no-reload] [--print]
       hf-apply set clave=valor [clave=valor…]     (atajo para cambiar ajustes desde la terminal)
 """
-import json, os, re, sys, subprocess, pathlib
+import fcntl, json, os, re, sys, subprocess, pathlib
+
+if __name__ == "__main__" and any(a in ("-h", "--help") for a in sys.argv[1:]):   # antes de las migraciones
+    print(__doc__.strip()); sys.exit(0)
 
 HOME = pathlib.Path.home()
 ROOT = pathlib.Path(os.environ.get("HF_ROOT") or pathlib.Path(__file__).resolve().parent.parent)
@@ -22,21 +25,25 @@ USER = HOME / ".config/hyprfrijol"
 SETTINGS = USER / "settings.json"
 # Funciones retiradas (perfiles de actividad, IA en el dictado) y la palabra «Frijol» → «Distro»: hf-migrate
 def _profiles_left():
+    # Nombres de antes por valor (dictationWakeWord «Frijol» → «Distro», aiName Samantha/Helpert/Harper → «Emma»):
+    # hf-migrate los cambia UNA vez y deja la marca; después, si el usuario vuelve a escribirlos, se respetan
+    if not (STATE / "migrated-nombres").exists():
+        return True
     if any((STATE / f).exists() for f in ("profile", "profile-bar", "profile.lua", "notify-policy")):
         return True
     try:
         t = SETTINGS.read_text()
     except Exception:
         return False
+    try:
+        d = json.loads(t)
+    except Exception:
+        d = None
     if any(f'"{k}"' in t for k in ("profiles", "profileRules", "notifyFavorites", "dictationAI")):
         return True
-    if '"dictationWakeWord": "Frijol"' in t:      # nombre de antes: pasa a «Distro» (hf-migrate)
-        return True
-    if re.search(r'"aiName":\s*"(Samantha|Helpert|Harper)"', t):   # asistente de antes: pasa a «Emma» (hf-migrate)
+    if isinstance(d, dict) and "Comando de voz" in (d.get("keybinds") or {}):   # atajo renombrado (0.31.0)
         return True
     if any(f'"{k}"' in t for k in ("webapps", "webappEngine", "webappPreload")):   # web apps (retiradas en 0.8.28)
-        return True
-    if '"Comando de voz"' in t:   # atajo renombrado (0.31.0)
         return True
     if '"barLive"' in t or '"notifDigestAuto"' in t or re.search(r'"barModules":\s*\[[^\]]*"(voz|dictado)"', t):   # 0.12.0
         return True
@@ -83,9 +90,10 @@ if not _mark.exists():
             if isinstance(_d, dict) and not all(k in _d for k in ("clipExpireDays", "aiHistoryDays")):
                 for _k in ("clipExpireDays", "aiHistoryDays"):
                     _d.setdefault(_k, 0)
-                _t = SETTINGS.with_suffix(".json.tmp")
+                _real = os.path.realpath(SETTINGS)   # si es un enlace (dotfiles), se escribe en su destino
+                _t = pathlib.Path(f"{_real}.{os.getpid()}.tmp")
                 _t.write_text(json.dumps(_d, ensure_ascii=False, indent=2))
-                os.replace(_t, SETTINGS)
+                os.replace(_t, _real)
         STATE.mkdir(parents=True, exist_ok=True)
         _mark.touch()
     except Exception:
@@ -101,7 +109,7 @@ def write_if_changed(path, text):
     path = pathlib.Path(os.path.realpath(path))      # si es un enlace (dotfiles), se escribe en su destino
     if path.exists() and path.read_text() == text:
         return False
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")   # con pid: dos hf-apply a la vez no comparten temporal
     tmp.write_text(text)
     tmp.replace(path)
     return True
@@ -560,7 +568,7 @@ def style_tokens(c, s):
     # Filo del cristal (Ajustes › Apariencia › «Filo del cristal»): "luz" deja el filo de luz brillante arriba
     # (el canto del cristal, como en las referencias); "plano" lo quita y el borde es un contorno uniforme.
     # Lo aplica Glass.qml (barra, dock, paneles, popups, notificaciones) en todas las superficies del shell.
-    S["flatRim"] = s.get("glassRim", "luz") == "plano"
+    S["flatRim"] = s.get("glassRim", "plano") == "plano"   # sin control en Ajustes desde que se quitó: plano, como Theme.qml
     if mat == "cristal":   # controles algo más redondos con cristal (los paneles van como las ventanas, más abajo)
         S.update(ctlRad=8)
     # Sombras de los paneles del shell (Glass): radio/desplazamiento del estilo y «Sombras» de Apariencia
@@ -817,6 +825,9 @@ def cmd_set(pairs):
     write_if_changed(SETTINGS, json.dumps(cur, indent=2, ensure_ascii=False) + "\n")
 
 def main(argv):
+    STATE.mkdir(parents=True, exist_ok=True)
+    lock = open(STATE / "apply.lock", "w")   # uno detrás de otro: Ajustes, la IA y la terminal pueden lanzarlo a la vez
+    fcntl.flock(lock, fcntl.LOCK_EX)
     if argv[:1] == ["toggle-mode"]:
         # Claro ⇄ oscuro (si estaba en «según la hora», pasa al contrario de lo que se ve ahora)
         s = settings()

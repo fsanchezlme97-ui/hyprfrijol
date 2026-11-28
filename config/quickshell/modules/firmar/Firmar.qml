@@ -109,6 +109,7 @@ Scope {
 
             Component.onCompleted: {
                 run(["mkdir", "-p", cache]);
+                run(["find", cache, "-type", "f", "-mtime", "+1", "-delete"]);   // páginas y fotos de días anteriores (las firmas van a su biblioteca)
                 sign(["status"], r => { if (r && r.backend !== undefined) win.st = r; });
                 refreshLib();
                 run(["sh", "-c", "getent passwd \"$USER\" | cut -d: -f5 | cut -d, -f1"], r => win.fullName = String(r || "").trim() || Quickshell.env("USER"));

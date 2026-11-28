@@ -2,7 +2,7 @@
 // Mientras está activo: píldora abajo con el pomodoro (o la hora), avisos en pausa («no molestar») y botón Salir.
 // Al salir se restaura el «no molestar» que hubiera antes.
 // focusBlock (Ajustes › Enfoque): mientras corre un bloque de foco del pomodoro se cierran las ventanas de esas
-// categorías (y las que se abran): youtube / pinterest / whatsapp → web apps del panel lateral (y clientes de WhatsApp),
+// categorías (y las que se abran): whatsapp → clientes de WhatsApp,
 // juegos → steam_app_* y gamescope, redes → clientes nativos de redes sociales, correo → Thunderbird, Evolution, Geary.
 // No toca pestañas del navegador.
 import QtQuick

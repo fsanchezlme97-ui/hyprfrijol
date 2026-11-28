@@ -204,7 +204,7 @@ ColumnLayout {
                             visible: root.cl.secret && root.form.proto !== "ssh" && (nameF.text.trim() || hostF.text.trim()) !== ""
                             kind: "link"
                             text: root.secrets[nameF.text.trim() || hostF.text.trim()] ? "Cambiar la contraseña guardada" : "Guardar contraseña en el llavero"
-                            onClicked: { Pkg.runInTerminal(root.cmd + " secret set " + JSON.stringify(nameF.text.trim() || hostF.text.trim()), "Contraseña"); later.restart(); }
+                            onClicked: { Pkg.runInTerminal(root.cmd + " secret set '" + (nameF.text.trim() || hostF.text.trim()).replace(/'/g, "'\\''") + "'", "Contraseña"); later.restart(); }
                         }
                     }
                     Txt {

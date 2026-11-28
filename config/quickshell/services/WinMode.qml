@@ -426,12 +426,12 @@ Singleton {
         }
         return false;
     }
-    // ¿Hay una ventana maximizada / a pantalla completa en el espacio visible del monitor?
-    function hasFullscreen(monName: string): bool {
+    // ¿Hay una ventana maximizada (bit 1) / a pantalla completa (bit 2) en el espacio visible del monitor?
+    function hasFullscreen(monName: string, mask: int): bool {
         HyprClients.refreshes;
         const m = HyprClients.monitorByName(monName);
         const id = m?.activeWorkspace?.id ?? 0;
-        return !!m && HyprClients.clients.some(c => c.workspace?.id === id && (c.fullscreen ?? 0) > 0);
+        return !!m && HyprClients.clients.some(c => c.workspace?.id === id && ((c.fullscreen ?? 0) & mask) !== 0);
     }
     // Arrastrar o redimensionar una ventana no avisa por IPC: mientras alguien use la ocultación inteligente
     // y haya ventanas flotantes a la vista, se mira la geometría cada poco

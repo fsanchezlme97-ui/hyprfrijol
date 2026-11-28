@@ -194,7 +194,8 @@ PanelWindow {
         id: bellWatch
         target: Notifs
         enabled: Settings.get("visualBell", false)
-        property int last: Notifs.count
+        property int last: 0
+        Component.onCompleted: last = Notifs.count
         function onCountChanged() {
             if (Notifs.count > bellWatch.last && !Notifs.dnd) flash.restart();
             bellWatch.last = Notifs.count;

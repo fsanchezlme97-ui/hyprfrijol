@@ -42,6 +42,10 @@ def say(s: str) -> None:
 
 
 def main() -> None:
+    if sys.argv[1:2] in (["-h"], ["--help"]):   # la ayuda es la cabecera de este archivo
+        with open(__file__) as f:
+            print("".join(l[2:] for l in f.readlines()[1:9]), end="")
+        return
     fds: dict[int, str] = {}
     last_scan = 0.0
     told = ""

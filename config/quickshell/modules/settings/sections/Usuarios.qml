@@ -84,13 +84,18 @@ RowLayout {
             "sh", on ? "on" : "off", me.name, sessionCmd]);
         later.restart();
     }
-    function setAdmin(u, on) { Quickshell.execDetached(["pkexec", "gpasswd", on ? "-a" : "-d", u, "wheel"]); later.restart(); }
+    // Administrador: «wheel» (Arch, Fedora…) o «sudo» (Debian, Ubuntu), el que exista; al quitarlo, de los dos
+    function setAdmin(u, on) {
+        Quickshell.execDetached(["pkexec", "sh", "-c", on ? 'getent group wheel >/dev/null && g=wheel || g=sudo; gpasswd -a "$1" "$g"'
+            : 'for g in wheel sudo; do id -nG "$1" | tr " " "\\n" | grep -qx "$g" && gpasswd -d "$1" "$g"; done; true', "sh", u]);
+        later.restart();
+    }
     function removeUser(u, files) { Quickshell.execDetached(["pkexec", "userdel"].concat(files ? ["-r"] : []).concat([u])); later.restart(); }
     readonly property string newName: newUser.text.trim()
     readonly property bool newValid: /^[a-z_][a-z0-9_-]{0,31}$/.test(newName) && !users.some(u => u.name === newName)
     function createUser() {
         const full = newFull.text.trim().replaceAll("'", "");
-        Pkg.runInTerminal("sudo useradd -m" + (newAdmin ? " -G wheel" : "") + (full ? " -c '" + full + "'" : "") + " " + newName + " && echo 'Elige la contraseña de " + newName + ":' && sudo passwd " + newName, "Nuevo usuario");
+        Pkg.runInTerminal("sudo useradd -m" + (newAdmin ? " -G \"$(getent group wheel >/dev/null && echo wheel || echo sudo)\"" : "") + (full ? " -c '" + full + "'" : "") + " " + newName + " && echo 'Elige la contraseña de " + newName + ":' && sudo passwd " + newName, "Nuevo usuario");
         adding = false; newUser.text = ""; newFull.text = ""; newAdmin = false;
         later.restart();
         laterLong.restart();

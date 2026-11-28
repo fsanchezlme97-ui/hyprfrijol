@@ -87,9 +87,10 @@ ColumnLayout {
         id: mdC
         Text {
             // Sin imágenes remotas dentro del texto: el modelo podría meter datos del contexto en la URL y se pedirían
-            // sin clic. Pasan a enlace; las <img> en HTML se quitan.
+            // sin clic. Pasan a enlace (también las de referencia, ![x][r]); fuera las <img> y las etiquetas HTML con
+            // background=, style= o src= (<table background>, background-image) y los bloques <style>, que Qt también carga.
             text: String(parent?.modelData?.text ?? "").replace(/!\[([^\]]*)\]\(\s*<?(https?:[^)\s>]+)>?[^)]*\)/gi, "[$1]($2)")
-                .replace(/<img\b[^>]*>/gi, "")
+                .replace(/!\[/g, "[").replace(/<img\b[^>]*>/gi, "").replace(/<style\b[^>]*>[\s\S]*?(<\/style>|$)/gi, "").replace(/<[a-z][^>]*\b(background|style|src)\s*=[^>]*>/gi, "")
             textFormat: Text.MarkdownText
             wrapMode: Text.Wrap
             color: root.color

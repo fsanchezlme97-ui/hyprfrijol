@@ -69,7 +69,7 @@ play_file() {
   mh="$(hyprctl monitors -j 2>/dev/null | jq '[.[] | if (.transform % 2) == 1 then .width else .height end] | max // 0')"
   [ "${mh:-0}" -gt 0 ] || { printf '%s' "$f"; return; }
   IFS=, read -r vh vf < <(ffprobe -v error -select_streams v:0 -show_entries stream=height,r_frame_rate -of csv=p=0 "$f" 2>/dev/null)
-  vf="${vf:-30/1}"; vf=$(( ${vf%/*} / ${vf#*/} ))
+  vf="${vf:-30/1}"; case "${vf#*/}" in ''|0|*[!0-9]*) vf=30 ;; *) vf=$(( ${vf%/*} / ${vf#*/} )) ;; esac   # 0/0: sin fps conocidos
   # Ya está bien (no más de un 15 % mayor que la pantalla y sin fps de sobra): el original
   if [ "${vh:-0}" -le $((mh * 115 / 100)) ] && [ "${vf:-0}" -le "$fps" ]; then printf '%s' "$f"; return; fi
   [ "${vh:-0}" -gt "$mh" ] || mh="$vh"
@@ -422,7 +422,16 @@ case "${1:-next}" in
   _thumb)  thumb_of "$2" >/dev/null; exit 0 ;;
   vthumbs) mkdir -p "$THUMBS"; while IFS= read -r f; do is_motion "$f" && printf '%s\t%s\n' "$f" "$(thumb_of "$f")"; done < <(list all); exit 0 ;;
   thumb)   mkdir -p "$THUMBS"; thumb_of "$(readlink -f "$2")"; echo; exit 0 ;;
-  add)     shift; mkdir -p "$DIR"; for f in "$@"; do cp -n -- "$f" "$DIR/"; printf '%s\n' "$DIR/$(basename -- "$f")"; done; exit 0 ;;
+  add)     shift; mkdir -p "$DIR"
+           for f in "$@"; do
+             # Ya hay otro distinto con ese nombre: «nombre (1).ext» libre (como hf-fileact); si es el mismo, no se copia
+             b="$(basename -- "$f")"; out="$DIR/$b"; i=1
+             while [ -e "$out" ] && ! cmp -s -- "$f" "$out"; do
+               case "$b" in *.*) out="$DIR/${b%.*} ($i).${b##*.}" ;; *) out="$DIR/$b ($i)" ;; esac; i=$((i + 1))
+             done
+             [ -e "$out" ] || cp -- "$f" "$out"
+             printf '%s\n' "$out"
+           done; exit 0 ;;
   deps)    for b in mpvpaper ffmpeg ffmpegthumbnailer linux-wallpaperengine; do printf '%s %s\n' "$b" "$(command -v "$b" >/dev/null && echo 1 || echo 0)"; done; exit 0 ;;
   pick-animated)
     F=""

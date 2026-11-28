@@ -129,7 +129,8 @@ Item {
     RowLayout {
         id: right
         visible: !root.secondary
-        x: root.compact ? (wave.active ? wave.x + wave.width + root.gapC : left.x + left.implicitWidth + root.gapC) : parent.width - implicitWidth - 3
+        // en isla no lee wave.x (que fuera de isla lee right.x): evita el bucle de binding al cambiar de disposición
+        x: root.compact ? left.x + left.implicitWidth + root.gapC + (wave.active ? wave.width + root.gapC : 0) : parent.width - implicitWidth - 3
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
         Repeater { model: root.zoneR; delegate: zoneItem }

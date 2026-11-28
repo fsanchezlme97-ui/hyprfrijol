@@ -52,7 +52,7 @@ Todo vive en `config/quickshell/`. Cada vista es un módulo en `modules/<carpeta
 | matugen | AUR | cargo | cargo | cargo | nixpkgs |
 | Puntos de restauración | Snapper + snap-pac (btrfs) | Snapper (btrfs) | Timeshift o Snapper si btrfs | Snapper (de serie) | generaciones de Nix |
 
-- Escribe las funciones que dependen de la distro (actualizaciones, instalar herramientas, restauración) detrás de un único script `hf-pkg` con un `case` por gestor, como hace `install.sh`.
+- Las funciones que dependen de la distro (actualizaciones, instalar herramientas, restauración) llevan un `case` por gestor en su propio script, como `install.sh` (un único `hf-pkg` se descartó: ver PENDIENTES.md).
 - Más adelante: PKGBUILD para AUR, spec para COPR y un flake de Nix con módulo de home-manager.
 
 ## API del shell (para atajos, scripts y la IA)

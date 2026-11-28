@@ -307,7 +307,8 @@ RowLayout {
                     model: root.locales.map(l => [l, root.langName(l)])
                     current: root.sysLang
                     popupWidth: 300
-                    onPicked: k => { Quickshell.execDetached(["localectl", "set-locale", "LANG=" + k]); later.restart(); }
+                    // set-locale borra lo que no se le pase: se conservan los formatos (LC_*) de /etc/locale.conf
+                    onPicked: k => { Quickshell.execDetached(["sh", "-c", 'localectl set-locale "LANG=$1" $(grep -E "^LC_[A-Z_]+=" /etc/locale.conf 2>/dev/null | tr -d "\\"\'")', "sh", k]); later.restart(); }
                 }
             }
             LabeledRow {

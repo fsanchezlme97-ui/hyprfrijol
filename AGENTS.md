@@ -102,7 +102,7 @@ docs/                 Documentación de usuario
 ## Atajos y acciones
 
 - Los atajos se definen en `config/hypr/frijol/binds.lua` y acciones en `config/apply/keybind-actions.json`.
-- La chuleta visual lee `docs/BINDS.md`.
+- La chuleta visual (Super + /) lee `hyprctl binds -j`; `docs/BINDS.md` es la lista para leer.
 
 ## Plugins de Omarchy
 

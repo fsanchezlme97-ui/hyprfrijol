@@ -244,7 +244,7 @@ DENY_KEYS = re.compile(r"^(ai[A-Z]|privateApps$|windowMode$|monitors$|kb|binds?$
                        r"|office$|taskManager$|volumeMixer$|welcomeDone$|primaryMonitor$|printer|remote|vnc|cockpit|sync"
                        r"|plugins|autostart|lock|idleLock|gpuMode|updatesSnapshot|weatherLat|weatherLon|wallhavenPurity"
                        r"|voiceCommands|voiceAliases|voiceAiFallback|barCustom|barActions|rdp|safeMode|omarchy|hfUpdate|updatesMode$|devicesAuto"
-                       r"|dictationWake|calendarIcs|webSearch$|clipboardAutoPaste$)"
+                       r"|dictationWake|calendarIcs|webSearch$|clipboardAutoPaste$|hiddenFromCapture$)"
                        r"|(Cmd|Command|Exec|Script|Path|Paths|Url|Urls|Key|Keys|Token|Secret|Password|Env)$")
 # Etiquetas de claves frecuentes que no están en SET_KEYS
 KEY_LABELS = {"barHeight": "Alto de la barra", "fontScale": "Tamaño de letra", "uiScale": "Escala de la interfaz",
@@ -1296,13 +1296,15 @@ def recap_save(messages):
     s = settings()
     if s.get("aiMemory", True) is False:
         return {"ok": False, "error": "La memoria está desactivada"}
-    if provider_for(s, "quick")[0] not in LOCAL_PROVIDERS:   # la conversación no sale del equipo para resumirla
+    prov, sq = provider_for(s, "quick")
+    if prov not in LOCAL_PROVIDERS:   # la conversación no sale del equipo para resumirla
         return {"ok": False, "error": "El resumen solo se hace con un modelo local"}
     conv = "\n".join(f"{'Usuario' if m.get('role') == 'user' else 'Asistente'}: {' '.join(str(m.get('text') or '').split())[:600]}"
                      for m in messages if isinstance(m, dict) and m.get("role") in ("user", "ai") and str(m.get("text") or "").strip())
     if conv.count("Usuario:") < 1 or len(conv) < 40:
         return {"ok": False, "error": "Conversación demasiado corta"}
-    text = transform_text(RECAP_PROMPT, redact(conv[-6000:], s)[0]).replace("```", "")
+    # sin transform_text: su respaldo podría ser un proveedor externo
+    text = (PROVIDERS[prov](RECAP_PROMPT, [{"role": "user", "text": redact(conv[-6000:], s)[0]}], "", sq) or "").replace("```", "")
     text = " ".join(redact(text, s)[0].split())[:RECAP_MAX]
     if not text:
         return {"ok": False, "error": "Sin resumen"}
@@ -1414,7 +1416,7 @@ def snapshot():
         "wallpaper": (STATE / "wallpaper-path").read_text().strip() if (STATE / "wallpaper-path").exists() else None,
         "dnd": (STATE / "dnd").exists(),
         "workspace": jrun(["hyprctl", "activeworkspace", "-j"]).get("id"),
-        "focus": run(QS + ["ipc", "call", "shell", "current"]) == "enfoque",
+        "focus": run(QS + ["ipc", "call", "shell", "focused"]) == "true",
     }
 
 def qs_call(*args):
@@ -1452,7 +1454,8 @@ def exec_action(a):
         else:
             qs_call("pomodoro", "toggle" if v == "pause" else "reset")
     elif t == "focus":
-        qs_call("shell", "focus")
+        on = _bool(v)
+        qs_call("shell", "focus") if on is None else qs_call("shell", "setFocus", "true" if on else "false")
     elif t == "open":
         qs_call("shell", "open", v)
     elif t == "window":
@@ -1732,14 +1735,19 @@ def do_undo(uid):
     types = {a["type"] for a in acts}
     keys = [a["key"] for a in acts if a["type"] == "set"]
     if keys:
-        cur = load(SETTINGS, {}) or {}
+        cur = load(SETTINGS, None) if SETTINGS.exists() else {}
+        if not isinstance(cur, dict):       # ilegible: reescribirlo con {} perdería todos los ajustes
+            return {"error": "No se pudo leer settings.json; no se deshizo nada"}
         for k in keys:
             if k in b["settingsPresent"]:
                 cur[k] = (b.get("settingsAll") or {}).get(k, b["settings"].get(k))
             else:
                 cur.pop(k, None)
         SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-        SETTINGS.write_text(json.dumps(cur, indent=2, ensure_ascii=False) + "\n")
+        real = pathlib.Path(os.path.realpath(SETTINGS))   # respeta un settings.json enlazado (dotfiles)
+        tmp = real.with_name(real.name + f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False) + "\n")
+        os.replace(tmp, real)
         subprocess.run([str(ROOT / "scripts/hf-apply")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for r in reversed(rec.get("undo") or []):
         try:
@@ -1753,7 +1761,7 @@ def do_undo(uid):
     if "workspace" in types and b.get("workspace"):
         run(["hyprctl", "dispatch", f"hl.dsp.focus({{ workspace = {int(b['workspace'])} }})"])
     if "focus" in types:
-        qs_call("shell", "focus")
+        qs_call("shell", "setFocus", "true" if b.get("focus") else "false")
     (UNDO / f"{uid}.json").unlink(missing_ok=True)
     return {"ok": True}
 
@@ -2410,10 +2418,21 @@ def capture_text(image=None):
         if not img.is_file():
             return ""
     else:
+        st = settings()
         img = HOME / ".cache/hyprfrijol/ai-capture.png"
-        img.parent.mkdir(parents=True, exist_ok=True)
-        if subprocess.run(["grim", str(img)], capture_output=True).returncode != 0:
+        if private_visible(st):
+            img.unlink(missing_ok=True)       # la anterior tampoco se adjunta (attached_image la usaría 1 h)
             return ""
+        img.parent.mkdir(parents=True, exist_ok=True)
+        old_umask = os.umask(0o077)
+        try:
+            ok = subprocess.run(["grim", str(img)], capture_output=True).returncode == 0
+        finally:
+            os.umask(old_umask)
+        if not ok or private_visible(st):     # o apareció una app privada mientras se capturaba
+            img.unlink(missing_ok=True)
+            return ""
+        os.chmod(img, 0o600)
     if not shutil.which("tesseract"):
         return ""
     return run(["tesseract", str(img), "-", "-l", "spa+eng"], timeout=30)[:4000]
@@ -3251,10 +3270,6 @@ def opencode_model_id(s):
     """El modelo que se usaría ahora mismo (el elegido, o el automático)."""
     return str(s.get("aiModel") or "").strip() or opencode_auto()
 
-def opencode_sees_images(s):
-    """¿El modelo que va a responder ve imágenes de verdad? Lo dice el catálogo de OpenCode."""
-    return "image" in (opencode_caps(opencode_model_id(s)).get("in") or [])
-
 def opencode_candidates(s):
     """Los modelos a probar, en orden: el que elegiste (en Ajustes o al repetir con otro), el que tiene OpenCode
     configurado, el último que respondió y los que hay disponibles. Con el de este turno («repetir con otro modelo»)
@@ -3289,10 +3304,9 @@ def opencode_retry(e):
         return True, True
     return (True, False) if e.code in (429, 502, 503, 504) else (False, False)
 
-def opencode_answer(prompt, s, timeout=None, files=None):
+def opencode_answer(prompt, s, timeout=None):
     """La respuesta de OpenCode: se prueba con el modelo que toca y, si falla (cuota agotada, sin clave, saturado),
-    con otro sin preguntar. → (texto, modelo que respondió). Con «files» (imágenes) va por sesión: el generador de
-    texto no admite adjuntos."""
+    con otro sin preguntar. → (texto, modelo que respondió)."""
     dead = set()      # proveedores que no sirven (cuota agotada o sin clave): se saltan todos sus modelos
     last = None
     for cand in opencode_candidates(s):
@@ -3300,10 +3314,7 @@ def opencode_answer(prompt, s, timeout=None, files=None):
         if p in dead:
             continue
         try:
-            if files:
-                out = opencode_session_ask(prompt, opencode_pair(cand), files, timeout)
-            else:
-                out = opencode_generate(prompt, opencode_pair(cand), timeout)
+            out = opencode_generate(prompt, opencode_pair(cand), timeout)
         except AIError as e:
             last = e
             skip, dead_prov = opencode_retry(e)
@@ -3318,59 +3329,11 @@ def opencode_answer(prompt, s, timeout=None, files=None):
         return out, cand
     raise last or AIError("OpenCode no tiene modelos que respondan")
 
-def opencode_file(img):
-    """Una imagen para la sesión de OpenCode: (mime, base64, ruta) → {"uri", "name", "mime", "source"}."""
-    import base64, hashlib
-    mime, b64, _path = img
-    ext = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}.get(mime, ".png")
-    try:
-        IMG_DIR.mkdir(parents=True, exist_ok=True)
-        dst = IMG_DIR / ("oc-" + hashlib.sha1(str(b64).encode()).hexdigest()[:16] + ext)
-        if not dst.exists():
-            dst.write_bytes(base64.b64decode(b64))
-        uri = "file://" + str(dst)
-        name = dst.name
-    except Exception:
-        uri, name = "file://" + str(_path), pathlib.Path(str(_path)).name
-    return {"uri": uri, "name": name, "mime": mime, "source": {"type": "inline", "data": str(b64)}}
-
-def opencode_session_ask(prompt, model, files=None, timeout=None):
-    """Pregunta a OpenCode por una sesión (la vía que admite archivos: los modelos que ven imágenes las reciben de
-    verdad). Al terminar, la sesión se borra: no queda rastro de lo que se le enseñó."""
-    lim = timeout or WAIT or 120
-    s = opencode_http("POST", "/api/session", {"title": "hyprfrijol", "model": model}, timeout)
-    sid = ((s or {}).get("data") or {}).get("id")
-    if not sid:
-        raise AIError("OpenCode no creó la sesión")
-    try:
-        body = {"text": prompt}
-        if files:
-            body["files"] = [opencode_file(f) for f in files]
-        opencode_http("POST", f"/api/session/{sid}/prompt", body, timeout)
-        t0 = time.time()
-        while time.time() - t0 < lim:
-            j = opencode_http("GET", f"/api/session/{sid}/message", timeout=20)
-            for m in ((j or {}).get("data") or []):
-                if not isinstance(m, dict) or m.get("type") != "assistant":
-                    continue
-                txt = "".join(c.get("text") or "" for c in (m.get("content") or [])
-                              if isinstance(c, dict) and c.get("type") == "text")
-                if txt.strip():
-                    return txt
-            time.sleep(0.7)
-        raise AIError("OpenCode no respondió a tiempo")
-    finally:
-        try:
-            opencode_http("DELETE", f"/api/session/{sid}", timeout=10)
-        except AIError:
-            pass
-
 def call_opencode(system, messages, ctx_text, s):
     prompt = claude_input(messages, ctx_text)[0]
-    # Las imágenes van de verdad si el modelo las ve (lo dice el catálogo de OpenCode); si no, su OCR.
-    imgs = [x for m in messages for x in (m.get("_imgs") or [])]
-    files = imgs if imgs and opencode_sees_images(s) else None
-    out, _ = opencode_answer(f"{system}\n\n=====\n\n{prompt}", s, files=files)
+    # Solo texto (las imágenes, por su OCR): la vía de OpenCode que admite adjuntos (/api/session/…/prompt) arranca su
+    # agente, con herramientas, y lo que se viera en una captura podría hacerle actuar sin tu aprobación
+    out, _ = opencode_answer(f"{system}\n\n=====\n\n{prompt}", s)
     return out
 
 def opencode_models():
@@ -3541,7 +3504,7 @@ def provider_vision(prov, s):
     if prov == "ollama":
         return ollama_vision(s)
     if prov == "opencode":
-        return opencode_sees_images(s)
+        return False          # solo texto: ver call_opencode
     return prov in ("claude-code", "gemini", "openai-compatible", "mock")
 
 # ---------------------------------------------------------------- cuentas (hf-ai account)
@@ -4574,7 +4537,7 @@ def plan_out(text, actions, s=None, code=""):
     always = set((s or settings()).get("aiAlwaysApprove") or [])
     return {"text": text.strip(), "actions": actions, "labels": [p["label"] for p in plan], "plan": plan,
             "confirm": any(p["confirm"] for p in plan), "code": code, "error": None,
-            "auto": bool(plan) and all(p["kind"] in always and not p["confirm"] for p in plan)}
+            "auto": bool(plan) and all(p["kind"] in always and not p["confirm"] and p.get("undo") for p in plan)}
 
 # ---- «¿cuál?»: un paso de pantalla con gemelos (hf-screen resolve → "choices") espera a que el usuario elija
 CHOICE = HOME / ".cache/hyprfrijol/ai-choice.json"

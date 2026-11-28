@@ -99,7 +99,7 @@ PanelWindow {
         running: Shell.lazyModules && win.chatHeld && !win.shown
         onTriggered: {
             const c = chatLoader.item;
-            if (c && (c.busy || c.capturing || c.messages.length || c.pending.length || c.winInfo)) return;
+            if (Shell.convOn || (c && (c.busy || c.capturing || c.messages.length || c.pending.length || c.pendingDocs.length || c.winInfo))) return;
             win.chatHeld = false;
             Qt.callLater(() => gc());
         }
@@ -211,7 +211,7 @@ PanelWindow {
         if (Settings.barSmartHide) {
             WinMode.overrides; WinMode.mode;
             const ws = pinMon?.activeWorkspace?.id ?? -1;
-            if (WinMode.isFloat(ws) || WinMode.hasFullscreen(pinScreen?.name ?? "")) return 0;
+            if (WinMode.isFloat(ws) || WinMode.hasFullscreen(pinScreen?.name ?? "", 3)) return 0;
         }
         return Settings.barThickness + Settings.barOffset;
     }

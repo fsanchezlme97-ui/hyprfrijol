@@ -20,6 +20,8 @@
 #      settings.json.antes-de-helpert).
 #      «Helpert» → «Harper» (0.10.28), igual (copia en settings.json.antes-de-harper).
 #      «Harper» → «Emma» (0.29.0), igual (copia en settings.json.antes-de-emma).
+#      Estos cambios de nombre por valor (y «Frijol» → «Distro») se hacen UNA sola vez: luego queda la marca
+#      ~/.local/state/hyprfrijol/migrated-nombres y, si vuelves a escribir uno de esos nombres, se respeta.
 #      Barra simplificada (0.28.0): barMode fija/flotante + barLayout, barHeight 32/34/36, «inteligente» → «retraer»,
 #      waveStyle barras/onda/agujas y fuera island* (copia en settings.json.antes-barra-simple).
 #      Estilo único Math (0.9.0): «estilo» pasa a «math» y SkySoul a «transparencia: true» (copia en
@@ -45,8 +47,9 @@ run()  { if [ "$DRY" = 1 ]; then [ "$QUIET" = 1 ] || { printf '  [dry-run]'; pri
 
 # ---------- Funciones retiradas ----------
 retire_features() {
-  local st="$HOME/.local/state/$NEW" cfg="$HOME/.config/$NEW/settings.json" root
+  local st="$HOME/.local/state/$NEW" cfg="$HOME/.config/$NEW/settings.json" root names=0
   root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+  [ -e "$st/migrated-nombres" ] || names=1   # 1 = aún toca cambiar los nombres de antes (solo una vez)
   # Perfiles de actividad (hf-profile): estado
   local pol=""; [ -f "$st/notify-policy" ] && pol="$(tr -d '[:space:]' < "$st/notify-policy")"
   if { [ "$pol" = favoritos ] || [ "$pol" = silencio ]; } && [ -e "$st/dnd" ] && [ ! -s "$st/dnd" ]; then
@@ -91,17 +94,17 @@ with open(tmp, "w") as f:
 os.replace(tmp, p)
 PY
   fi
-  # Dictado sin IA (dictationAI retirada) y palabra de órdenes «Frijol» → «Distro» (solo si era la de antes)
-  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and ("dictationAI" in d or str(d.get("dictationWakeWord","")).strip().lower()=="frijol") else 1)' "$cfg" 2>/dev/null; then
+  # Dictado sin IA (dictationAI retirada) y palabra de órdenes «Frijol» → «Distro» (solo si era la de antes y una vez)
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and ("dictationAI" in d or (sys.argv[2]=="1" and str(d.get("dictationWakeWord","")).strip().lower()=="frijol")) else 1)' "$cfg" "$names" 2>/dev/null; then
     local bak="$cfg.antes-sin-ia-dictado"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
     say "Dictado: quito dictationAI (el dictado ya no usa IA) y la palabra «Frijol» pasa a «Distro» en $cfg (copia: $bak)"
     run cp -p "$cfg" "$bak"
-    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$names" <<'PY'
 import json, os, sys
 p = os.path.realpath(sys.argv[1])
 d = json.load(open(p))
 d.pop("dictationAI", None)
-if str(d.get("dictationWakeWord", "")).strip().lower() == "frijol":
+if sys.argv[2] == "1" and str(d.get("dictationWakeWord", "")).strip().lower() == "frijol":
     d["dictationWakeWord"] = "Distro"
 tmp = p + ".tmp"
 with open(tmp, "w") as f:
@@ -142,7 +145,7 @@ os.replace(tmp, p)
 PY
   fi
   # Asistente «Samantha» (0.8.13) → «Helpert» (0.8.20); la personalidad solo si era la de fábrica (huella sha256)
-  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Samantha" else 1)' "$cfg" 2>/dev/null; then
+  if [ "$names" = 1 ] && [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Samantha" else 1)' "$cfg" 2>/dev/null; then
     local bak="$cfg.antes-de-helpert"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
     say "Asistente: «Samantha» pasa a llamarse «Helpert» en $cfg (copia: $bak)"
     run cp -p "$cfg" "$bak"
@@ -161,7 +164,7 @@ os.replace(tmp, p)
 PY
   fi
   # Asistente «Helpert» (0.8.20) → «Harper» (0.10.28); la personalidad solo si era la de fábrica (huella sha256)
-  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Helpert" else 1)' "$cfg" 2>/dev/null; then
+  if [ "$names" = 1 ] && [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Helpert" else 1)' "$cfg" 2>/dev/null; then
     local bak="$cfg.antes-de-harper"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
     say "Asistente: «Helpert» pasa a llamarse «Harper» en $cfg (copia: $bak)"
     run cp -p "$cfg" "$bak"
@@ -180,7 +183,7 @@ os.replace(tmp, p)
 PY
   fi
   # Asistente «Harper» (0.10.28) → «Emma» (0.29.0); la personalidad solo si era la de fábrica (huella sha256)
-  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Harper" else 1)' "$cfg" 2>/dev/null; then
+  if [ "$names" = 1 ] && [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Harper" else 1)' "$cfg" 2>/dev/null; then
     local bak="$cfg.antes-de-emma"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
     say "Asistente: «Harper» pasa a llamarse «Emma» en $cfg (copia: $bak)"
     run cp -p "$cfg" "$bak"
@@ -198,6 +201,8 @@ with open(tmp, "w") as f:
 os.replace(tmp, p)
 PY
   fi
+  # Marca: los cambios de nombre por valor de arriba ya no se repiten (hf-apply la mira para no lanzarnos por ellos)
+  [ "$DRY" = 1 ] || { mkdir -p "$st"; : > "$st/migrated-nombres"; }
   # Web apps (retiradas en 0.8.28): cierra las que sigan abiertas, borra sus lanzadores y el enlace de hf-webapp y
   # quita sus claves de settings.json (copia en settings.json.antes-sin-webapps). Sus sesiones guardadas
   # (~/.local/share/hyprfrijol/webapps) no se tocan: se pueden borrar a mano.

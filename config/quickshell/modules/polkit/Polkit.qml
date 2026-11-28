@@ -58,7 +58,9 @@ Scope {
         if (!flow || !flow.isResponseRequired) return;
         busy = true;
         error = "";
-        flow.submit(field.text);
+        // vacío al responder: si PAM hace otra pregunta (un código), no se escribe pegado a la contraseña
+        const t = field.text; field.text = "";
+        flow.submit(t);
     }
     function cancel(): void {
         if (preview) { console.info("[polkit] (HF_TRY) cancelar"); return; }

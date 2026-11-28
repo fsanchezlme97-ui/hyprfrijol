@@ -26,6 +26,7 @@ def hypr_lua(s, c):
             continue
         if o.get("from"):
             out.append(f"hl.unbind({_q(o['from'])})")
+        out.append(f"hl.unbind({_q(o['to'])})")   # la tecla de destino deja lo que hacía (hl.bind suma, no sustituye)
         out.append(f"hl.bind({_q(o['to'])}, {lua}, {{ description = {_q(desc)} }})")
     # sobreamplificar (Ajustes › Sonido): la tecla de volumen sube hasta el 150 %
     if s.get("overAmplify"):

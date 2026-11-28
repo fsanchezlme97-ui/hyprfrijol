@@ -150,7 +150,7 @@ disable_plugins() {
   local id; id="$(snapshot "antes de desactivar los plugins")" && say "Copia guardada: $id"
   [ "$DRY" = 1 ] && { echo "  (dry-run) settings.json: pluginsAutoload=false, plugins.*.on=false, omarchy*Autoload/Enabled=false"; return 0; }
   mkdir -p "$USERCFG"
-  local cur='{}'
+  local cur='{}' real; real="$(readlink -f "$SETTINGS")"   # si es un enlace (dotfiles), se escribe en su destino
   [ -s "$SETTINGS" ] && jq -e 'type == "object"' "$SETTINGS" >/dev/null 2>&1 && cur="$(cat "$SETTINGS")"
   # Claves conocidas (pluginsAutoload, plugins.*.on, omarchyPlugins: interruptor general de los plugins de Omarchy)
   # + cualquier otro interruptor booleano «omarchy…Autoload/Enabled»
@@ -158,7 +158,7 @@ disable_plugins() {
       | (if (.plugins | type) == "object" then .plugins |= with_entries(if (.value | type) == "object" then .value.on = false else . end) else . end)
       | with_entries(if (.key | test("^omarchy.*(Autoload|Enabled|Plugins?On)$"; "i")) and (.value | type) == "boolean" then .value = false else . end)
       | (if (.omarchyPlugins | type) == "object" then .omarchyPlugins |= with_entries(if (.value | type) == "object" then .value.on = false elif (.value | type) == "boolean" then .value = false else . end) else .omarchyPlugins = false end)' \
-      <<<"$cur" > "$SETTINGS.tmp" && mv -f "$SETTINGS.tmp" "$SETTINGS"
+      <<<"$cur" > "$real.tmp" && mv -f "$real.tmp" "$real"
   reapply
   if in_session && ! is_safe && have hyprctl; then hyprctl plugin list 2>/dev/null | grep -q 'Plugin' && warn "Hay plugins cargados ahora mismo: se quitan al reiniciar la sesión"; fi
   say "Plugins desactivados ✓ (vuelve a activarlos en Ajustes › Plugins)"

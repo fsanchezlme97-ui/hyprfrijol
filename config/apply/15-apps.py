@@ -17,8 +17,8 @@ def hypr_lua(s, c):
     if fm:
         cmd = FM.get(fm, fm)
         if _installed(cmd):
-            out.append("HF.files = " + json.dumps(cmd))
+            out.append("HF.files = " + json.dumps(cmd, ensure_ascii=False))
     term = s.get("terminal")
     if term:
-        out.append("HF.terminal = " + json.dumps(term))
+        out.append("HF.terminal = " + json.dumps(term, ensure_ascii=False))   # Lua no entiende \u00f1: settings.lua entero se descartaba
     return out

@@ -26,14 +26,13 @@
   "Herramientas": "hl.dsp.global(\"hf:herramientas\")",
   "Dictado": "hl.dsp.global(\"hf:dictado\")",
   "Conversación por voz": "hl.dsp.global(\"hf:comando\")",
-  "Hablar con el asistente": "hl.dsp.global(\"hf:hablar\")",
   "Portapapeles": "hl.dsp.global(\"hf:portapapeles\")",
   "Historial del portapapeles": "hl.dsp.global(\"hf:portapapeles\")",
   "Emojis": "hl.dsp.global(\"hf:emojis\")",
   "Agenda": "hl.dsp.global(\"hf:agenda\")",
   "Notificaciones": "hl.dsp.global(\"hf:notificaciones\")",
   "Organizar ventanas": "hl.dsp.global(\"hf:snap\")",
-  "Cambiar de ventana": "hl.dsp.global(\"hf:alttab\")",
+  "Cambiar de ventana": "hl.dsp.global(\"hf:altnext\")",
   "Captura": "hl.dsp.global(\"hf:captura\")",
   "Captura (como Impr Pant)": "hl.dsp.global(\"hf:captura\")",
   "Modo sin distracciones": "hl.dsp.global(\"hf:enfoque\")",
@@ -67,5 +66,8 @@
   "Proporción + / columna más ancha": "HF.scroll(\"colresize +conf\", hl.dsp.layout(\"splitratio +0.1\"))",
   "Cambiar división / columna propia": "HF.scroll(\"promote\", hl.dsp.layout(\"togglesplit\"))",
   "Encajar las columnas a la vista": "HF.scroll(\"fit visible\")",
-  "Ver todas las columnas juntas / la activa completa": "HF.scrollMosaic"
+  "Ver todas las columnas juntas / la activa completa": "HF.scrollMosaic",
+  "Centro de aplicaciones": "hl.dsp.global(\"hf:herramientas\")",
+  "Mover columna ← / ventana a la pantalla de la izquierda": "HF.scroll(\"swapcol l\", hl.dsp.window.move({ monitor = \"l\" }))",
+  "Mover columna → / ventana a la pantalla de la derecha": "HF.scroll(\"swapcol r\", hl.dsp.window.move({ monitor = \"r\" }))"
 }

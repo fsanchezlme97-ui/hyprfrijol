@@ -118,22 +118,17 @@ b(mod .. " + P",           hl.dsp.window.pin(),               { description = "F
 -- En desplazamiento: Super + Alt + J saca la ventana a una columna propia; Super + ñ / ´ cambian el ancho de la
 -- columna entre ⅓, ½, ⅔ y toda la pantalla (scrolling:explicit_column_widths)
 b(mod .. " + ALT + J",     HF.scroll("promote", hl.dsp.layout("togglesplit")), { description = "Cambiar división / columna propia" })
-for i, k in ipairs({ "SEMICOLON", "code:47" }) do
-    b(mod .. " + " .. k, HF.scroll("colresize -conf", hl.dsp.layout("splitratio -0.1")),
-      { repeating = true, description = i == 1 and "Proporción − / columna más estrecha" or nil })
-end
-for i, k in ipairs({ "APOSTROPHE", "code:48" }) do
-    b(mod .. " + " .. k, HF.scroll("colresize +conf", hl.dsp.layout("splitratio +0.1")),
-      { repeating = true, description = i == 1 and "Proporción + / columna más ancha" or nil })
-end
+-- Solo por código (ñ/; y ´/' según la distribución): con el símbolo también, en «us» saltaban dos pasos y en «es» el
+-- apóstrofo (code:20) abría además la chuleta
+b(mod .. " + code:47", HF.scroll("colresize -conf", hl.dsp.layout("splitratio -0.1")),
+  { repeating = true, description = "Proporción − / columna más estrecha" })
+b(mod .. " + code:48", HF.scroll("colresize +conf", hl.dsp.layout("splitratio +0.1")),
+  { repeating = true, description = "Proporción + / columna más ancha" })
 b(mod .. " + CTRL + F",    HF.scroll("fit visible"),          { description = "Encajar las columnas a la vista" })
 b(mod .. " + CTRL + SHIFT + F", HF.scrollMosaic,              { description = "Ver todas las columnas juntas / la activa completa" })
-b("CTRL + " .. mod .. " + BACKSLASH", hl.dsp.window.resize({ x = 640, y = 480, "exact" }))
+b("CTRL + " .. mod .. " + BACKSLASH", hl.dsp.window.resize({ x = 640, y = 480, exact = true }))
 -- Super + arrastrar mueve / redimensiona cualquier ventana, también las que capturan el teclado (RustDesk, máquinas
 -- virtuales, juegos): con ellas el arrastre normal va a lo de dentro y Super no llegaría a Hyprland (dont_inhibit)
--- Cada clic, sin quitárselo a la app (non_consuming): el modo «Ocultas» esconde las flotantes al hacer clic fuera
-b("mouse:272", hl.dsp.global("hf:clic"), { non_consuming = true })
-b("mouse:273", hl.dsp.global("hf:clic"), { non_consuming = true })
 b(mod .. " + mouse:272",   hl.dsp.window.drag(),   { mouse = true, dont_inhibit = true, description = "Mover la ventana (arrastrar)" })
 b(mod .. " + mouse:273",   hl.dsp.window.resize(), { mouse = true, dont_inhibit = true, description = "Cambiar el tamaño de la ventana (arrastrar)" })
 
@@ -235,7 +230,8 @@ local function zoom(d)
     hl.config({ cursor = { zoom_factor = math.max(1.0, math.min(3.0, z + d)) } })
 end
 for _, k in ipairs({ "MINUS", "code:82" }) do b(mod .. " + " .. k, function() zoom(-0.3) end, { repeating = true }) end
-for _, k in ipairs({ "EQUAL", "code:21", "code:86" }) do b(mod .. " + " .. k, function() zoom(0.3) end, { repeating = true }) end
+-- code:21 es «=» en us y «¡» en es (con EQUAL además, en us subía dos pasos)
+for _, k in ipairs({ "code:21", "code:86" }) do b(mod .. " + " .. k, function() zoom(0.3) end, { repeating = true }) end
 
 -- ── Sesión ────────────────────────────────────────────────────────────────────
 b(mod .. " + L",              exec(S .. "/hf-lock"),            { description = "Bloquear" })

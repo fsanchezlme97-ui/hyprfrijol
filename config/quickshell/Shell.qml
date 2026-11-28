@@ -196,6 +196,8 @@ Singleton {
         function preload(view: string): void { root.preload(view); }      // carga diferida: crear la vista en segundo plano
         function current(): string { return root.view; }
         function focus(): void { root.setFocusMode(!root.focusMode); }
+        function setFocus(on: bool): void { if (on !== root.focusMode) root.setFocusMode(on); }
+        function focused(): bool { return root.focusMode; }
         function game(): void { root.setGameMode(!root.gameMode); }
         function toggleBar(): void { root.barHidden = !root.barHidden; }
         function setAiSpeaking(on: bool): void { root.aiSpeaking = on; }

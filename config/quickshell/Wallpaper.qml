@@ -199,6 +199,8 @@ PanelWindow {
         Shell.locked || ["energia", "bienvenida", "vista"].includes(Shell.view))
     property bool sentPause: false
     onPausedChanged: if (primary) syncPause()
+    // La nueva principal no sabe qué mandó la anterior: reenviar el estado (si no, el vídeo podía quedarse parado)
+    onPrimaryChanged: if (primary) { sentPause = !paused; syncPause(); }
     function syncPause() {
         if (paused === sentPause) return;
         sentPause = paused;

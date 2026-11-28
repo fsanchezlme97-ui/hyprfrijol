@@ -173,7 +173,9 @@ RowLayout {
                     const apps = Settings.get("syncApps", true) ? "pacman -Qqe > apps-pacman.txt; command -v flatpak >/dev/null && flatpak list --app --columns=application > apps-flatpak.txt; " : "";
                     const walls = Settings.get("syncWallpapers", false) ? "mkdir -p fondos; cp -u \"$(xdg-user-dir PICTURES)\"/Wallpapers/* \"$(xdg-user-dir PICTURES)\"/Fondos/* fondos/ 2>/dev/null; " : "";
                     syncProc.command = ["sh", "-c", "cd ~/.config/hyprfrijol && { [ -d .git ] || git init -q; } && "
-                        + "{ grep -qx 'secrets/' .gitignore 2>/dev/null || echo 'secrets/' >> .gitignore; } && " + apps + walls   // las claves nunca al remoto
+                        // las claves, el perfil (600: foto, equipo, acceso remoto) y las copias de settings.json nunca al remoto
+                        + "for p in secrets/ perfil.json 'settings.json.*'; do grep -qxF \"$p\" .gitignore 2>/dev/null || echo \"$p\" >> .gitignore; done && "
+                        + "git rm -r -q --cached --ignore-unmatch secrets perfil.json 'settings.json.*' >/dev/null 2>&1; " + apps + walls
                         + "git add -A && { git commit -qm \"hyprfrijol: $(date '+%F %T')\" || true; } && { git remote get-url origin >/dev/null 2>&1 && git push -q -u origin HEAD 2>&1 && echo OK-PUSH || echo OK-LOCAL; }"];
                     syncProc.running = true;
                 }

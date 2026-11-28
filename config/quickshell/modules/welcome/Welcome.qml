@@ -215,7 +215,8 @@ Scope {
                     anchors.fill: parent; flat: true; popupWidth: 280
                     model: root.locales.map(l => [l, root.localeLabel(l)])
                     current: root.lang
-                    onPicked: l => { root.lang = l; Quickshell.execDetached(["localectl", "set-locale", "LANG=" + l, "LC_TIME=" + (root.region || l)]); }
+                    // set-locale borra lo que no se le pase: se conservan los demás formatos (LC_*) de /etc/locale.conf
+                    onPicked: l => { root.lang = l; Quickshell.execDetached(["sh", "-c", 'localectl set-locale "LANG=$1" "LC_TIME=$2" $(grep -E "^LC_[A-Z_]+=" /etc/locale.conf 2>/dev/null | grep -v "^LC_TIME=" | tr -d "\\"\'")', "sh", l, root.region || l]); }
                 }
             }
             Row44 {
@@ -234,7 +235,7 @@ Scope {
                     readonly property var kb: Settings.get("kbLayouts", ["latam", "us"])
                     model: [["latam", "Español (Latinoamérica)"], ["es", "Español (España)"], ["us", "English (US)"], ["us:intl", "English (US, internacional)"], ["gb", "English (UK)"], ["br", "Português (Brasil)"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"]]
                     current: kb[0]
-                    onPicked: k => Settings.set("kbLayouts", [k].concat(kb.filter(x => x !== k)).slice(0, 3))
+                    onPicked: k => Settings.set("kbLayouts", [k].concat(kb.filter(x => x !== k)).slice(0, 4))   // como Ajustes › Teclado (hasta 4)
                 }
             }
             Row44 {

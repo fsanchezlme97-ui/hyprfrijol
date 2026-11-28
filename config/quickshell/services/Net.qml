@@ -23,7 +23,9 @@ Singleton {
     function openPortal(): void { Quickshell.execDetached(["xdg-open", "http://neverssl.com"]); }
     onPortalChanged: if (portal) Quickshell.execDetached(["sh", "-c", 'a=$(timeout 6h notify-send -a Red -i network-wireless -A abrir="Abrir la página de acceso" "Esta red pide iniciar sesión" "Abre la página del portal para conectarte a internet."); [ "$a" = abrir ] && xdg-open http://neverssl.com']);
 
-    function refresh(): void { status.running = true; }
+    // Un aviso que llega mientras se lee el estado no se pierde: se vuelve a leer al terminar
+    property bool again: false
+    function refresh(): void { if (status.running) again = true; else status.running = true; }
     function setWifi(on: bool): void { Quickshell.execDetached(["nmcli", "radio", "wifi", on ? "on" : "off"]); wifiEnabled = on; later.restart(); }
     function scan(): void { scanner.running = true; }
     function connect(ssid: string, password: string): void {
@@ -62,7 +64,7 @@ Singleton {
 
     Process {
         id: status
-        command: ["sh", "-c", "nmcli -t -f WIFI radio; nmcli -t -f TYPE,STATE,CONNECTION device | grep ':connected:' | head -1; nmcli -t -f ACTIVE,SSID,SIGNAL device wifi 2>/dev/null | grep '^yes' | head -1; echo \"conn:$(nmcli networking connectivity 2>/dev/null)\""]
+        command: ["sh", "-c", "nmcli -t -f WIFI radio; nmcli -t -f TYPE,STATE,CONNECTION device | grep ':connected:' | head -1; nmcli -t -f ACTIVE,SSID,SIGNAL device wifi list --rescan no 2>/dev/null | grep '^yes' | head -1; echo \"conn:$(nmcli networking connectivity 2>/dev/null)\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n");
@@ -76,6 +78,7 @@ Singleton {
                 root.portal = root.connected && l.includes("conn:portal");
             }
         }
+        onExited: if (root.again) { root.again = false; running = true; }
     }
     Process {
         id: scanner

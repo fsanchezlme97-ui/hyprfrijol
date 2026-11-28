@@ -98,15 +98,15 @@ ColumnLayout {
     Section {
         Layout.fillWidth: true
         title: "Bloquear durante el foco"
-        Txt { Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap; text: "Las web apps y ventanas de estas categorías se cierran o no se abren mientras corre un bloque de foco." }
+        Txt { Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap; text: "Las ventanas de estas categorías se cierran o no se abren mientras corre un bloque de foco (no toca pestañas del navegador)." }
         Flow {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
-                model: [["youtube", "YouTube"], ["pinterest", "Pinterest"], ["whatsapp", "WhatsApp"], ["juegos", "Juegos"], ["redes", "Redes sociales"], ["correo", "Correo"]]
+                model: [["whatsapp", "WhatsApp"], ["juegos", "Juegos"], ["redes", "Redes sociales"], ["correo", "Correo"]]
                 Chip {
                     required property var modelData
-                    readonly property var list: Settings.get("focusBlock", ["youtube", "juegos", "redes"])
+                    readonly property var list: Settings.get("focusBlock", [])
                     text: modelData[1]
                     on: list.includes(modelData[0])
                     onClicked: Settings.set("focusBlock", on ? list.filter(x => x !== modelData[0]) : list.concat([modelData[0]]))

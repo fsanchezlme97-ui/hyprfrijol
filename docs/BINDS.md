@@ -80,8 +80,8 @@ La tecla `Super` es la clave modificadora principal (normalmente la tecla de Win
 | `Super + Ctrl + Espacio` | Modo de ventanas de este espacio |
 | `Super + P` | Fijar encima |
 | `Super + Alt + J` | Cambiar división / columna propia |
-| `Super + ñ` / `'` | Proporción − / columna más estrecha |
-| `Super + ç` / `¡` | Proporción + / columna más ancha |
+| `Super + ñ` (`;` en us) | Proporción − / columna más estrecha |
+| `Super + ´` (`'` en us) | Proporción + / columna más ancha |
 | `Super + arrastrar` | Mover ventana |
 | `Super + clic derecho arrastrar` | Redimensionar ventana |
 | `Super + izquierda` | Mitad izquierda / columna anterior |
@@ -110,7 +110,7 @@ La tecla `Super` es la clave modificadora principal (normalmente la tecla de Win
 
 | Atajo | Acción |
 |---|---|
-| `Super + -` / `+` | Lupa (zoom) |
+| `Super + -` / `¡` (`=` en us) | Lupa (zoom) |
 | `Super + L` | Bloquear |
 | `Super + Shift + L` | Suspender |
 | `Super + Escape` | Menú de energía |

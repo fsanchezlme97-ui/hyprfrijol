@@ -53,7 +53,8 @@ def _shadow(s, c, glass):
 def hypr_lua(s, c):
     out = []
     deco = []
-    if s.get("rounding") is not None and not s.get("_focus"):
+    # un valor raro («x», true) deja el redondeo del estilo que ya pone hf-apply, como su style_tokens
+    if isinstance(s.get("rounding"), (int, float)) and not isinstance(s.get("rounding"), bool) and not s.get("_focus"):
         deco.append(f"rounding = {int(s['rounding'])}")
     q = s.get("blurQuality", "equilibrada")
     if s.get("blurAuto", True):

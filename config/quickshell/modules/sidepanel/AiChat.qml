@@ -75,7 +75,9 @@ Item {
         : ["Resume mis notificaciones", "Temporizador de 10 min para el té", "Pon la barra arriba y el fondo lago", "Cierra las ventanas de Firefox"]
 
     function focusInput() { input.forceActiveFocus(); }
-    function clear() { stopRun(); runIdx = -1; queued = null; messages = []; notice = null; busy = false; applyingIdx = -1; chatProc.running = false; liveText = ""; liveSteps = []; modelMenu = -1; input.text = ""; pending = []; pendingDocs = []; captureText = ""; historyFile = ""; winInfo = null; showHistory = false; showLog = false; showMemory = false; focusInput(); }
+    // Guarda ya lo pendiente de la conversación que se deja (histTimer escribe 800 ms después de cada cambio)
+    function flushHistory() { if (histTimer.running) { histTimer.stop(); histTimer.triggered(); } }
+    function clear() { flushHistory(); if (chatProc.running) killed++; stopRun(); runIdx = -1; queued = null; messages = []; notice = null; busy = false; applyingIdx = -1; chatProc.running = false; liveText = ""; liveSteps = []; modelMenu = -1; input.text = ""; pending = []; pendingDocs = []; captureText = ""; historyFile = ""; winInfo = null; showHistory = false; showLog = false; showMemory = false; focusInput(); }
     function setWindow(w) { if (w && w.address) { winInfo = w; useWindow = true; } Qt.callLater(focusInput); }
     function patch(i, p) { const m = messages.slice(); m[i] = Object.assign({}, m[i], p); messages = m; }
     // Cada mensaje lleva su hora (t, ms de época): el pie del mensaje y los separadores por día (Hoy, Ayer, «lun 17 nov»)
@@ -263,6 +265,7 @@ Item {
     property string liveText: ""
     property var liveSteps: []
     property bool gotFinal: false
+    property int killed: 0
     property double sentAt: 0
     function send(model) {
         busy = true;
@@ -287,6 +290,7 @@ Item {
     // Cortar la respuesta: se queda lo que ya llegó (sin acciones: no estaban completas)
     function stop() {
         if (!busy) return;
+        if (chatProc.running) killed++;     // su salida (código 15) llega después: no es un fallo
         busy = false;
         gotFinal = true;
         chatProc.running = false;
@@ -365,6 +369,7 @@ Item {
         onStarted: { write(sendIn); sendIn = ""; stdinEnabled = false; }
         stdout: SplitParser { onRead: line => root.onLine(line) }
         onExited: code => {
+            if (root.killed > 0) { root.killed--; return; }    // lo cortamos nosotros (stop, clear, otra conversación)
             if (root.gotFinal || !root.busy) return;
             // por reply(): el error se ve en el panel (y en una notificación si está cerrado)
             root.reply({ error: code !== 0 ? "hf-ai falló (código " + code + ")." : "hf-ai terminó sin responder." });
@@ -418,7 +423,9 @@ Item {
             onStreamFinished: {
                 let r = {};
                 try { r = JSON.parse(text); } catch (e) {}
-                if (r.error) root.push({ role: "ai", text: r.error, error: true, local: true });
+                if (!text.trim()) r = { error: "hf-ai apply no respondió: no se aplicó nada." };
+                if (root.convApplySay) { root.convApplySay = false; root.convSay(r.error ? "No pude hacerlo: " + r.error : "Hecho."); }
+                if (r.error) { root.applyingIdx = -1; root.push({ role: "ai", text: r.error, error: true, local: true }); }
                 else {
                     // si mientras tanto se vació el chat o se abrió otra conversación, ese plan ya no está
                     if (root.applyingIdx >= 0 && root.applyingIdx < root.messages.length) root.patch(root.applyingIdx, { state: "applied", undo: r.undo ?? "" });
@@ -542,7 +549,7 @@ Item {
             histWriter.sendIn = (
                                   JSON.stringify({ messages: msgs.map(m => ({ role: m.role, text: m.text, images: m.images ?? [], files: m.files ?? [], labels: m.labels ?? [], plan: m.plan ?? [],
                                                                               steps: m.steps ?? [], code: m.code ?? "",
-                                                                              state: m.state ?? "", error: !!m.error,
+                                                                              state: m.state ?? "", undo: m.undo ?? "", error: !!m.error,
                                                                               t: m.tApprox ? 0 : (m.t ?? 0), ms: m.ms ?? 0, model: m.model ?? "", fallback: !!m.fallback })) }, null, 1));
             histWriter.stdinEnabled = true;
             histWriter.running = true;
@@ -596,18 +603,28 @@ Item {
         sayProc.running = false; sayProc.command = [Paths.script("hf-ai"), "speak", t]; sayProc.running = true;
     }
     Process { id: sayProc; onExited: Shell.convTurnDone() }
+    // El plan que Emma leyó en voz alta con «¿Lo hago?»: solo ese se aprueba por voz (no uno viejo que nunca se leyó)
+    property int convPlanIdx: -1
+    property bool convApplySay: false       // decir «Hecho.» cuando hf-ai apply termine, no antes
     Connections {
         target: Shell
+        function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; } }
         function onConvAsk(text) {
             const p = root.plain(text).replace(/^(emma|oye|vale)\s+/, "").replace(/\s*por favor$/, "");
             const i = root.messages.length - 1, last = root.messages[i];
-            const waiting = !root.busy && last && last.role === "ai" && (last.actions ?? []).length > 0 && !last.state;
+            const waiting = !root.busy && i === root.convPlanIdx && last && last.role === "ai" && (last.actions ?? []).length > 0 && !last.state;
+            root.convPlanIdx = -1;
             if (waiting && /^(s[ií]|claro|dale|hazlo|adelante|ok|okey|vale|de acuerdo|perfecto|s[ií] hazlo|apl[ií]calo|aplica)$/.test(p)) {
-                root.push({ role: "user", text: text }); root.apply(i); root.convSay("Hecho."); return;
+                root.push({ role: "user", text: text }); root.apply(i);
+                if (root.applyingIdx === i) root.convApplySay = true;
+                else root.convSay("Ahora no puedo: hay otro cambio aplicándose.");
+                return;
             }
             if (waiting && /^(no|nop|mejor no|no lo hagas|d[eé]jalo|cancela|cancelar)$/.test(p)) {
                 root.push({ role: "user", text: text }); root.discard(i); root.convSay("De acuerdo, no lo hago."); return;
             }
+            // una respuesta de antes (la conversación anterior, o algo escrito en el panel) no se queda con este turno
+            if (root.busy) { root.convReply = false; root.stop(); }
             root.convReply = true;
             root.ask(text);
             if (!root.busy) { root.convReply = false; Shell.convTurnDone(); }   // no salió (ocupado o vacío): a escuchar
@@ -631,12 +648,14 @@ Item {
         // conversación por voz: reply() pone busy a false antes de añadir la respuesta; se lee justo después
         if (convReply) {
             convReply = false;
-            if (!Shell.convOn) return;      // la conversación terminó mientras pensaba: no contesta en voz alta
-            Qt.callLater(() => {
-                const m = root.messages[root.messages.length - 1];
+            // si la conversación terminó mientras pensaba, no contesta en voz alta (pero sigue la cola y el registro)
+            if (Shell.convOn) Qt.callLater(() => {
+                const k = root.messages.length - 1, m = root.messages[k];
                 if (!m || m.role !== "ai") { Shell.convTurnDone(); return; }
                 if (m.error) { root.convSay("Perdona, algo ha fallado: " + m.text); return; }
-                const plan = (m.actions ?? []).length && !m.state;
+                // un plan que se aplica solo (applyingIdx) ya no pregunta
+                const plan = (m.actions ?? []).length && !m.state && root.applyingIdx !== k;
+                if (plan) root.convPlanIdx = k;
                 root.convSay(m.text + (plan ? " " + (m.labels ?? []).join(". ") + ". ¿Lo hago?" : ""));
             });
         }
@@ -683,9 +702,12 @@ print(json.dumps(out[:300]))
             onStreamFinished: {
                 try {
                     const d = JSON.parse(text);
+                    root.flushHistory();
+                    // nada de la conversación anterior: ni pregunta en cola (antes de busy = false, que la lanzaría)
+                    root.queued = null;
+                    if (chatProc.running) root.killed++;
                     root.busy = false; chatProc.running = false; root.notice = null;
-                    // nada de la conversación anterior: ni pregunta en cola
-                    root.queued = null; root.liveText = ""; root.liveSteps = [];
+                    root.liveText = ""; root.liveSteps = [];
                     root.stopRun(); root.runIdx = -1;
                     root.historyFile = histOpener.target;
                     root.histLoading = true;
@@ -1311,7 +1333,8 @@ print(json.dumps(out[:300]))
                                     // solo tus mensajes y los errores: las respuestas las pinta AiRich. Oculto pero con el
                                     // texto, el Markdown pedía igual las imágenes remotas de la respuesta
                                     text: !(msg.mine || !!msg.modelData.error) ? ""
-                                        : (msg.modelData.text ?? "")
+                                        : msg.mine ? (msg.modelData.text ?? "")
+                                        : String(msg.modelData.text ?? "").replace(/!\[/g, "[").replace(/<style\b[^>]*>[\s\S]*?(<\/style>|$)/gi, "").replace(/<(img|[a-z][^>]*\b(background|style|src)\s*=)[^>]*>/gi, "")
                                     textFormat: msg.mine ? Text.PlainText : Text.MarkdownText
                                     wrapMode: Text.Wrap
                                     color: msg.mine ? Theme.pcText : msg.modelData.error ? Theme.danger : Theme.t
@@ -1410,7 +1433,7 @@ print(json.dumps(out[:300]))
                                                         }
                                                         // Aprobar siempre (no para lo que no se puede deshacer)
                                                         Txt {
-                                                            visible: stepRow.pending && stepRow.on && !stepRow.info.confirm && !!stepRow.info.kind
+                                                            visible: stepRow.pending && stepRow.on && !stepRow.info.confirm && !!stepRow.info.kind && stepRow.info.undo !== false
                                                             text: stepRow.isAlways ? "✓ Aprobado siempre · quitar" : "Aprobar siempre esta acción"
                                                             size: 10.5; color: stepRow.isAlways ? Theme.p : Theme.tv
                                                             font.underline: alwaysMa.containsMouse
@@ -1454,7 +1477,7 @@ print(json.dumps(out[:300]))
                                             size: 12; weight: Font.DemiBold
                                             color: msg.modelData.state === "applied" ? Theme.p : Theme.tv
                                         }
-                                        SmallBtn { visible: msg.modelData.state === "applied"; text: "Deshacer"; onClicked: root.undo(msg.index) }
+                                        SmallBtn { visible: msg.modelData.state === "applied" && !!msg.modelData.undo; text: "Deshacer"; onClicked: root.undo(msg.index) }
                                     }
 
                                     // Comando propuesto

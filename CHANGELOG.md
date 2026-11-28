@@ -3,6 +3,59 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.33.0] — 2026-11-28
+
+Revisión a fondo de todo el proyecto: fallos de seguridad, de datos y de uso corregidos.
+
+### Seguridad y privacidad
+- Las respuestas de Emma ya no pueden cargar imágenes remotas por otras vías (imagen por referencia, fondos HTML,
+  `background-image`, bloques `<style>`): un texto con trampa podía mandar datos del contexto a un servidor sin clic.
+- «+ Captura» respeta las apps privadas: si hay una a la vista no captura y borra la captura anterior; la imagen queda
+  solo para ti (permisos 600).
+- El resumen de la conversación nunca sale del equipo: si el modelo local falla, ya no prueba con el de respaldo.
+- La IA no puede cambiar la lista de ventanas ocultas en capturas.
+- OpenCode solo recibe texto: ya no arranca su agente con herramientas propias.
+- «Aprobar siempre» ya no se ofrece ni se aplica solo en pasos sin vuelta atrás.
+- Con la sincronización de Ajustes, `secrets/`, `perfil.json` y las copias de `settings.json` no se suben al remoto.
+
+### Conversación por voz
+- Una pregunta como «¿Cierro la ventana?» o un verbo mal oído ya no cierra, bloquea ni apaga nada: lo decide Emma
+  y te pregunta.
+- «Sí», «vale» o «adelante» solo aprueban el plan que Emma acaba de leer, nunca uno viejo; y «Hecho.» se dice cuando
+  de verdad terminó.
+- Decir «gracias» o un ruido corto ya no termina la conversación.
+- Emma no se escucha a sí misma: no se abre el micrófono mientras ella (o un aviso) habla.
+- Si el dictado se cae a mitad de turno, la conversación termina en vez de quedarse colgada.
+- No se arrancan dos servidores de Whisper a la vez.
+
+### Correcciones
+- Con Transparencia activada, los cambios de tema, acento y modo claro/oscuro vuelven a llegar al shell.
+- Un nombre de dispositivo o de app con acentos o «ñ» ya no invalida toda la config de Hyprland.
+- Las migraciones de nombres (Emma, palabra de activación) se hacen una vez: ya no revierten lo que escribes.
+- Volver a ejecutar el instalador con perfil de equipo ya no cambia tu proveedor ni tu modelo de IA.
+- `settings.json` como enlace (dotfiles) se conserva al aplicar, al deshacer y en modo seguro.
+- Dos `hf-apply` a la vez ya no se pisan; `hf-apply --help` muestra la ayuda en lugar de aplicar.
+- Deshacer un cambio de Emma ya no puede vaciar los ajustes si `settings.json` está dañado; y el botón «Deshacer»
+  funciona también en conversaciones recuperadas del historial.
+- Chat de Emma: «Detener» con una pregunta en cola ya no muestra un error falso; abrir otra conversación ya no se lleva
+  la pregunta en cola; no se pierde la última respuesta al cambiar de conversación.
+- El modo sin distracciones que pide Emma respeta encender/apagar y se deshace bien.
+- La onda de audio sigue viva con una ventana maximizada y se para con la barra retraída.
+- Barra horizontal: sin bucle de posiciones al cambiar de disposición.
+- Red: leer el estado ya no lanza un escaneo de wifi, y no se pierden avisos.
+- Fondo de vídeo: no se queda parado al cambiar de pantalla principal.
+- Atajos: «Proporción» y zoom funcionan con cualquier distribución; quitados atajos muertos y duplicados;
+  las reasignaciones ya no dejan activo el atajo de antes.
+- Pantallas: HDR y «Duplicar» piden confirmación con vuelta atrás. Cambiar el idioma conserva tus formatos regionales.
+- Usuarios: hacer administrador funciona también en distros con grupo `sudo`.
+- polkit: si pide un segundo código, el campo llega vacío.
+- Fondos: añadir uno con un nombre repetido ya no pone el antiguo; un vídeo sin fps ya no tumba `hf-wallpaper`.
+- Valores raros de redondeo o de esquina del PiP ya no anulan el resto del aspecto.
+- Enfoque: quitadas las categorías YouTube y Pinterest, que no hacían nada (no se tocan pestañas del navegador); el
+  valor por defecto ahora coincide con lo que se ve en Ajustes (ninguna marcada).
+- Firmar: las páginas y fotos de días anteriores se borran de la caché.
+- Acceso remoto: guardar la contraseña de una conexión con comillas en el nombre ya no rompe la orden.
+
 ## [0.32.1] — 2026-11-28
 
 ### Cambios

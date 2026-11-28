@@ -43,6 +43,8 @@ Singleton {
     }
     readonly property color frost: Qt.alpha(s1, frostAlpha)
     readonly property bool sysLight: data.light ?? false
+    property bool wallLight: false
+    onWallLumaChanged: if (wallLuma >= 0) wallLight = wallLight ? wallLuma > 0.47 : wallLuma > 0.55
     readonly property bool followsWall: Settings.get("glassWallpaper", true) && !!data.alt && wallLuma >= 0
     readonly property var cur: followsWall && wallLight !== sysLight ? data.alt : data
     readonly property var c: cur.c ?? fallback.c

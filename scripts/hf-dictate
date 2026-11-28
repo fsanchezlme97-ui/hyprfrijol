@@ -534,6 +534,15 @@ def server_stop(model=None, keep=()):
 
 def server_ensure(model, lang, idle):
     """Puerto de un whisper-server con este modelo (lo arranca si hace falta)."""
+    import fcntl
+    lock = open(RUNTIME / f"hf-dictate-server-{model}.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)      # otro server_ensure a la vez espera a este y luego reutiliza su servidor
+    try:
+        return _server_ensure(model, lang, idle)
+    finally:
+        lock.close()
+
+def _server_ensure(model, lang, idle):
     st = load(SRVFILE(model), {}) or {}
     if st and alive(st.get("pid", 0)) and st.get("lang") == lang and ping(st.get("port", 0)):
         touch_used()
@@ -1456,7 +1465,7 @@ class Session:
             return ok
 
     def do_final(self, pid, pcm, speech_s, end_wall, text=None):
-        if self.cancel.is_set():
+        if self.cancel.is_set() or self.kind == "conversacion" and self.cmd_done:
             return
         if text is not None:                           # Vosk puro (o Nemotron): la frase ya viene reconocida
             if self.eng.name != "nemotron":           # Nemotron ya puntúa
@@ -1468,8 +1477,9 @@ class Session:
             text = self.vosk_final.pop(pid, "")
         else:
             text = clean_out(self.eng.transcribe(pcm, self.prompt()))
-        # en la conversación «adiós» la termina (si Whisper lo inventa en silencio, terminar es lo que tocaba)
-        if hallucination(text, speech_s) and not (self.kind == "conversacion" and re.fullmatch(r"\W*(adi[oó]s|chao)\W*", text, re.I)):
+        # en la conversación «adiós» la termina (si Whisper lo inventa en silencio, terminar es lo que tocaba); «gracias» es un turno
+        if hallucination(text, speech_s) and not (self.kind == "conversacion"
+                                                  and re.fullmatch(r"\W*(adi[oó]s|chao|(?:muchas )?gracias)\W*", text, re.I)):
             self.settle()
             emit("phrase", text="", skipped=True, lat=round(time.time() - end_wall, 2))
             return
@@ -1675,7 +1685,7 @@ class Session:
         while not self.stop.is_set():
             if ORPHAN["v"] or (self.src is None and os.getppid() != ppid):
                 self.cancel.set(); self.stop.set(); break
-            if time.time() - tmax0 > self.maxsec:
+            if time.time() - tmax0 > self.maxsec or self.oneshot and self.errors:
                 break
             # --- siguiente trozo de 30 ms
             if data is not None:
@@ -1786,11 +1796,13 @@ class Session:
             force = plen >= 20.0
             if end or force:
                 cut = len(phrase) - max(0, silence_frames - 7) * FRAME * 2 if end else len(phrase)
-                self.finalize(phrase[:cut], speech_frames * FRAME_S, silence_frames * FRAME_S)
+                queued = self.finalize(phrase[:cut], speech_frames * FRAME_S, silence_frames * FRAME_S)
                 phrase = None; on_count = 0
                 emit("speech", on=False)
-                if self.oneshot:
-                    break                            # una orden (o un turno de conversación) = una frase
+                # una orden = una frase; la conversación sigue escuchando hasta que handle_text oye el turno (stop):
+                # si la frase era ruido o una alucinación descartada, no se corta y se puede volver a hablar
+                if queued and self.kind == "comando":
+                    break
                 continue
             # lo provisional: cada 0,6 s de voz nueva si el motor está libre
             # (no si ya empieza una pausa: la frase va a cerrarse y el provisional solo retrasaría el texto final)
@@ -1800,7 +1812,7 @@ class Session:
                     if self.partial_free():
                         self.partial_job = (self.phrase_id, bytes(phrase))
                         last_partial = time.time()
-        if phrase is not None and not self.cancel.is_set() and speech_frames >= 8:
+        if phrase is not None and not self.cancel.is_set() and speech_frames >= 8 and not (self.kind == "conversacion" and self.cmd_done):
             self.finalize(phrase, speech_frames * FRAME_S, silence_frames * FRAME_S)
         if self.eng is not None and self.eng is self.vosk:
             self.ready.wait(timeout=60)         # desde un archivo el audio se acaba antes de que cargue el motor
@@ -1825,7 +1837,7 @@ class Session:
         pid = self.phrase_id
         self.closed = pid
         if speech_s < 0.24:
-            self.settle(); return
+            self.settle(); return False
         with self.cv:
             self.partial_job = None
         if self.vosk and self.eng is self.vosk:
@@ -1833,6 +1845,7 @@ class Session:
         elif self.vosk:
             self.vosk.final()
         self.jobs.put((pid, bytes(pcm), speech_s, time.time() - trail_s))     # trail_s: silencio tras la última palabra
+        return True
 
 def wake_split(text, s):
     """(es orden, resto) con la palabra de activación de hf-voice."""

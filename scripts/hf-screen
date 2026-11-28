@@ -39,7 +39,9 @@ MAX_AGE = 180                 # s que vale el último análisis para resolver n�
 APPLY_AGE = 300               # s que puede esperar una tarjeta aprobada: después la pantalla puede haber cambiado
 MAX_MARKS = 120
 TERMS = ("kitty", "foot", "alacritty", "wezterm", "ghostty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
-         "xterm", "konsole", "gnome-terminal", "org.gnome.ptyxis", "terminator", "tilix", "st", "urxvt")
+         "xterm", "konsole", "org.kde.konsole", "gnome-terminal", "org.gnome.terminal", "org.gnome.ptyxis",
+         "org.gnome.console", "kgx", "footclient", "xfce4-terminal", "terminator", "tilix", "com.gexperts.tilix",
+         "st", "urxvt")
 KEYS = {"enter": "Return", "intro": "Return", "return": "Return", "tab": "Tab", "esc": "Escape", "escape": "Escape",
         "space": "space", "espacio": "space", "backspace": "BackSpace", "borrar": "BackSpace", "delete": "Delete",
         "supr": "Delete", "up": "Up", "down": "Down", "left": "Left", "right": "Right", "arriba": "Up", "abajo": "Down",

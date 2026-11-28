@@ -100,7 +100,7 @@ Scope {
             if (kind === "comando") { phase = "done"; msg = cmdMsg; hider.interval = j.ok ? 2200 : 4000; hider.restart(); }
             else cmdHider.restart();
             break;
-        case "heard": convHeard(j.text ?? ""); break;
+        case "heard": if (conv) convHeard(j.text ?? ""); break;   // tras convEnd ya no cuenta
         case "transcribing": phase = "trans"; break;
         case "text": committed = j.text; break;
         case "done":
@@ -113,7 +113,7 @@ Scope {
             msg = j.how === "copiado" ? "Copiado: pégalo con Ctrl + V" : "Escrito";
             hider.interval = j.how === "copiado" ? 3200 : 1600; hider.restart();
             break;
-        case "cancelled": phase = "idle"; if (conv) convEnd(""); break;
+        case "cancelled": if (phase !== "done") phase = "idle"; if (conv) convEnd(""); break;
         case "error":
             if (j.fatal === false) break;
             // callado un rato en la conversación: se acaba sin aviso de error
@@ -130,7 +130,10 @@ Scope {
         command: root.args
         stdinEnabled: true
         stdout: SplitParser { onRead: l => { try { root.onEvent(JSON.parse(l)); } catch (e) {} } }
-        onExited: if (["rec", "trans"].includes(root.phase) || root.phase === "cmd" && !root.conv) root.phase = "idle"
+        onExited: {
+            if (["rec", "trans"].includes(root.phase) || root.phase === "cmd" && !root.conv) root.phase = "idle";
+            if (root.conv) deadCheck.restart();
+        }
     }
     Binding { target: Shell; property: "dictPhase"; value: root.phase }
     Binding { target: Shell; property: "dictKind"; value: root.kind }
@@ -153,7 +156,12 @@ Scope {
         if (why) { phase = "done"; msg = why; hider.interval = 1600; hider.restart(); }
         else if (phase === "cmd") phase = "idle";
     }
-    function listen(): void { if (conv && !proc.running && !Shell.locked) start("conversacion", null, false); }
+    // con Emma (o un aviso) hablando no se escucha: se oiría a sí misma; onAiSpeakingChanged vuelve a llamar
+    property bool waitSpeak: false
+    function listen(): void {
+        if (conv && Shell.aiSpeaking) { waitSpeak = true; convWatch.restart(); return; }   // convWatch: por si aiSpeaking se queda pegado
+        if (conv && !proc.running && !Shell.locked) start("conversacion", null, false);
+    }
     // lo que dijiste: despedida, orden conocida (hf-voice turn) o pregunta para Emma
     function convHeard(t): void {
         t = String(t ?? "").trim();
@@ -183,12 +191,18 @@ Scope {
     }
     Process { id: sayCmd; onExited: if (root.conv) listenSoon.restart() }
     Timer { id: listenSoon; interval: 250; onTriggered: root.listen() }
+    // hf-dictate murió sin decir nada (traza, OOM, kill) en mitad de un turno: la conversación no se queda colgada.
+    // Con margen: la última línea de su salida puede llegar después del aviso de salida.
+    Timer { id: deadCheck; interval: 400; onTriggered: if (root.conv && !proc.running && !listenSoon.running && !turnProc.running && root.phase === "idle") root.convEnd("") }
     // si el panel no contesta (no está cargado, se cerró a medias…), la conversación no se queda colgada
     Timer { id: convWatch; interval: 150000; onTriggered: root.convEnd("Conversación terminada") }
     Connections {
         target: Shell
         function onConvTurnDone() { convWatch.stop(); if (root.conv) listenSoon.restart(); }
-        function onAiSpeakingChanged() { if (root.conv && Shell.aiSpeaking) convWatch.stop(); }
+        function onAiSpeakingChanged() {
+            if (root.conv && Shell.aiSpeaking) convWatch.stop();
+            else if (root.waitSpeak) { root.waitSpeak = false; if (root.conv) listenSoon.restart(); }
+        }
     }
 
     // Botones de voz (panel de Emma y barra): «dictado» o «conversacion». Con Emma leyendo, el clic la corta (en la

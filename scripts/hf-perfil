@@ -182,6 +182,7 @@ def public(d):
 
 
 def write(path, data):
+    path = pathlib.Path(os.path.realpath(path))      # si es un enlace (dotfiles), se escribe en su destino
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -192,16 +193,17 @@ def write(path, data):
 
 
 def merge_settings(p, dry):
-    """Los ajustes del perfil público se suman a los tuyos (no los sustituyen)."""
+    """Los ajustes del perfil público se suman a los tuyos (no los sustituyen): solo entran las claves que no tienes."""
     st = p.get("settings") or {}
     if not st:
         return
     dst = CFG / "settings.json"
     try:
         cur = json.loads(dst.read_text()) if dst.is_file() else {}
-    except ValueError:
-        cur = {}
-    new = {k: v for k, v in st.items() if cur.get(k) != v and not PRIVATE_KEYS.search(k)}
+    except ValueError:          # ilegible: reescribirlo con solo lo del perfil perdería todos tus ajustes
+        print(f"  {dst} no se puede leer: no se tocan los ajustes", file=sys.stderr)
+        return
+    new = {k: v for k, v in st.items() if k not in cur and not PRIVATE_KEYS.search(k)}
     if not new:
         return
     print(f"  {'[dry-run] ' if dry else ''}{dst}: {len(new)} ajustes")

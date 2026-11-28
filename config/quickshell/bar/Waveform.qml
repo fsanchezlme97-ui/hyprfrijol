@@ -60,8 +60,10 @@ Rectangle {
 
     // Nadie la ve (pantalla completa, modo juego, sesión bloqueada o barra escondida): ni animación ni cava, como el
     // icono del tiempo (WeatherChip). Antes seguía a 30 fps bajo el juego o el bloqueo toda la noche.
+    // Solo pantalla completa (bit 2): con una maximizada la barra sigue a la vista. Barra retraída o en auto = oculta.
     readonly property bool covered: Shell.gameMode || Shell.locked || Shell.barHidden
-                                    || WinMode.hasFullscreen(root.QsWindow.window?.screen?.name ?? "")
+                                    || !(root.QsWindow.window?.revealed ?? true)
+                                    || WinMode.hasFullscreen(root.QsWindow.window?.screen?.name ?? "", 2)
     UseCounter { target: Cava; active: root.visible && !root.covered && !root.isPreview }
 
     readonly property bool gpuBars: drawKind === "barras"
