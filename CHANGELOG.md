@@ -3,11 +3,17 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.35.1] — 2026-11-28
+
+### Cambios
+- **Onda de audio un 25 % más corta:** las 96 bandas se quedan, pero las barras son más finas (1,5 px con 0,9 px de hueco),
+  así que la onda mide ~230 px en vez de ~306. En la barra vertical también queda más corta.
+
 ## [0.35.0] — 2026-11-28
 
 ### Cambios
 - **Onda de audio más fiel al sonido:** de 48 a 96 bandas y de 30 a 60 fps. Con más bandas se distinguen los tonos y sus
-  armónicos en vez de un solo bulto. Mismo aspecto de barras; la onda mide ~306 px en vez de 200 (barras de 2 px con 1,2 px
+  armónicos en vez de un solo bulto. Mismo aspecto de barras; la onda medía ~306 px en vez de 200 (barras de 2 px con 1,2 px
   de hueco). La ola de «piensa» y el rizado de «escucha» se escalan con el número de bandas, y las tarjetas de muestra de
   Ajustes › Barra siguen la cuenta de cava.
 - Coste medido en una sesión anidada con música: la CPU del shell pasa de ~6,6 % a ~10,4 %.

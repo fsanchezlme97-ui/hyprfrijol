@@ -41,8 +41,8 @@ Rectangle {
     property real thinkT: 0
     readonly property int n: Cava.count
     readonly property string drawKind: kind === "barras" && aiState !== "" ? "onda" : kind
-    readonly property real gap: kind === "barras" ? 1.2 : 0
-    readonly property real bw: kind === "barras" ? 2.0 : 0
+    readonly property real gap: kind === "barras" ? 0.9 : 0
+    readonly property real bw: kind === "barras" ? 1.5 : 0
     readonly property real waveW: kind === "barras" ? n * (bw + gap) - gap : 200
     implicitWidth: waveW + 20
     implicitHeight: Math.max(20, barHeight - 8)
