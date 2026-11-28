@@ -3,6 +3,15 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.36.0] — 2026-11-28
+
+### Cambios
+- **Cada fuente tiene su estilo de onda, fijo:** el audio del equipo se dibuja en barras, tu voz (dictado y conversación) en
+  onda rellena y el asistente (cuando piensa y cuando habla) en agujas. Antes el estilo era uno solo para todo y la voz
+  salía siempre como onda.
+- Ajustes › Barra › Onda de audio: las tres tarjetas ya no se eligen, son una leyenda (Audio del equipo, Tu voz y el nombre
+  del asistente). Quitado el ajuste `waveStyle` (si queda en tu `settings.json` no hace nada ni va al perfil público).
+
 ## [0.35.2] — 2026-11-28
 
 ### Cambios

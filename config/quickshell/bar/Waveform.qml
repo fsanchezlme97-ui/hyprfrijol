@@ -1,15 +1,14 @@
 // Onda de audio en el centro de la barra (cava, 48 bandas a 30 fps).
 // Rendimiento: «barras» son 48 rectángulos que pinta la GPU (antes un Canvas pintado por la CPU y subido como imagen
 // en cada fotograma: ~6 % de CPU con música); «onda» y «agujas» van en Canvas. Todo se mueve a 30 fps.
-// Estilos (Ajustes › Barra › Onda de audio, ajuste "waveStyle"):
-//   barras  barras redondeadas simétricas: cuerpo en primario tenue y la punta en terciario (por defecto)
-//   onda    curva suave rellena, simétrica
-//   agujas  líneas finas desde el centro con una gota en cada punta
+// Cada fuente tiene su estilo, fijo (sin ajuste):
+//   barras  el audio del equipo: barras redondeadas simétricas, del primario al terciario
+//   onda    tu voz (dictado o conversación): curva suave rellena, simétrica
+//   agujas  el asistente (piensa y habla): líneas finas desde el centro con una gota en cada punta
 // Colores: los del tema, del primario (izquierda) al terciario (derecha), sin atenuar.
 // Movimiento suave: cada banda sigue a cava con un suavizado (sube rápido y baja algo más despacio, sin gravedad ni
 // marcas de pico que caen), así no hay «lluvia» de barras cayendo.
-// Estados del asistente, con los colores del tema (el estado lo dice sobre todo el movimiento) y siempre como onda
-// (las barras son solo para el audio del equipo: con «barras» elegido, la voz se dibuja como «onda»):
+// Estados del asistente, con los colores del tema (el estado lo dice sobre todo el movimiento):
 //   escucha  primario: el nivel del micrófono (dictado o conversación), lo más reciente en el centro
 //   piensa   primario apagado: una ola ancha que va y viene mientras prepara la respuesta (sin animaciones: quieta)
 //   habla    terciario: la voz del asistente (cava)
@@ -30,8 +29,8 @@ Rectangle {
     property string forceKind: ""
     property var sample: null
     readonly property bool isPreview: sample !== null
-    // Solo barras, onda y agujas (0.28.0): los estilos retirados se dibujan como barras
-    readonly property string kind: { const v = forceKind || Settings.get("waveStyle", "barras"); return ["barras", "onda", "agujas"].includes(v) ? v : "barras"; }
+    // Forma de la onda en la barra: siempre la de las barras (mismo ancho para las tres); solo las tarjetas de muestra la cambian
+    readonly property string kind: forceKind || "barras"
     readonly property string aiState: isPreview ? "" : Shell.aiSpeaking ? "habla"
         : Shell.aiBusy || Shell.dictPhase === "trans" ? "piensa"
         : Shell.dictPhase === "rec" ? "escucha" : ""
@@ -40,7 +39,8 @@ Rectangle {
     readonly property color thinkColor: Qt.tint(Theme.p, Qt.alpha(Theme.glass, 0.45))
     property real thinkT: 0
     readonly property int n: Cava.count
-    readonly property string drawKind: kind === "barras" && aiState !== "" ? "onda" : kind
+    // Estilo según la fuente: equipo → barras, tu voz → onda rellena, asistente → agujas
+    readonly property string drawKind: isPreview ? kind : aiState === "escucha" ? "onda" : aiState !== "" ? "agujas" : "barras"
     readonly property real gap: kind === "barras" ? 1.6 : 0
     readonly property real bw: kind === "barras" ? 2.6 : 0
     readonly property real waveW: kind === "barras" ? n * (bw + gap) - gap : 200

@@ -276,7 +276,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Onda de audio"
         headerRight: Sw { checked: Settings.barHas("musica"); onToggled: v => { const l = Settings.barModuleList.filter(m => m !== "musica"); if (v) l.push("musica"); Settings.set("barModules", l); } }
-        // Cada estilo dibujado con unos niveles de muestra (bar/Waveform.qml en modo muestra)
+        // Cada fuente con su estilo, dibujado con unos niveles de muestra (bar/Waveform.qml en modo muestra)
         GridLayout {
             id: waveGrid
             Layout.fillWidth: true
@@ -284,17 +284,16 @@ ColumnLayout {
             columnSpacing: 8; rowSpacing: 8
             readonly property var sample: Array.from({ length: 48 }, (_, i) => 0.18 + 0.55 * Math.abs(Math.sin(i * 0.37)) * (0.55 + 0.45 * Math.cos(i * 0.11)))
             Repeater {
-                model: [["barras", "Barras"], ["onda", "Onda rellena"], ["agujas", "Agujas"]]
+                model: [["barras", "Audio del equipo"], ["onda", "Tu voz"], ["agujas", Settings.get("aiName", "") || "El asistente"]]
                 Rectangle {
                     id: wc
                     required property var modelData
-                    readonly property bool sel: (["onda", "agujas"].includes(Settings.get("waveStyle", "barras")) ? Settings.get("waveStyle", "barras") : "barras") === modelData[0]
                     Layout.fillWidth: true
                     implicitHeight: 74
                     radius: Theme.r(7)
-                    color: sel ? Theme.selBg : wma.containsMouse ? Qt.alpha(Theme.t, 0.04) : "transparent"
-                    border.width: sel ? 2 : 1
-                    border.color: sel ? Theme.p : Theme.ov
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.ov
                     Waveform {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 8
@@ -307,13 +306,12 @@ ColumnLayout {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 8 }
                         horizontalAlignment: Text.AlignHCenter
                         text: wc.modelData[1]; size: 11.5; weight: Font.Medium
-                        color: wc.sel ? Theme.selText : Theme.t
+                        color: Theme.t
                     }
-                    MouseArea { id: wma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Settings.set("waveStyle", wc.modelData[0]) }
                 }
             }
         }
-        // Estados del asistente (bar/Waveform.qml): se ven en cualquier estilo, antes que la música
+        // Estados del asistente (bar/Waveform.qml): se ven antes que la música
         Txt {
             Layout.fillWidth: true
             text: "Además de la música, la onda dice qué hace " + (Settings.get("aiName", "") || "el asistente") + ":"

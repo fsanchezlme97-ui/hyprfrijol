@@ -35,7 +35,7 @@ SERVICES = ["sshd", "ssh", "ufw", "firewalld", "tailscaled", "rustdesk", "cups.s
             "libvirtd", "greetd", "power-profiles-daemon", "avahi-daemon", "zerotier-one", "cockpit.socket"]
 USER_SERVICES = ["ydotool"]
 REMOTE_SERVICES = ("sshd", "ssh", "tailscaled", "rustdesk")
-PUBLIC_SKIP = re.compile(r"^(idle(Lock|Suspend|Dim|ScreenOff)|welcomeDone|aiOnboarded|notifyApps)$")
+PUBLIC_SKIP = re.compile(r"^(idle(Lock|Suspend|Dim|ScreenOff)|welcomeDone|aiOnboarded|notifyApps|waveStyle)$")
 # Grupos que dan acceso a hardware (teclas de Bongo, impresoras, brillo i2c…). Nunca wheel (eso lo decide quien
 # instala) ni nopasswdlogin (entrar sin contraseña)
 GROUPS = ["video", "audio", "input", "lp", "storage", "i2c", "rfkill", "uucp", "scanner", "libvirt", "kvm", "docker",
