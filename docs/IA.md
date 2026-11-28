@@ -271,12 +271,15 @@ El panel puede mostrar un bloque de código con dos botones: **Ejecutar aquí** 
 ### Voz: dictado y conversación
 
 Dos modos. El **dictado** (Super+Alt+D, «Dictar» en el panel) escribe en cualquier sitio que acepte texto. La
-**conversación** (Super+Alt+V, «Conversar» en el panel; desde 0.31.0) es por turnos y abre el panel de Emma para
-que quede escrita: escucha una frase (`hf-dictate record --converse`, que no escribe nada) y `hf-voice turn` decide.
+**conversación** (Super+Alt+V, «Conversar» en el panel; desde 0.31.0) es por turnos y no abre el panel de Emma
+(la conversación queda escrita en él y se ve al abrirlo; mientras dura, el botón de Emma de la barra pasa al color de
+voz y su flor se abre al escuchar, gira al pensar y late al hablar): escucha una frase (`hf-dictate record --converse`, que no escribe nada) y `hf-voice turn` decide.
 Si es una orden conocida la hace al momento y lo dice («Son las 12:24», «Hecho»); si no, la frase va al panel
 (`Shell.convAsk`) y Emma contesta en voz alta (`hf-ai speak`, con la voz de Piper de siempre). Si propone un cambio,
 «sí» lo aplica y «no» lo descarta, con las mismas reglas de aprobación que por escrito (memoria y diario siempre
-preguntan). Al terminar de hablar vuelve a escuchar. No escucha mientras habla (así no se oye a sí misma); pulsar el
+preguntan). El turno se cierra según cómo acabas: una frase que queda en el aire (acaba en coma, en «y», «que», «porque»…) espera más
+(hasta ~2 s) y una pregunta o un «sí» cierran antes (~0,75 s); el ruido de fondo que sube no alarga el turno. En conversación
+Emma habla con el modo de voz del prompt (frases cortas, sin listas ni símbolos, atenta a cómo suenas). Al terminar de hablar vuelve a escuchar. No escucha mientras habla (así no se oye a sí misma); pulsar el
 atajo o el botón mientras habla la corta y le toca a usted. Se termina si se calla unos 8 s, si dice «adiós» (o
 «hasta luego», «eso es todo»…) o si pulsa el atajo mientras escucha o piensa; el atajo de dictado y el bloqueo de
 pantalla también la terminan. Fuera de la conversación, la voz de Emma es **lectora** opcional (`aiVoice`, apagada

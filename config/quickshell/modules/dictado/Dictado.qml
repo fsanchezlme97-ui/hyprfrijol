@@ -71,7 +71,7 @@ Scope {
     function toggle(k): void { if (proc.running) stop(); else start(k); }
     function testFile(path, k): void {
         if (proc.running) return;
-        if (k === "conversacion" && !conv) { conv = true; Shell.open("ia"); }   // el turno sigue luego con el micrófono
+        if (k === "conversacion" && !conv) { conv = true; Shell.preload("ia"); }   // el turno sigue luego con el micrófono
         start(k || "dictado", ["--file", path, "--simulate-live"]);
     }
 
@@ -144,7 +144,7 @@ Scope {
     function convStart(): void {
         if (Shell.locked) return;
         conv = true;
-        if (Shell.view !== "ia" && !Shell.sideShown) Shell.open("ia");   // lo hablado queda escrito en su panel
+        Shell.preload("ia");                      // el panel no se abre: se carga en segundo plano y lo hablado queda escrito en él
         hush();
         Quickshell.execDetached([Paths.script("hf-ai"), "voice-warm"]);   // voz y modelo listos para la primera respuesta
         listenSoon.restart();
@@ -311,25 +311,27 @@ Scope {
         readonly property bool isConv: root.kind === "conversacion"
         readonly property bool isCmd: root.kind === "comando" || root.cmdText !== "" && !isConv
         readonly property color accent: root.phase === "error" || (root.cmdText && root.cmdMsg && !root.cmdOk) ? Theme.danger
-                                      : root.phase === "rec" && !isCmd && !isConv ? Theme.danger : Theme.p
+                                      : root.phase === "rec" && !isCmd && !isConv ? Theme.danger
+                                      : isConv && Shell.aiSpeaking ? Theme.ter : Theme.p
         readonly property string iconName: root.cmdMsg ? (root.cmdOk ? "check" : "alert")
                                          : root.phase === "done" ? "check" : root.phase === "error" ? "alert"
                                          : isConv ? "ai" : isCmd ? "command" : "mic"
+        readonly property string aiLabel: String(Settings.get("aiName", "") ?? "").trim() || "La IA"
         readonly property string mmss: Math.floor(root.secs / 60) + ":" + String(Math.floor(root.secs % 60)).padStart(2, "0")
         // texto principal y secundario de la píldora
         readonly property string mainText: root.cmdText !== "" && root.phase !== "error" ? root.cmdText
-            : root.phase === "rec" ? (root.partial || (root.committed ? root.committed.trim().slice(-120) : ""))
+            : root.phase === "rec" ? (root.partial || (!isConv && root.committed ? root.committed.trim().slice(-120) : ""))
             : root.phase === "trans" ? (root.partial || "Transcribiendo…")
             : root.phase === "cmd" ? root.cmdText
             : root.msg
         readonly property string hint: root.phase !== "rec" ? ""
             : !root.ready ? "Preparando el micrófono…"
             : root.kind === "comando" ? "Di una orden: «pon Walk de Foo Fighters en YouTube»"
-            : isConv ? "Te escucho…"
+            : isConv ? "Te escucho"
             : "Escuchando…"
         readonly property string sub: root.cmdMsg !== "" ? root.cmdMsg
-            : isConv && root.phase === "cmd" ? (Shell.aiSpeaking ? "pulsa para interrumpir" : "pensando…")
-            : isConv && root.phase === "rec" ? "di «adiós» para terminar"
+            : isConv && root.phase === "cmd" ? (Shell.aiSpeaking ? (aiLabel + " habla · toca para interrumpir") : (aiLabel + " piensa…"))
+            : isConv && root.phase === "rec" ? (root.partial ? "" : "di «adiós» para terminar")
             : root.phase === "cmd" ? "Haciéndolo…"
             : root.phase === "rec" && !root.partial && !root.committed && (root.latched || root.mode !== "ptt") ? (root.mode === "continuo" ? "para solo al callarte" : "pulsa otra vez para terminar")
             : ""
@@ -365,24 +367,28 @@ Scope {
                         scale: root.phase === "rec" ? 1 + Math.min(0.35, (root.levels[root.levels.length - 1] ?? 0) * 0.45) : 1
                         Behavior on scale { NumberAnimation { duration: Theme.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
                     }
-                    Icon { anchors.centerIn: parent; size: 14; name: win.iconName; color: win.accent }
+                    Icon { visible: !win.isConv || root.cmdMsg !== "" || root.phase === "done" || root.phase === "error"; anchors.centerIn: parent; size: 14; name: win.iconName; color: win.accent }
+                    AiFlower { visible: win.isConv && root.cmdMsg === "" && root.phase !== "done" && root.phase !== "error"; anchors.centerIn: parent; size: 14; stroke: 2; color: win.accent }
                 }
-                // medidor de nivel: rejilla de 3 filas de puntos, una columna por muestra; se encienden de abajo arriba
-                Grid {
+                // medidor de tu voz: barras redondeadas simétricas, una por muestra (como la onda de la barra)
+                Row {
                     visible: root.phase === "rec" && root.cmdText === ""
-                    rows: 3; flow: Grid.TopToBottom
-                    rowSpacing: 4; columnSpacing: 4
+                    spacing: 2.5
                     Layout.alignment: Qt.AlignVCenter
                     Repeater {
-                        model: root.levels.length * 3
-                        Rectangle {
+                        model: root.levels.length
+                        Item {
                             required property int index
-                            readonly property real v: root.levels[Math.floor(index / 3)] ?? 0
-                            readonly property int fromBottom: 2 - index % 3
-                            width: 4; height: 4; radius: 2
-                            color: win.accent
-                            opacity: v > fromBottom / 3 + 0.04 || fromBottom === 0 && root.speaking ? 1 : 0.22
-                            Behavior on opacity { NumberAnimation { duration: Theme.ms(80) } }
+                            width: 3; height: 20
+                            readonly property real v: (root.levels[index] ?? 0) * (0.6 + 0.4 * Math.sin(Math.PI * (index + 0.5) / root.levels.length))
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 3; radius: 1.5
+                                height: Math.max(3, Math.min(20, 3 + parent.v * 19)) + (root.speaking && parent.v < 0.05 ? 2 : 0)
+                                color: win.accent
+                                opacity: 0.4 + 0.6 * Math.min(1, parent.v * 1.6)
+                                Behavior on height { NumberAnimation { duration: Theme.ms(80) } }
+                            }
                         }
                     }
                 }
@@ -426,7 +432,7 @@ Scope {
                     color: root.cmdMsg !== "" ? (root.cmdOk ? Theme.p : Theme.danger) : Theme.tv
                 }
                 Txt {
-                    visible: root.phase === "rec" && root.cmdText === ""
+                    visible: root.phase === "rec" && root.cmdText === "" && !win.isConv
                     text: win.mmss; size: 11.5; muted: true; tabular: true
                 }
                 // Configurar (si falta algo)
@@ -439,15 +445,23 @@ Scope {
                 }
                 // terminar (manos libres)
                 Rectangle {
-                    visible: root.phase === "rec" && (root.latched || root.mode !== "ptt")
+                    visible: root.phase === "rec" && (root.latched || root.mode !== "ptt") && !win.isConv
                     implicitWidth: 22; implicitHeight: 22; radius: 7
                     color: Qt.alpha(Theme.danger, sma.containsMouse ? 1 : 0.85)
                     Behavior on color { ColorAnimation { duration: Theme.durShort } }
                     MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.stop() }
                 }
+                // terminar la conversación (también con Emma pensando o hablando)
+                Rectangle {
+                    visible: win.isConv && root.conv
+                    implicitWidth: 24; implicitHeight: 24; radius: 12
+                    color: cma.containsMouse ? Theme.fill2 : "transparent"
+                    Icon { anchors.centerIn: parent; name: "x"; size: 12; color: Theme.tv }
+                    MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.hush(); root.convEnd("Conversación terminada"); } }
+                }
                 // cancelar
                 Rectangle {
-                    visible: root.phase === "rec" || root.phase === "trans"
+                    visible: (root.phase === "rec" || root.phase === "trans") && !win.isConv
                     implicitWidth: 24; implicitHeight: 24; radius: 12
                     color: xma.containsMouse ? Theme.fill2 : "transparent"
                     Icon { anchors.centerIn: parent; name: "x"; size: 12; color: Theme.tv }

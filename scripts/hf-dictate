@@ -932,6 +932,33 @@ def fold(s):
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
 
+# Conversación: cuánto silencio cierra el turno según lo último que se oyó. Una frase que queda en el aire (acaba en
+# coma, puntos suspensivos o en una palabra que pide continuar) espera más; una pregunta o una respuesta de una palabra
+# («sí», «gracias») cierra antes. Sin texto aún, la pausa base.
+TRAIL_WORDS = frozenset("""y e o u ni pero porque pues que como cuando si aunque mientras de del a al en con sin por para
+ sobre entre hacia desde el la los las un una unos unas mi tu su mis tus sus me te se lo le les es era son fue está están
+ eh em ehm mm mmm este esto esta entonces bueno o sea tipo digamos muy tan""".split())
+SHORT_DONE = frozenset("sí si no vale gracias adiós adios hola claro ok okey perfecto genial bien exacto".split())
+
+def end_pause(text, base):
+    t = re.sub(r"\s+", " ", str(text or "")).strip().lower()
+    if not t:
+        return base
+    if t.endswith((",", "…", "...", ";", ":")):
+        return min(2.4, base + 1.0)
+    core = t.rstrip(".!?¿¡ ")
+    words = re.findall(r"[\wáéíóúüñ]+", core)
+    if not words:
+        return base
+    if t.endswith(("?", "!")):
+        return max(0.7, base - 0.35)
+    if words[-1] in TRAIL_WORDS:
+        return min(2.4, base + 1.0)
+    if len(words) <= 2 and (words[0] in SHORT_DONE or words[-1] in SHORT_DONE):
+        return max(0.75, base - 0.3)
+    return base
+
+
 def hallucination(text, speech_s):
     f = re.sub(r"[¡!¿?.,…\s]+", " ", fold(text)).strip()
     if not f:
@@ -1296,6 +1323,8 @@ class Session:
         self.phrases = 0
         self.phrases_heard = 0
         self.cmd_done = False
+        self.ptext = (0, "")      # último texto provisional (frase, texto): la conversación decide con él cuándo cerrar el turno
+        self.tail_pid = 0
         self.errors = []
         self.eng = None
         self.vosk = None
@@ -1401,6 +1430,8 @@ class Session:
 
     def do_partial(self, pid, pcm):
         if isinstance(pcm, str):                         # Nemotron: el provisional ya viene reconocido
+            if pid == self.phrase_id:
+                self.ptext = (pid, pcm)
             return self.show(pid, pcm)
         if self.live_eng is self.vosk or not self.live or self.errors:
             return
@@ -1414,6 +1445,7 @@ class Session:
         except Exception:
             return
         if pid == self.phrase_id and t and not hallucination(t, len(pcm) / 2 / RATE):
+            self.ptext = (pid, t)
             emit("partial", text=t)
             self.show(pid, t)
 
@@ -1677,6 +1709,7 @@ class Session:
         pre = collections.deque(maxlen=10)        # 300 ms antes de que empiece a hablar
         phrase = None                             # bytearray de la frase en curso
         speech_frames = silence_frames = 0
+        speech_ref = -80.0                        # nivel de voz de la frase en curso (baja despacio): ruido que sube no la alarga
         last_voice_t = time.time()
         last_partial = 0.0
         nframe = 0
@@ -1769,6 +1802,7 @@ class Session:
                 if on_count >= 3:
                     phrase = bytearray(b"".join(pre)); pre.clear()
                     speech_frames, silence_frames = on_count, 0
+                    speech_ref = db
                     self.phrase_id += 1
                     last_partial = time.time()
                     emit("speech", on=True)
@@ -1786,13 +1820,29 @@ class Session:
                     self.vosk_text = pt
                     emit("partial", text=pt)
                     self.show(self.phrase_id, pt)
-            if db > thr_off:
+            speech_ref = max(db, speech_ref - 0.08)
+            # conversación: con ruido de fondo que sube (música, ventilador) la frase no se alargaba nunca; cuenta como silencio
+            # lo que queda 18 dB por debajo de tu voz
+            thr_end = max(thr_off, speech_ref - 18) if self.kind == "conversacion" else thr_off
+            if db > thr_end:
                 speech_frames += 1; silence_frames = 0
                 last_voice_t = time.time()
             else:
                 silence_frames += 1
             plen = len(phrase) / 2 / RATE
-            end = silence_frames * FRAME_S >= self.pause
+            pause = self.pause
+            if self.kind == "conversacion" and self.live and not self.vosk:
+                # fin de turno con sentido: con 0,35 s de silencio se pide un último provisional de lo dicho y, según cómo
+                # acaba (en el aire, pregunta, «sí»…), el silencio que cierra el turno es más largo o más corto
+                sil = silence_frames * FRAME_S
+                if sil >= 0.35 and self.tail_pid != self.phrase_id and plen > 0.5:
+                    with self.cv:
+                        if self.partial_free():
+                            self.partial_job = (self.phrase_id, bytes(phrase)); self.tail_pid = self.phrase_id
+                            last_partial = time.time()
+                if self.ptext[0] == self.phrase_id:
+                    pause = end_pause(self.ptext[1], self.pause)
+            end = silence_frames * FRAME_S >= pause
             force = plen >= 20.0
             if end or force:
                 cut = len(phrase) - max(0, silence_frames - 7) * FRAME * 2 if end else len(phrase)

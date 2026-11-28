@@ -323,6 +323,22 @@ with open(tmp, "w") as f:
 os.replace(tmp, p)
 PY
   fi
+  # Personalidad de Emma (0.37.0): la de fábrica de antes (con la magnolia y los personajes) pasa a la cercana y cariñosa de
+  # hija a padre, sin frases sueltas. Solo si no la habías cambiado (huella sha256).
+  if [ -f "$cfg" ] && python3 -I -c 'import hashlib,json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and hashlib.sha256(str(d.get("aiPersona","")).encode()).hexdigest()=="541921df88bb657f9ff28496cb18e82caac06795db4d789d7a9309c200b7658b" else 1)' "$cfg" 2>/dev/null; then
+    say "Asistente: personalidad nueva y más cercana de Emma en $cfg (copia: $cfg.antes-de-persona-cercana)"
+    run cp -n "$cfg" "$cfg.antes-de-persona-cercana"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$root/config/defaults/settings.json" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+d["aiPersona"] = json.load(open(sys.argv[2]))["aiPersona"]
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
   # Barra (0.12.0): un solo botón de Harper (fuera «voz» y «dictado»), sin «Barra viva» ni resumen de avisos
   if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); m=d.get("barModules") if isinstance(d,dict) else None; sys.exit(0 if isinstance(d,dict) and ("barLive" in d or "notifDigestAuto" in d or (isinstance(m,list) and ("voz" in m or "dictado" in m))) else 1)' "$cfg" 2>/dev/null; then
     say "Barra: dictado y órdenes de voz quedan en el botón de Harper; quito barLive y notifDigestAuto de $cfg"

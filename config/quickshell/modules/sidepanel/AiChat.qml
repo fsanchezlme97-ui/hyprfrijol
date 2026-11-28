@@ -135,7 +135,7 @@ Item {
                                                             m.images?.length ? { images: m.images } : {},
                                                             m.files?.length ? { files: m.files } : {},
                                                             m.steps?.length ? { queried: true } : {})),   // ver mcp_auto en hf-ai
-                                context: context() }, extra ?? {}));
+                                context: context(), voice: Shell.convOn }, extra ?? {}));
     }
 
     // Pregunta de la voz o de Spotlight mientras hay una respuesta en curso: espera su turno (antes se perdía y la
@@ -345,7 +345,7 @@ Item {
         if (r.error) {
             root.push({ role: "ai", text: r.error, error: true });
             Shell.aiError = true;
-            if (!root.active) Quickshell.execDetached(["notify-send", "-a", Settings.get("aiName", "") || "Asistente", "-i", "dialog-error", r.error]);
+            if (!root.active && !Shell.convOn) Quickshell.execDetached(["notify-send", "-a", Settings.get("aiName", "") || "Asistente", "-i", "dialog-error", r.error]);
         } else {
             root.push({ role: "ai", text: r.text || (r.actions?.length ? "Puedo hacerlo. Estos son los pasos:" : "…"), ms: Date.now() - root.sentAt,
                         actions: r.actions ?? [], labels: r.labels ?? [], plan: r.plan ?? [],
@@ -359,7 +359,7 @@ Item {
             const n = r.actions?.length ?? 0;
             const auto = n > 0 && ((!root.confirmChanges && !r.confirm) || r.auto);
             if (auto) root.apply(root.messages.length - 1);
-            else if (n > 0 && !root.active) Shell.open("ia");
+            else if (n > 0 && !root.active && !Shell.convOn) Shell.open("ia");   // por voz el plan se lee y se aprueba hablando
         }
     }
     Process {

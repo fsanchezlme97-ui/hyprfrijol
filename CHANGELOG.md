@@ -3,6 +3,25 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.37.0] — 2026-11-28
+
+### Cambios
+- **Conversación por voz sin abrir el panel:** el botón de Emma de la barra pasa al color de voz durante toda la
+  conversación (la flor se abre al escuchar, gira al pensar y late al hablar) y el panel lateral no se abre; la
+  conversación queda escrita en él y se ve al abrirlo. Un plan que pide aprobación se lee y se aprueba hablando. El
+  dictado también deja el micrófono en el botón mientras transcribe.
+- **Mejor fin de turno al hablar con Emma:** tras tu última palabra se transcribe lo dicho y, según cómo acaba (en el
+  aire: coma, «y», «que»…; pregunta; «sí»/«gracias»), el silencio que cierra el turno es más largo (~2 s) o más corto
+  (~0,75 s). El ruido de fondo que sube (música, ventilador) ya no alarga el turno: cuenta como silencio lo que queda
+  18 dB por debajo de tu voz.
+- **Emma, más cercana y empática:** nueva personalidad de fábrica (cariño y lealtad de una hija a su padre, sin
+  decirlo cada vez; primero escucha cómo estás; sin frases poéticas ni rasgos al azar). Si no la habías cambiado, hf-migrate
+  te la pone (copia en `settings.json.antes-de-persona-cercana`). En conversación el prompt añade el modo de voz: frases
+  cortas habladas, sin listas ni símbolos y atenta a cómo suenas.
+- **Píldora de voz rediseñada:** la flor de Emma con vida, tu voz en barras simétricas (como la onda de la barra), el
+  estado en palabras («Te escucho», «Emma piensa…», «Emma habla · toca para interrumpir») y un solo botón para terminar. En
+  conversación ya no salen el temporizador ni el cuadrado de parar.
+
 ## [0.36.0] — 2026-11-28
 
 ### Cambios

@@ -33,13 +33,15 @@ Loader {
             implicitWidth: 26
             implicitHeight: root.vertical ? 26 : 22
             radius: Theme.pill ? Math.min(width, height) / 2 + 2 : Theme.r(7)
-            // Botón único de Emma: abre su panel (ahí están el dictado y las órdenes de voz). Mientras escucha enseña
-            // el micrófono, y el clic termina de escuchar.
-            readonly property bool rec: Shell.dictPhase === "rec"
-            color: rec ? Theme.ter : active ? Theme.p : "transparent"
+            // Botón único de Emma: abre su panel (ahí están el dictado y las órdenes de voz). Dictando enseña el
+            // micrófono; en conversación la flor de Emma sobre el color de voz todo el rato (escucha, piensa y habla sin
+            // abrir el panel). El clic termina de escuchar o la conversación.
+            readonly property bool conv: Shell.convOn
+            readonly property bool rec: !conv && ["rec", "trans"].includes(Shell.dictPhase)
+            color: rec || conv ? Theme.ter : active ? Theme.p : "transparent"
             border.width: 0
             property bool active: Shell.view === "ia" || Shell.sideShown
-            function act(): void { if (rec) Shell.voiceDo(Shell.dictKind === "comando" ? "comando" : "dictado"); else Shell.toggle("ia"); }
+            function act(): void { if (conv) Shell.voiceDo("conversacion"); else if (rec) Shell.voiceDo(Shell.dictKind === "comando" ? "comando" : "dictado"); else Shell.toggle("ia"); }
             opacity: enabled ? 1 : Theme.stDisabled
             activeFocusOnTab: true
             Keys.onPressed: e => { if (enabled && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space)) { iaBtn.act(); e.accepted = true; } }
@@ -55,8 +57,8 @@ Loader {
             // la flor de Emma: gira pensando, late hablando, se cierra con un error (AiFlower)
             AiFlower {
                 visible: !iaBtn.rec
-                anchors.centerIn: parent; size: 15; stroke: 2; listenOpens: false
-                color: iaBtn.active ? Theme.pText : Theme.t
+                anchors.centerIn: parent; size: 15; stroke: 2; listenOpens: iaBtn.conv
+                color: iaBtn.conv ? Theme.bg : iaBtn.active ? Theme.pText : Theme.t
             }
             MouseArea {
                 id: ma

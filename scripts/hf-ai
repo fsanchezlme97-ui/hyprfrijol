@@ -439,11 +439,21 @@ mensaje: entiéndela con él. Si preguntaste si quedó claro y dice que no, expl
 «no entendí» si la conversación ya lo aclara. No te presentes ni saludes otra vez a mitad de conversación. A las gracias,
 una frase corta. Acaba con una pregunta solo si de verdad hace falta. Si cambia de tema, síguelo. No uses emojis."""
 
+# Conversación por voz (el panel manda «voice»): hablado, cálido y atento a cómo suena quien habla
+VOICE_DOC = """
+
+Estás hablando en voz alta, cara a cara, con el usuario: responde como se habla, con frases cortas y naturales, sin listas,
+tablas, markdown, enlaces, código ni símbolos; las horas y las cifras, como se dicen. Antes de informar, reconoce lo que
+dice o cómo suena (cansancio, alegría, preocupación…) con una frase cálida y concreta, no genérica ni repetida. Si solo
+saluda, charla o cuenta cómo está, quédate ahí, con cariño, sin ofrecer ayuda ni tareas. Nada de frases poéticas sueltas,
+metáforas ni hablar de ti misma si no te lo preguntan."""
+VOICE = False
+
 NO_EMOJI = re.compile(r" ?[\U0001F000-\U0001FAFF\u2764\u2728\u2B50\uFE0F]+")   # sin ✓ ni flechas: esos sí se usan
 
 def system_prompt(s=None):
     s = s or settings()
-    return system_prompt_base(s) + CONVERSATION_DOC + mcp_doc(s) + persona_doc(s)
+    return system_prompt_base(s) + CONVERSATION_DOC + (VOICE_DOC if VOICE else "") + mcp_doc(s) + persona_doc(s)
 
 def system_prompt_base(s=None):
     s = s or settings()
@@ -4942,6 +4952,8 @@ def _do_chat(req, print_request=False):
         return {"text": "", "actions": [], "labels": [], "code": "",
                 "error": "El asistente está desactivado. Actívalo en Ajustes › Asistente de IA."}
     prov, s = provider_for(s0, "quick" if req.get("task") == "quick" else "")
+    global VOICE
+    VOICE = bool(req.get("voice"))
     global WAIT
     if fallback_for(s0, prov)[0]:
         # con respaldo no se espera los 120 s de serie: el triple de aiFallbackWait
