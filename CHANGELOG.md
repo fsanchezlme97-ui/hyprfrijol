@@ -3,6 +3,21 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.31.0] — 2026-11-28
+
+### Nuevo
+- **Conversación por voz con Emma** (Super+Alt+V o «Conversar» en su panel). Va por turnos: le hablas, contesta en voz
+  alta y vuelve a escucharte; lo hablado queda escrito en el panel. Las órdenes de voz van dentro: «qué hora es»,
+  «sube el volumen» o «pon música» se hacen al momento sin IA y te lo dice; lo demás lo contesta Emma. Si propone un
+  cambio, di «sí» o «no».
+- Termina si te callas unos 8 s, si dices «adiós» (o «hasta luego», «eso es todo»…) o si vuelves a pulsar el atajo.
+  Pulsarlo mientras habla la interrumpe y te toca a ti. No escucha mientras habla, así que no se oye a sí misma.
+
+### Cambios
+- Quedan dos modos de voz: dictado (escribe en cualquier sitio) y conversación. El atajo «Comando de voz» pasa a
+  llamarse «Conversación por voz»; si lo habías reasignado, `hf-migrate` lo conserva.
+- El dictado ya no toma «I» ni «All right» (lo que Whisper suele inventarse con ruido) como frases.
+
 ## [0.30.1] — 2026-11-28
 
 ### Seguridad

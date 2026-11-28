@@ -585,6 +585,34 @@ Item {
     // «+» (nueva conversación): antes de vaciar, Emma resume la que se cierra (hf-ai recap: solo el texto, en segundo
     // plano) para retomarla en la siguiente. Borrar una conversación del historial no la resume, ni se resume la que leyó
     // datos de fuera (capturas, imágenes, documentos o consultas): el resumen va en cada prompt y podría traer órdenes.
+    // ---- conversación por voz (Shell.convOn; Dictado.qml oye la frase y la manda con Shell.convAsk)
+    // Lo que dices va como un mensaje más; la respuesta se lee en voz alta (hf-ai speak, que espera a terminar) y al
+    // acabar Shell.convTurnDone hace que Dictado vuelva a escuchar. Con un plan esperando, «sí» lo aplica y «no» lo descarta.
+    property bool convReply: false
+    function plain(t) { return String(t ?? "").toLowerCase().replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim(); }
+    function convSay(t) {
+        t = String(t ?? "").trim();
+        if (!t) { Shell.convTurnDone(); return; }
+        sayProc.running = false; sayProc.command = [Paths.script("hf-ai"), "speak", t]; sayProc.running = true;
+    }
+    Process { id: sayProc; onExited: Shell.convTurnDone() }
+    Connections {
+        target: Shell
+        function onConvAsk(text) {
+            const p = root.plain(text).replace(/^(emma|oye|vale)\s+/, "").replace(/\s*por favor$/, "");
+            const i = root.messages.length - 1, last = root.messages[i];
+            const waiting = !root.busy && last && last.role === "ai" && (last.actions ?? []).length > 0 && !last.state;
+            if (waiting && /^(s[ií]|claro|dale|hazlo|adelante|ok|okey|vale|de acuerdo|perfecto|s[ií] hazlo|apl[ií]calo|aplica)$/.test(p)) {
+                root.push({ role: "user", text: text }); root.apply(i); root.convSay("Hecho."); return;
+            }
+            if (waiting && /^(no|nop|mejor no|no lo hagas|d[eé]jalo|cancela|cancelar)$/.test(p)) {
+                root.push({ role: "user", text: text }); root.discard(i); root.convSay("De acuerdo, no lo hago."); return;
+            }
+            root.convReply = true;
+            root.ask(text);
+            if (!root.busy) { root.convReply = false; Shell.convTurnDone(); }   // no salió (ocupado o vacío): a escuchar
+        }
+    }
     function newChat() {
         const outside = messages.some(m => m.images?.length || m.files?.length || m.steps?.length);
         const ms = messages.filter(m => (m.role === "user" || m.role === "ai") && !m.error && !m.local && String(m.text ?? "").trim() !== "")
@@ -600,6 +628,17 @@ Item {
     function loadLog() { logProc.running = false; logProc.running = true; }
     onBusyChanged: {
         if (busy) return;
+        // conversación por voz: reply() pone busy a false antes de añadir la respuesta; se lee justo después
+        if (convReply) {
+            convReply = false;
+            Qt.callLater(() => {
+                const m = root.messages[root.messages.length - 1];
+                if (!m || m.role !== "ai") { Shell.convTurnDone(); return; }
+                if (m.error) { root.convSay("Perdona, algo ha fallado: " + m.text); return; }
+                const plan = (m.actions ?? []).length && !m.state;
+                root.convSay(m.text + (plan ? " " + (m.labels ?? []).join(". ") + ". ¿Lo hago?" : ""));
+            });
+        }
         if (showLog) loadLog();
         // después de que reply() pinte la respuesta en curso, no antes
         if (queued !== null) { const q = queued; queued = null; Qt.callLater(() => root.ask(q, "quick")); }
@@ -1598,7 +1637,8 @@ print(json.dumps(out[:300]))
             }
         }
 
-        // ---------------------------------------------------- voz: la barra tiene un solo botón (la flor) y las órdenes están aquí
+        // ---------------------------------------------------- voz: dictar (escribe donde esté el cursor) y conversar con Emma
+        // (por voz; las órdenes que hf-voice conoce se hacen al momento, lo demás lo contesta ella en voz alta)
         RowLayout {
             visible: !onboard.visible && !root.showHistory && !root.showLog && !root.showMemory
             Layout.fillWidth: true
@@ -1611,9 +1651,9 @@ print(json.dumps(out[:300]))
                 onClicked: { input.forceActiveFocus(); Shell.voiceDo("dictado"); }
             }
             Btn {
-                Layout.fillWidth: true; Layout.preferredWidth: 1; h: 28; padX: 8; icon: "mic_orden"; text: "Orden de voz"; hint: "Super Alt V"
-                active: Shell.dictPhase === "rec" && Shell.dictKind === "comando"
-                onClicked: Shell.voiceDo("comando")
+                Layout.fillWidth: true; Layout.preferredWidth: 1; h: 28; padX: 8; icon: "ai"; text: "Conversar"; hint: "Super Alt V"
+                active: Shell.convOn
+                onClicked: Shell.voiceDo("conversacion")
             }
         }
 

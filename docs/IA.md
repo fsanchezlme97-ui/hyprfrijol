@@ -268,14 +268,22 @@ El panel puede mostrar un bloque de código con dos botones: **Ejecutar aquí** 
 
 **Límite conocido:** si el comando lanza un proceso en segundo plano (`firefox &`, un servidor local…), **Detener** no mata ese hijo; puede quedar huérfano y seguir corriendo. Esto se debe a que QML Process no expone el SID/PGID necesario para matar todo el grupo de sesión. La solución inmediata es usar **En la terminal**, que mantiene el control del job.
 
-### Voz: órdenes, sin conversación
+### Voz: dictado y conversación
 
-No se conversa por voz con Emma (desde 0.11.0): la conversación por voz y los modelos grandes viven en otro
-proyecto (Open WebUI con su modo de llamada). Aquí se quedan el dictado, las órdenes de voz y la voz de Emma como
-**lectora** opcional (`aiVoice`, apagada por defecto: avisos urgentes y el saludo con lo pendiente del día).
+Dos modos. El **dictado** (Super+Alt+D, «Dictar» en el panel) escribe en cualquier sitio que acepte texto. La
+**conversación** (Super+Alt+V, «Conversar» en el panel; desde 0.31.0) es por turnos y abre el panel de Emma para
+que quede escrita: escucha una frase (`hf-dictate record --converse`, que no escribe nada) y `hf-voice turn` decide.
+Si es una orden conocida la hace al momento y lo dice («Son las 12:24», «Hecho»); si no, la frase va al panel
+(`Shell.convAsk`) y Emma contesta en voz alta (`hf-ai speak`, con la voz de Piper de siempre). Si propone un cambio,
+«sí» lo aplica y «no» lo descarta, con las mismas reglas de aprobación que por escrito (memoria y diario siempre
+preguntan). Al terminar de hablar vuelve a escuchar. No escucha mientras habla (así no se oye a sí misma); pulsar el
+atajo o el botón mientras habla la corta y le toca a usted. Se termina si se calla unos 8 s, si dice «adiós» (o
+«hasta luego», «eso es todo»…) o si pulsa el atajo mientras escucha o piensa; el atajo de dictado y el bloqueo de
+pantalla también la terminan. Fuera de la conversación, la voz de Emma es **lectora** opcional (`aiVoice`, apagada
+por defecto: avisos urgentes y el saludo con lo pendiente del día).
 
 El **dictado nunca usa IA** (la antigua limpieza `dictationAI` se retiró; `hf-migrate --retired-only` quita la clave con
-copia en `settings.json.antes-sin-ia-dictado`). Las órdenes de voz («Distro, …» al dictar, o Super+Alt+V) las entiende
+copia en `settings.json.antes-sin-ia-dictado`). Las órdenes de voz («Distro, …» al dictar, o dentro de la conversación) las entiende
 `scripts/hf-voice`: primero las órdenes propias (`voiceCommands`) y los sinónimos (`voiceAliases`), luego las de serie
 (con **buscar archivo**, que abre Spotlight en `/`, y **leer archivo**, que lo abre en kitty con `bat`). Si nada
 encaja, una **IA local** (Ollama, nunca la nube) elige entre las órdenes conocidas: devuelve `{"orden", "valor"}` con

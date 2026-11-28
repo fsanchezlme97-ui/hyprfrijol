@@ -491,11 +491,11 @@ ColumnLayout {
     // ---------- comandos de voz ----------
     Section {
         Layout.fillWidth: true
-        title: "Comandos de voz"
+        title: "Conversación y órdenes"
         headerRight: Kbd { text: "Super + Alt + V" }
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-            text: "Con su atajo, lo que digas es una orden: «Reproduce Walk de los Foo Fighters desde YouTube», «sube el volumen al 40 %», «nueva pestaña». Las entiende tu equipo, sin IA; la píldora enseña ⌘ en lugar del micrófono, la orden que entendió y si salió bien."
+            text: "Con su atajo (o «Conversar» en el panel de Emma) hablas con Emma por turnos. Las órdenes («Reproduce Walk de los Foo Fighters desde YouTube», «sube el volumen al 40 %», «nueva pestaña») las hace tu equipo al momento, sin IA; lo demás lo contesta Emma en voz alta y queda escrito en su panel. Si propone un cambio, di «sí» o «no». Termina si te callas un rato, si dices «adiós» o si vuelves a pulsar el atajo; pulsarlo mientras habla la interrumpe."
         }
         SwRow {
             label: "Palabra de activación al dictar"
@@ -589,7 +589,7 @@ ColumnLayout {
                 label: modelData[0]; sub: modelData[1]; icon: "command"; lit: true
             }
         }
-        LinkRow { label: "Cambiar el atajo"; value: "Comando de voz"; section: "teclado"; sectionLabel: "Teclado y atajos"; target: "Comando de voz"; Layout.fillWidth: true }
+        LinkRow { label: "Cambiar el atajo"; value: "Conversación por voz"; section: "teclado"; sectionLabel: "Teclado y atajos"; target: "Conversación por voz"; Layout.fillWidth: true }
     }
 
     // ---------- órdenes propias ----------

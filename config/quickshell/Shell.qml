@@ -43,9 +43,14 @@ Singleton {
     property bool aiError: false           // la última respuesta falló: la flor de Emma se cierra un poco (AiFlower) unos segundos
     onAiErrorChanged: if (aiError) aiErrorTimer.restart()
     property Timer aiErrorTimer: Timer { interval: 4000; onTriggered: root.aiError = false }
-    property string dictKind: "dictado"    // lo que escucha: dictado | comando (Dictado.qml; botones del panel de Emma)
+    property string dictKind: "dictado"    // lo que escucha: dictado | comando | conversacion (Dictado.qml; botones del panel de Emma)
+    // Conversación por voz con Emma (Dictado.qml lleva los turnos): convAsk lleva lo que dijiste al panel (AiChat), que
+    // contesta y lo lee en voz alta; convTurnDone avisa de que acabó de hablar y Dictado vuelve a escuchar
+    property bool convOn: false
+    signal convAsk(string text)
+    signal convTurnDone()
     property var micLevels: []             // niveles recientes del micrófono al dictar o escuchar (0..1, el último el más nuevo)
-    signal voiceDo(string what)            // botones de voz (panel de Emma y flor de la barra): dictado | comando
+    signal voiceDo(string what)            // botones de voz (panel de Emma y flor de la barra): dictado | conversacion
     signal dictToggle()                    // botón del micrófono: dictar (modules/dictado)
     // Pantalla donde se abren los paneles: la del monitor con foco
     readonly property var screen: {

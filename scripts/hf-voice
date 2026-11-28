@@ -6,6 +6,8 @@ asistente, primero a OpenCode (sin herramientas; si falla, Ollama), que solo pue
 una de las órdenes de ORDENES (nunca un comando suyo). Si tampoco es ninguna, va escrito al asistente del panel lateral.
 
   hf-voice parse "<frase>"          imprime la intención en JSON sin ejecutar nada (prueba en seco)
+  hf-voice turn "<frase>"           conversación por voz: si las reglas la conocen la ejecuta → {"chat": false, …}; si no,
+                                    {"chat": true} (va a Emma, sin pasar por la IA de las órdenes)
   hf-voice run "<frase>" [--no-ai] [--dry-run]
                                     la ejecuta → {"ok", "intent", "label", "msg", "fallback"}
   hf-voice youtube "<búsqueda>" [--service youtube|music|spotify] [--print]
@@ -1041,6 +1043,12 @@ def main(argv):
     if cmd == "parse":
         it = parse(" ".join(rest))
         print(json.dumps({**it, "plan": plan_of(it)}, ensure_ascii=False)); return
+    if cmd == "turn":     # conversación por voz (Dictado.qml): una orden que las reglas conocen se hace ya; si no, a Emma
+        it = parse(" ".join(rest))
+        if it["intent"] in ("unknown", "none"):
+            print(json.dumps({"chat": True})); return
+        r = execute(it, no_ai=True)
+        print(json.dumps({"chat": False, **it, **r}, ensure_ascii=False)); return
     if cmd == "run":
         it = parse(" ".join(rest))
         if "--dry-run" in flags:

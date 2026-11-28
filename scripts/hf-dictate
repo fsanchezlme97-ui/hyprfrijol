@@ -16,15 +16,16 @@ Motor (dictationEngine; «auto» = Nemotron si está instalado; si no Parakeet; 
   hibrido     palabras de Vosk mientras hablas y whisper corrige la frase entera antes de escribirla.
   faster-whisper (Python, por frases).
 
-  hf-dictate record [--command] [--mode ptt|toggle|continuo] [--hold] [--file clip.wav [--simulate-live]]
+  hf-dictate record [--command|--converse] [--mode ptt|toggle|continuo] [--hold] [--file clip.wav [--simulate-live]]
         graba hasta «stop» (por stdin, SIGUSR1 o `hf-dictate stop`); --command: una orden de voz (hf-voice);
+        --converse: un turno de la conversación con Emma (una frase, no se escribe: {"ev":"heard","text":…});
         --hold: no escribe hasta «release» por stdin (modo mantener: las teclas del atajo siguen pulsadas);
         --file: lee el audio de un archivo en lugar del micrófono (pruebas; --simulate-live lo da a tiempo real).
         stdin admite líneas: stop · cancel · release · hold (teclas del atajo pulsadas: no escribir). Imprime eventos en líneas JSON (los lee modules/dictado):
         {"ev":"rec","kind":"dictado|comando",…} {"ev":"ready"} {"ev":"level","v":0..1,"t":s} {"ev":"speech","on":bool}
         {"ev":"partial","text":…} {"ev":"phrase","text":…,"lat":s,"how":…} {"ev":"cmd","text":…,"label":…}
         {"ev":"cmdresult","ok":…,"msg":…} {"ev":"transcribing"} {"ev":"text","text":…}
-        {"ev":"done","how":"escrito|pegado|copiado|comando|ninguna"} {"ev":"error","msg":…,"code":…} {"ev":"cancelled"}
+        {"ev":"heard","text":…} {"ev":"done","how":"escrito|pegado|copiado|comando|ninguna"} {"ev":"error","msg":…,"code":…} {"ev":"cancelled"}
   hf-dictate toggle [--command]  sin el shell: empieza o, si ya graba, para (avisos con notify-send)
   hf-dictate stop | cancel       para la grabación en curso (y transcribe) / la descarta
   hf-dictate status              {engine, bin, server, model, modelOk, models, vosk…, recorder, typer, gpu…}
@@ -884,7 +885,7 @@ def vosk_punct(t):
 # ---------------------------------------------------------------- texto
 NOISE = ("[BLANK_AUDIO]", "[MÚSICA]", "[Música]", "[Music]", "(música)", "[SILENCIO]", "[silencio]", "[ Silencio ]", "[risas]", "(risas)")
 HALLU = re.compile(r"^(?:gracias(?: por (?:ver|vernos|su atencion|mirar)(?: el video)?)?|subtitulos? (?:realizados? |hechos? )?por.*|"
-                   r".*amara\.?\s?org.*|suscribete.*|musica|silencio|aplausos|thank you\.?|you|\.+|¡?adios!?|chao)$", re.I)
+                   r".*amara\.?\s?org.*|suscribete.*|musica|silencio|aplausos|thank you\.?|you|i|all right|\.+|¡?adios!?|chao)$", re.I)
 
 def clean_out(t):
     lines = []
@@ -1254,6 +1255,12 @@ class Session:
         self.maxsec = float(s.get("dictationMaxSec") or 120)
         if self.mode == "continuo":
             self.maxsec = max(self.maxsec, 600.0)
+        # conversación (--converse): un turno = una frase, sin escribirla; se devuelve con {"ev":"heard"} y Dictado.qml
+        # se la pasa a Emma (o hace la orden si hf-voice turn la conoce). Pausas algo más largas: se piensa al hablar
+        self.oneshot = kind in ("comando", "conversacion")
+        if kind == "conversacion":
+            self.maxsec = 40.0
+            self.pause = max(self.pause, 1.1)
         if kind == "comando":
             self.maxsec = 15.0
             # la IA local de las órdenes (hf-voice) se carga mientras hablas: si hace falta, contesta sin esperar a cargarla
@@ -1461,7 +1468,8 @@ class Session:
             text = self.vosk_final.pop(pid, "")
         else:
             text = clean_out(self.eng.transcribe(pcm, self.prompt()))
-        if hallucination(text, speech_s):
+        # en la conversación «adiós» la termina (si Whisper lo inventa en silencio, terminar es lo que tocaba)
+        if hallucination(text, speech_s) and not (self.kind == "conversacion" and re.fullmatch(r"\W*(adi[oó]s|chao)\W*", text, re.I)):
             self.settle()
             emit("phrase", text="", skipped=True, lat=round(time.time() - end_wall, 2))
             return
@@ -1480,6 +1488,12 @@ class Session:
     def handle_text(self, text, speech_s, end_wall):
         if self.cancel.is_set() or not text.strip():
             self.settle(); return
+        if self.kind == "conversacion":
+            self.settle()
+            self.cmd_done = True
+            emit("heard", text=text.strip(), lat=round(time.time() - end_wall, 2))
+            self.stop.set()
+            return
         is_cmd = self.kind == "comando"
         if not is_cmd and self.wake:
             is_cmd, rest = wake_split(text, self.s)
@@ -1604,7 +1618,7 @@ class Session:
             emit("cancelled"); return 0
         if self.errors and not self.typed and not self.pending:
             emit("error", msg=self.errors[0][:200], code="engine"); return 1
-        if self.kind == "comando" or self.cmd_done and not self.typed and not self.pending:
+        if self.oneshot or self.cmd_done and not self.typed and not self.pending:
             if not self.cmd_done:
                 emit("error", msg="No te oí: prueba otra vez", code="silence" if self.peak < 0.12 else "empty"); return 1
             emit("done", how="comando"); return 0
@@ -1723,7 +1737,7 @@ class Session:
                         if done:
                             self.phrases_heard += 1
                         vframes = 0; last_pt = ""
-                        if self.kind == "comando" and done:
+                        if self.oneshot and done:
                             self.stop.set()
                     elif pt and pt != last_pt and self.live:
                         last_pt = pt
@@ -1732,8 +1746,8 @@ class Session:
                             with self.cv:
                                 self.partial_job = (self.phrase_id + 1, pt)
                 backlog.clear()
-                if (self.mode == "continuo" or self.kind == "comando") and live_end:
-                    limit = self.silence if (self.phrases_heard or self.cmd_done) else max(self.silence, 8.0 if self.kind == "dictado" else 6.0)
+                if (self.mode == "continuo" or self.oneshot) and live_end:
+                    limit = self.silence if (self.phrases_heard or self.cmd_done) else max(self.silence, 6.0 if self.kind == "comando" else 8.0)
                     if time.time() - last_voice_t > limit and self.jobs.empty() and not self.busy and not last_pt:
                         break
                 continue
@@ -1750,8 +1764,8 @@ class Session:
                     emit("speech", on=True)
                     if self.vosk:
                         self.vosk_text = self.vosk.feed(phrase) if self.ready.is_set() and not self.errors else ""
-                elif self.mode == "continuo" or self.kind == "comando":
-                    limit = self.silence if (self.phrases or self.cmd_done) else max(self.silence, 8.0 if self.kind == "dictado" else 6.0)
+                elif self.mode == "continuo" or self.oneshot:
+                    limit = self.silence if (self.phrases or self.cmd_done) else max(self.silence, 6.0 if self.kind == "comando" else 8.0)
                     if live_end and time.time() - last_voice_t > limit and self.jobs.empty() and not self.busy:
                         break
                 continue
@@ -1775,8 +1789,8 @@ class Session:
                 self.finalize(phrase[:cut], speech_frames * FRAME_S, silence_frames * FRAME_S)
                 phrase = None; on_count = 0
                 emit("speech", on=False)
-                if self.kind == "comando":
-                    break                            # una orden = una frase
+                if self.oneshot:
+                    break                            # una orden (o un turno de conversación) = una frase
                 continue
             # lo provisional: cada 0,6 s de voz nueva si el motor está libre
             # (no si ya empieza una pausa: la frase va a cerrarse y el provisional solo retrasaría el texto final)
@@ -1792,7 +1806,7 @@ class Session:
             self.ready.wait(timeout=60)         # desde un archivo el audio se acaba antes de que cargue el motor
         # una orden = una frase: con la orden ya oída, lo que siguiera a medias no se manda como otra
         if self.eng is not None and self.eng is self.vosk and self.ready.is_set() and not self.errors and not self.cancel.is_set() \
-                and not (self.kind == "comando" and self.phrases_heard):
+                and not (self.oneshot and self.phrases_heard):
             for b in backlog:
                 done, _ = self.vosk.stream(b)
                 if done:
@@ -1961,7 +1975,7 @@ def main(argv):
                 src = file_pcm(opt("--file"))
             except Exception as e:
                 emit("error", msg=str(e)); sys.exit(1)
-        ses = Session(s, kind="comando" if "--command" in flags else "dictado", mode=opt("--mode"),
+        ses = Session(s, kind="comando" if "--command" in flags else "conversacion" if "--converse" in flags else "dictado", mode=opt("--mode"),
                       hold="--hold" in flags, src=src, live_pace="--simulate-live" in flags)
         try:
             rc = ses.run()

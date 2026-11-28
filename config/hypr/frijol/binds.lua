@@ -70,7 +70,7 @@ b(mod .. " + ALT + COMMA", hl.dsp.global("hf:ajustesapp"))
 b(mod .. " + SHIFT + I", hl.dsp.global("hf:herramientas"),   { description = "Centro de aplicaciones" })
 b(mod .. " + ALT + A",   ipc("settings open accesibilidad"), { description = "Accesibilidad" })
 b(mod .. " + ALT + D",   hl.dsp.global("hf:dictado"),        { description = "Dictado" })   -- mantener: hablar · soltar: escribir
-b(mod .. " + ALT + V",   hl.dsp.global("hf:comando"),        { description = "Comando de voz" })   -- «pon Walk de Foo Fighters en YouTube»
+b(mod .. " + ALT + V",   hl.dsp.global("hf:comando"),        { description = "Conversación por voz" })   -- con Emma; las órdenes («sube el volumen») van dentro
 b(mod .. " + V",         hl.dsp.global("hf:portapapeles"),   { description = "Portapapeles" })   -- Spotlight en modo «:»
 b(mod .. " + PERIOD",    hl.dsp.global("hf:emojis"),         { description = "Emojis" })         -- Spotlight en modo «;»
 b(mod .. " + SLASH",     hl.dsp.global("hf:atajos"),         { description = "Atajos de teclado" })

@@ -94,9 +94,6 @@ Singleton {
         "mic-off": '<path d="M15 9.5V5a3 3 0 0 0-5.6-1.5M9 9v2a3 3 0 0 0 4.9 2.3"/><path d="M5 11a7 7 0 0 0 11.4 5.4M18.6 13.6A7 7 0 0 0 19 11M12 18v4"/><path d="M3.5 3.5l17 17"/>',
         // Micrófono (panel de Emma y barra): dictado (con líneas de texto); grabando, relleno (mic_rec)
         "mic_dictado": '<rect x="3.5" y="2.5" width="6" height="11" rx="3"/><path d="M1.5 10.5a5 5 0 0 0 10 0M6.5 15.5v5"/><path d="M14.5 6.5h7M14.5 11h7M14.5 15.5h4.5"/>',
-        // Orden de voz (panel de Emma): micrófono con «>» a la izquierda, el símbolo de las órdenes en Spotlight
-        "mic_orden": '<rect x="13.5" y="2.5" width="6" height="11" rx="3"/><path d="M11.5 10.5a5 5 0 0 0 10 0M16.5 15.5v5"/><path d="M2.5 7l4.5 4-4.5 4"/>',
-        "mic_orden_rec": '<rect x="13.5" y="2.5" width="6" height="11" rx="3" fill="currentColor"/><path d="M11.5 10.5a5 5 0 0 0 10 0M16.5 15.5v5"/><path d="M2.5 7l4.5 4-4.5 4"/>',
         "mic_rec": '<rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
         // Barra de estado: wifi por señal (arcos atenuados), cable, volumen silenciado/bajo, cargando, campana en no molestar
         "wifi_2": '<path d="M2.5 9.2a14 14 0 0 1 19 0" stroke-opacity=".3"/><path d="M5.6 12.6a9.5 9.5 0 0 1 12.8 0"/><path d="M8.8 16a5 5 0 0 1 6.4 0"/><circle cx="12" cy="19.4" r="1.3" fill="currentColor" stroke="none"/>',

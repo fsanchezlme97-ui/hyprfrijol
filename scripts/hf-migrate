@@ -264,6 +264,22 @@ with open(tmp, "w") as f:
 os.replace(tmp, p)
 PY
   fi
+  # Atajo «Comando de voz» (0.31.0) → «Conversación por voz»: la reasignación de Ajustes › Teclado sigue valiendo
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and "Comando de voz" in (d.get("keybinds") or {}) else 1)' "$cfg" 2>/dev/null; then
+    say "Atajo: «Comando de voz» pasa a «Conversación por voz» en $cfg"
+    run cp -n "$cfg" "$cfg.antes-de-conversacion"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+k = d["keybinds"]
+k.setdefault("Conversación por voz", k["Comando de voz"]); k.pop("Comando de voz")
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
   # Voz sin conversación (0.11.0): fuera el modo del micrófono, la conversación, el compañero y las respuestas
   # habladas; «asistente» en dictationAiFix pasa a «nunca». La voz de Harper queda solo como lectora (aiVoice).
   if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); k=("micMode","aiTalkMode","aiConvSilence","aiConvInterrupt","aiCompanion","aiCompanionFreq","aiCompanionLook","aiMuted","aiVoiceLocal","aiScreenAsk"); sys.exit(0 if isinstance(d,dict) and (any(x in d for x in k) or d.get("dictationAiFix")=="asistente") else 1)' "$cfg" 2>/dev/null; then

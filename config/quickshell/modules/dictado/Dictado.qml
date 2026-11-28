@@ -1,16 +1,21 @@
-// Dictado y órdenes de voz (local, como SuperWhisper): atajos globales hf:dictado (Super + Alt + D), hf:comando
-// (Super + Alt + V) y hf:micro (Super + Alt + M, igual que el dictado). Modo «ptt»: hablar mientras se mantiene (un
+// Dictado y conversación por voz (local, como SuperWhisper): atajos globales hf:dictado (Super + Alt + D), hf:comando
+// (Super + Alt + V: conversación con Emma) y hf:micro (Super + Alt + M, igual que el dictado). Modo «ptt»: hablar mientras se mantiene (un
 // toque corto deja el micrófono abierto hasta volver a pulsar); «toggle»: cada pulsación empieza/termina; «continuo»:
 // empieza al pulsar y para solo tras unos segundos callado. Mientras hablas el texto se va escribiendo en la ventana y
 // lo provisional se corrige al terminar cada frase (scripts/hf-dictate: VAD + whisper-server residente). Al dictar,
 // «Distro, …» al principio de una frase es una orden (dictationWake); las órdenes las entiende scripts/hf-voice (reglas
 // y, si no encajan, una IA local que solo elige entre órdenes conocidas) y lo demás va escrito al asistente.
-// No hay conversación por voz: la voz de Emma solo lee (avisos, saludo); pulsar cualquier botón de voz la corta.
+// Conversación (kind «conversacion», conv): por turnos. Escucha una frase (hf-dictate --converse, no se escribe); si
+// hf-voice turn la conoce como orden la hace y lo dice; si no, va al panel (Shell.convAsk) y Emma contesta en voz alta.
+// Al acabar de hablar (Shell.convTurnDone) vuelve a escuchar. No escucha mientras habla (no se oye a sí misma). Termina
+// si te callas un rato, si dices «adiós» (o «eso es todo»…) o si pulsas el botón / el atajo mientras escucha; pulsarlo
+// mientras habla la corta y vuelve a escuchar. Las órdenes de antes (Super + Alt + V) van integradas aquí; las de
+// «Distro, …» al dictar siguen igual.
 // La píldora va donde el OSD y con su estilo (services/OsdStack.qml): pegada al borde y el OSD se aparta.
 // IPC:  qs -p <repo>/config/quickshell ipc call dictado toggle|start|stop|cancel|state|command|hush
 //       … dictado file <clip.wav> [dictado|comando]  (pruebas: el audio sale del archivo, a tiempo real)
 // Ajustes › Dictado (sections/Dictado.qml).
-// Botones: el panel de Emma (sidepanel/AiChat.qml: dictar y orden de voz) y la flor de la barra mientras escucha.
+// Botones: el panel de Emma (sidepanel/AiChat.qml: dictar y conversación) y la flor de la barra mientras escucha.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -25,7 +30,7 @@ Scope {
     id: root
     // idle | rec | trans | cmd | done | error  (el dictado no usa IA: sin fase de «mejorar»)
     property string phase: "idle"
-    property string kind: "dictado"         // dictado | comando
+    property string kind: "dictado"         // dictado | comando («Distro, …» al dictar) | conversacion
     property string msg: ""
     property string code: ""
     property string partial: ""             // lo provisional de la frase en curso
@@ -48,13 +53,14 @@ Scope {
 
     function start(k, extra, fromKey): void {
         if (proc.running || Shell.locked) return;
-        kind = k === "comando" ? "comando" : "dictado";
+        kind = k === "comando" ? "comando" : k === "conversacion" ? "conversacion" : "dictado";
         levels = Array(12).fill(0); secs = 0; msg = ""; code = ""; latched = !fromKey && mode === "ptt";   // sin atajo: manos libres
         partial = ""; committed = ""; cmdText = ""; cmdMsg = ""; cmdOk = true; ready = false; speaking = false;
         phase = "rec";
         hider.stop(); cmdHider.stop();
         const a = [Paths.script("hf-dictate"), "record", "--mode", fromKey || mode !== "ptt" ? mode : "toggle"];
         if (kind === "comando") a.push("--command");
+        if (kind === "conversacion") a.push("--converse");
         if (fromKey) a.push("--hold");     // no escribir con las teclas del atajo aún pulsadas (released() lo suelta)
         args = a.concat(extra ?? []);
         proc.running = true;
@@ -63,7 +69,11 @@ Scope {
     function stop(): void { if (proc.running && phase === "rec") { send("release"); send("stop"); } }
     function cancel(): void { if (proc.running) send("cancel"); else phase = "idle"; }
     function toggle(k): void { if (proc.running) stop(); else start(k); }
-    function testFile(path, k): void { if (!proc.running) start(k || "dictado", ["--file", path, "--simulate-live"]); }
+    function testFile(path, k): void {
+        if (proc.running) return;
+        if (k === "conversacion" && !conv) { conv = true; Shell.open("ia"); }   // el turno sigue luego con el micrófono
+        start(k || "dictado", ["--file", path, "--simulate-live"]);
+    }
 
     function onEvent(j): void {
         switch (j.ev) {
@@ -90,9 +100,11 @@ Scope {
             if (kind === "comando") { phase = "done"; msg = cmdMsg; hider.interval = j.ok ? 2200 : 4000; hider.restart(); }
             else cmdHider.restart();
             break;
+        case "heard": convHeard(j.text ?? ""); break;
         case "transcribing": phase = "trans"; break;
         case "text": committed = j.text; break;
         case "done":
+            if (kind === "conversacion") break;    // el turno sigue: piensa, responde y vuelve a escuchar
             if (j.how === "comando") {          // solo hubo órdenes: se queda el resultado un momento
                 if (kind !== "comando") { phase = "done"; msg = cmdMsg; hider.interval = 2400; hider.restart(); }
                 break;
@@ -101,9 +113,12 @@ Scope {
             msg = j.how === "copiado" ? "Copiado: pégalo con Ctrl + V" : "Escrito";
             hider.interval = j.how === "copiado" ? 3200 : 1600; hider.restart();
             break;
-        case "cancelled": phase = "idle"; break;
+        case "cancelled": phase = "idle"; if (conv) convEnd(""); break;
         case "error":
             if (j.fatal === false) break;
+            // callado un rato en la conversación: se acaba sin aviso de error
+            if (kind === "conversacion" && ["silence", "empty"].includes(j.code ?? "")) { convEnd("Conversación terminada"); break; }
+            if (conv) convEnd("");
             phase = "error"; msg = j.msg ?? "Error"; code = j.code ?? "";
             hider.interval = 4500; hider.restart();
             break;
@@ -115,15 +130,80 @@ Scope {
         command: root.args
         stdinEnabled: true
         stdout: SplitParser { onRead: l => { try { root.onEvent(JSON.parse(l)); } catch (e) {} } }
-        onExited: if (["rec", "trans", "cmd"].includes(root.phase)) root.phase = "idle"
+        onExited: if (["rec", "trans"].includes(root.phase) || root.phase === "cmd" && !root.conv) root.phase = "idle"
     }
     Binding { target: Shell; property: "dictPhase"; value: root.phase }
     Binding { target: Shell; property: "dictKind"; value: root.kind }
     Binding { target: Shell; property: "micLevels"; value: root.levels }
-    // Botones de voz (panel de Emma y barra): «dictado» o «comando». Con Emma leyendo, el
-    // clic la corta; micrófono silenciado, el clic solo lo vuelve a activar. Si escucha lo otro, lo termina y empieza esto.
+    // ---------- conversación con Emma ----------
+    property bool conv: false
+    Binding { target: Shell; property: "convOn"; value: root.conv }
+    function convStart(): void {
+        if (Shell.locked) return;
+        conv = true;
+        if (Shell.view !== "ia" && !Shell.sideShown) Shell.open("ia");   // lo hablado queda escrito en su panel
+        hush();
+        Quickshell.execDetached([Paths.script("hf-ai"), "voice-warm"]);   // voz y modelo listos para la primera respuesta
+        listenSoon.restart();
+    }
+    function convEnd(why): void {
+        conv = false; listenSoon.stop(); convWatch.stop(); turnProc.running = false;
+        if (proc.running) send("cancel");
+        cmdText = ""; cmdMsg = "";
+        if (why) { phase = "done"; msg = why; hider.interval = 1600; hider.restart(); }
+        else if (phase === "cmd") phase = "idle";
+    }
+    function listen(): void { if (conv && !proc.running && !Shell.locked) start("conversacion", null, false); }
+    // lo que dijiste: despedida, orden conocida (hf-voice turn) o pregunta para Emma
+    function convHeard(t): void {
+        t = String(t ?? "").trim();
+        const p = t.toLowerCase().replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim().replace(/^(gracias|vale|bueno|emma)\s+/, "");
+        if (!p) { listenSoon.restart(); return; }
+        cmdText = "«" + t + "»"; cmdMsg = ""; cmdOk = true; partial = ""; phase = "cmd";
+        if (/^(adi[oó]s|hasta luego|hasta ma[nñ]ana|chao|chau|nos vemos|eso es todo|ya est[aá]|terminar|termina|fin|para de escuchar|deja de escuchar)( emma)?$/.test(p)) {
+            convEnd("Conversación terminada");
+            Quickshell.execDetached([Paths.script("hf-ai"), "speak", "Hasta luego."]);
+            return;
+        }
+        convWatch.restart();
+        turnProc.command = [Paths.script("hf-voice"), "turn", t];
+        turnProc.running = true;
+    }
+    Process {
+        id: turnProc
+        stdout: StdioCollector { onStreamFinished: {
+            if (!root.conv) return;
+            let r = {};
+            try { r = JSON.parse(text); } catch (e) { r = { chat: true }; }
+            if (r.chat !== false) { Shell.convAsk(root.cmdText.slice(1, -1)); return; }
+            root.cmdOk = !!r.ok; root.cmdText = r.label || root.cmdText; root.cmdMsg = r.msg || (r.ok ? "Hecho" : "No pude hacerlo");
+            sayCmd.command = [Paths.script("hf-ai"), "speak", r.ok ? (r.msg && r.msg !== "Hecho" ? r.msg : "Hecho.") : root.cmdMsg];
+            sayCmd.running = true;
+        } }
+    }
+    Process { id: sayCmd; onExited: if (root.conv) listenSoon.restart() }
+    Timer { id: listenSoon; interval: 250; onTriggered: root.listen() }
+    // si el panel no contesta (no está cargado, se cerró a medias…), la conversación no se queda colgada
+    Timer { id: convWatch; interval: 150000; onTriggered: root.convEnd("Conversación terminada") }
+    Connections {
+        target: Shell
+        function onConvTurnDone() { convWatch.stop(); if (root.conv) listenSoon.restart(); }
+        function onAiSpeakingChanged() { if (root.conv && Shell.aiSpeaking) convWatch.stop(); }
+    }
+
+    // Botones de voz (panel de Emma y barra): «dictado» o «conversacion». Con Emma leyendo, el clic la corta (en la
+    // conversación, y vuelve a escuchar); micrófono silenciado, el clic solo lo vuelve a activar. Si escucha lo otro, lo
+    // termina. En la conversación, pulsar mientras escucha o piensa la termina.
     function voiceDo(what): void {
-        const k = what === "comando" ? "comando" : "dictado";
+        if (what === "conversacion" || what === "comando") {
+            if (conv) { if (Shell.aiSpeaking) hush(); else convEnd("Conversación terminada"); return; }
+            if (Audio.micMuted) { Audio.toggleMic(); note("Micrófono activado"); return; }
+            if (proc.running) { cancel(); return; }
+            convStart();
+            return;
+        }
+        if (conv) { convEnd(""); return; }
+        const k = "dictado";
         if (Shell.aiSpeaking) { hush(); return; }
         if (Audio.micMuted) { Audio.toggleMic(); note("Micrófono activado"); return; }
         if (proc.running && kind !== k) { cancel(); return; }
@@ -133,13 +213,14 @@ Scope {
     function note(t): void { if (proc.running) return; phase = "done"; msg = t; hider.interval = 1600; hider.restart(); }
     Connections { target: Shell; function onDictToggle() { root.voiceDo("dictado"); } function onVoiceDo(w) { root.voiceDo(w); }
         // al bloquear se deja de escuchar
-        function onLockedChanged() { if (Shell.locked) root.cancel(); } }
+        function onLockedChanged() { if (Shell.locked) { root.convEnd(""); root.cancel(); } } }
     Timer { id: hider; interval: 1600; onTriggered: root.phase = "idle" }
     Timer { id: cmdHider; interval: 3000; onTriggered: { root.cmdText = ""; root.cmdMsg = ""; } }
 
     property bool held: false               // atajo pulsado que empezó a escuchar (al soltar, released())
     function pressed(k): void {
         held = false;
+        if (conv) { convEnd(""); return; }      // el atajo de dictado termina la conversación
         if (Shell.aiSpeaking && !proc.running) { hush(); return; }
         if (Audio.micMuted && !proc.running) { Audio.toggleMic(); note("Micrófono activado"); return; }
         held = true;
@@ -167,9 +248,8 @@ Scope {
         onReleased: root.released()
     }
     GlobalShortcut {
-        appid: "hf"; name: "comando"; description: "HyprFrijol: comando de voz"
-        onPressed: root.pressed("comando")
-        onReleased: root.released()
+        appid: "hf"; name: "comando"; description: "HyprFrijol: conversación con Emma"
+        onPressed: root.voiceDo("conversacion")
     }
     GlobalShortcut {
         appid: "hf"; name: "micro"; description: "HyprFrijol: dictado (micrófono)"
@@ -180,7 +260,8 @@ Scope {
         target: "dictado"
         function toggle(): void { root.toggle("dictado"); }
         function hush(): void { root.hush(); }                // que Emma deje de leer
-        function command(): void { root.toggle("comando"); }
+        function command(): void { root.toggle("comando"); }     // una orden suelta (como «Distro, …»)
+        function converse(): void { root.voiceDo("conversacion"); }
         function micro(): void { root.voiceDo("dictado"); }   // como el botón «Dictar» del panel de Emma
         function start(): void { root.start("dictado", null); }
         function stop(): void { root.stop(); }
@@ -213,12 +294,13 @@ Scope {
         mask: Region { item: pill }
         Binding { target: OsdStack; property: "dictation"; value: win.shown ? pill.height : 0 }
 
-        readonly property bool isCmd: root.kind === "comando" || root.cmdText !== ""
+        readonly property bool isConv: root.kind === "conversacion"
+        readonly property bool isCmd: root.kind === "comando" || root.cmdText !== "" && !isConv
         readonly property color accent: root.phase === "error" || (root.cmdText && root.cmdMsg && !root.cmdOk) ? Theme.danger
-                                      : root.phase === "rec" && !isCmd ? Theme.danger : Theme.p
+                                      : root.phase === "rec" && !isCmd && !isConv ? Theme.danger : Theme.p
         readonly property string iconName: root.cmdMsg ? (root.cmdOk ? "check" : "alert")
                                          : root.phase === "done" ? "check" : root.phase === "error" ? "alert"
-                                         : isCmd ? "command" : "mic"
+                                         : isConv ? "ai" : isCmd ? "command" : "mic"
         readonly property string mmss: Math.floor(root.secs / 60) + ":" + String(Math.floor(root.secs % 60)).padStart(2, "0")
         // texto principal y secundario de la píldora
         readonly property string mainText: root.cmdText !== "" && root.phase !== "error" ? root.cmdText
@@ -229,8 +311,11 @@ Scope {
         readonly property string hint: root.phase !== "rec" ? ""
             : !root.ready ? "Preparando el micrófono…"
             : root.kind === "comando" ? "Di una orden: «pon Walk de Foo Fighters en YouTube»"
+            : isConv ? "Te escucho…"
             : "Escuchando…"
         readonly property string sub: root.cmdMsg !== "" ? root.cmdMsg
+            : isConv && root.phase === "cmd" ? (Shell.aiSpeaking ? "pulsa para interrumpir" : "pensando…")
+            : isConv && root.phase === "rec" ? "di «adiós» para terminar"
             : root.phase === "cmd" ? "Haciéndolo…"
             : root.phase === "rec" && !root.partial && !root.committed && (root.latched || root.mode !== "ptt") ? (root.mode === "continuo" ? "para solo al callarte" : "pulsa otra vez para terminar")
             : ""
