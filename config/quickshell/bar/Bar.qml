@@ -8,8 +8,7 @@
 //                        sin distracciones si «Ocultar la barra» está activo; antes barAutoHide) · "retraer"
 //                        (se esconde mientras haya una ventana no flotante en el espacio activo de su pantalla y no
 //                        reserva sitio; vuelve con el cursor en el borde)
-//   barScreens           por pantalla: completa · sencilla (espacios y consumo por programa) · oculta (Shell.barModeFor)
-//   barAllScreens        false → las pantallas sin elegir en barScreens, sin barra
+//   (otras pantallas)    sencilla: espacios y consumo por programa, siempre en «retraer» (Shell.barModeFor)
 //   (Transparencia)      la barra es de vidrio esmerilado como la de macOS (Theme.glass = Theme.frost, el mismo de los
 //                        paneles y el dock); el contenido con los colores del tema (acento, onda, paleta)
 //   visualBell           parpadea al llegar un aviso (alerta visual en vez de sonido)
@@ -36,15 +35,14 @@ PanelWindow {
     readonly property int thickness: Settings.barThickness
     readonly property real k: Settings.barScale
     // Barra escondida con Super + J (Shell.barHidden) = se esconde sola: nunca desaparece sin forma de volver
-    readonly property bool autoHide: Settings.barAutoHide || Shell.barHidden
+    readonly property bool autoHide: Shell.barAutoHideOn(screen) || Shell.barHidden
     // Retraer (barBehavior "retraer"; no se suma a la de ocultar automáticamente)
-    readonly property bool smart: Settings.barSmartHide && !autoHide
+    readonly property bool smart: Shell.barSmartOn(screen) && !autoHide
     readonly property bool edgeMode: autoHide || smart
     readonly property int wsId: Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? -1
     // Retraer: se esconde mientras haya alguna ventana no flotante en el espacio activo de su pantalla (las ventanas
     // ocupan entonces su sitio); vuelve con el cursor en el borde, por encima de ellas
     readonly property bool smartCovered: smart && HyprClients.onWorkspace(wsId).some(c => !c.floating)
-    readonly property bool onThisScreen: Shell.barModeFor(screen) !== "oculta"
     // Mostrada: siempre, salvo que se oculte sola y el cursor no esté encima
     readonly property bool revealed: (!autoHide && !smartCovered) || hover.hovered || hideDelay.running || flash.running
     // Para que los textos escalados se vean nítidos (Txt usa QtRendering si la ventana lo pide)
@@ -71,7 +69,6 @@ PanelWindow {
 
     WlrLayershell.namespace: "hf-bar"
     WlrLayershell.layer: edgeMode ? WlrLayer.Overlay : WlrLayer.Top
-    visible: onThisScreen
     color: "transparent"
     anchors {
         top: pos !== "abajo"

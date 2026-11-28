@@ -1,6 +1,6 @@
 // Los programas abiertos y lo que gastan: en un espacio (workspace: su id; módulo «Ventanas del espacio» de la barra, a la
-// izquierda) o en cualquier espacio y pantalla (workspace: 0; barra de las pantallas secundarias, a la derecha). Una entrada por programa (por su
-// clase: dos kitty abiertos por separado son dos procesos, pero un solo programa): icono, CPU (% de todo el equipo)
+// izquierda; y la barra sencilla de las otras pantallas, a la derecha) o en cualquier espacio (workspace: 0). Una
+// entrada por programa (por su clase: dos kitty abiertos por separado son dos procesos, pero un solo programa): icono, CPU (% de todo el equipo)
 // y memoria propia (sin bibliotecas ni memoria compartida, que con el RSS contaban una vez por proceso), sumando cada proceso con todos sus hijos (SysStats.tree: pestañas de Chrome, apps Electron, lo que
 // corre en una terminal). Orden fijo (los abiertos antes, primero); si hay más de `max`, los que más gastan y «+N».
 // En rojo la CPU si pasa del 25 % y la memoria si pasa de 2 GB: dice qué ventana está frenando el equipo.

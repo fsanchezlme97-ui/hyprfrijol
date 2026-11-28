@@ -206,9 +206,8 @@ PanelWindow {
     // (Hyprland suma las zonas exclusivas; las ventanas quedan a gaps_out del panel, como del borde: sin doble hueco)
     readonly property real barSideReserve: {
         if (Settings.barPos !== (onLeft ? "izquierda" : "derecha") || Shell.focusMode) return 0;
-        if (Shell.barModeFor(pinScreen) === "oculta") return 0;
-        if (Settings.barAutoHide || Shell.barHidden) return 0;
-        if (Settings.barSmartHide) {
+        if (Shell.barAutoHideOn(pinScreen) || Shell.barHidden) return 0;
+        if (Shell.barSmartOn(pinScreen)) {
             WinMode.overrides; WinMode.mode;
             const ws = pinMon?.activeWorkspace?.id ?? -1;
             if (WinMode.isFloat(ws) || WinMode.hasFullscreen(pinScreen?.name ?? "", 3)) return 0;

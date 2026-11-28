@@ -197,30 +197,13 @@ ColumnLayout {
                 : Settings.barBehavior === "retraer" ? "Se esconde siempre que haya ventanas en el espacio (las flotantes no cuentan), que ocupan entonces su sitio, y vuelve al acercar el cursor al borde donde está."
                 : "Siempre a la vista; las ventanas no se colocan debajo."
         }
-        // Una fila por pantalla: completa (todo), sencilla (espacios y consumo por programa) u oculta
-        Repeater {
-            model: Quickshell.screens
-            LabeledRow {
-                required property var modelData
-                label: modelData.name + (modelData === Shell.primaryScreen ? " (principal)" : ""); labelWidth: 120
-                Seg {
-                    model: [["completa", "Barra completa"], ["sencilla", "Sencilla"], ["oculta", "Sin barra"]]
-                    current: Shell.barModeFor(modelData)
-                    onPicked: k => {
-                        const m = Object.assign({}, Settings.get("barScreens", {}) ?? {});
-                        m[modelData.name] = k;
-                        Settings.set("barScreens", m);
-                    }
-                }
-            }
-        }
+        // Las demás pantallas: barra sencilla, siempre en «retraer» (Shell.barModeFor)
         Txt {
+            visible: Quickshell.screens.length > 1
             Layout.fillWidth: true
             muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone
-            text: "Sencilla: los espacios de esa pantalla y lo que gasta cada programa abierto en ella."
+            text: "Esto vale para la pantalla principal. En las demás la barra es sencilla (sus espacios y lo que gasta cada programa abierto en el espacio activo) y siempre se retrae."
         }
-        SwRow { visible: Quickshell.screens.length > 1; label: "Reloj en la barra sencilla"; sub: "la hora también en las otras pantallas"; key: "barSecondaryClock"; def: true }
-        SwRow { label: "Barra en las pantallas nuevas"; sub: "sencilla al conectar otra pantalla; si no, sin barra hasta que la elijas"; key: "barAllScreens"; def: true }
     }
     // Bandeja del sistema (bar/Tray.qml): barTray · barTrayMax · barTrayHidden (ids que van al «›»)
     Section {

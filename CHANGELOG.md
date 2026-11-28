@@ -3,6 +3,15 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.34.0] — 2026-11-28
+
+### Cambios
+- **Otras pantallas, siempre con la barra sencilla:** los espacios de esa pantalla y los programas abiertos en su espacio
+  activo con lo que gasta cada uno (antes salían los de todos los espacios). Siempre se retrae: se esconde cuando hay
+  ventanas y vuelve al acercar el cursor al borde.
+- En Ajustes › Barra ya no se elige la barra de cada pantalla: quitadas las opciones «Sin barra» y «Barra completa» de las
+  secundarias, «Barra en las pantallas nuevas» y el reloj de la barra sencilla. «Mostrar la barra» vale para la principal.
+
 ## [0.33.0] — 2026-11-28
 
 Revisión a fondo de todo el proyecto: fallos de seguridad, de datos y de uso corregidos.

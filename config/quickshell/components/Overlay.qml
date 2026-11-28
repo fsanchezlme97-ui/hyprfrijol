@@ -88,7 +88,7 @@ PanelWindow {
     Item {
         id: barStrip
         readonly property bool vertical: win.barPos === "izquierda" || win.barPos === "derecha"
-        readonly property bool on: win.passBar && Shell.barModeFor(win.screen) !== "oculta" && !Settings.barAutoHide && !Shell.barHidden
+        readonly property bool on: win.passBar && !Shell.barAutoHideOn(win.screen) && !Shell.barHidden
         readonly property real t: on ? Settings.barOffset + Settings.barThickness + 2 : 0
         x: win.barPos === "derecha" ? win.width - t : 0
         y: win.barPos === "abajo" ? win.height - t : 0

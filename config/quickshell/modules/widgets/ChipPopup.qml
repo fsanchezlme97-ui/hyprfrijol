@@ -57,7 +57,7 @@ PanelWindow {
     Item { id: whole; anchors.fill: parent }
     Item {
         id: barStrip
-        readonly property bool on: Shell.barModeFor(win.screen) !== "oculta" && !Settings.barAutoHide && !Shell.barHidden
+        readonly property bool on: !Shell.barAutoHideOn(win.screen) && !Shell.barHidden
         readonly property real t: on ? Settings.barOffset + Settings.barThickness + 2 : 0
         x: win.pos === "derecha" ? win.width - t : 0
         y: win.pos === "abajo" ? win.height - t : 0

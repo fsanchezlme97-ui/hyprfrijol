@@ -107,23 +107,13 @@ Item {
     }
     function zoneOf(m: string): var { return zoneL.includes(m) ? zoneL : zoneR; }
     function autoSep(m: string, prev: string): bool { const g = Settings.barGroup(m), h = Settings.barGroup(prev); return g !== "sep" && h !== "sep" && g !== h; }
-    // Pantalla secundaria: a la derecha, todos los programas abiertos con lo que gastan
+    // Pantalla secundaria: a la derecha, los programas abiertos en su espacio activo con lo que gastan
     Loader {
         id: usage
         active: root.secondary
         anchors.verticalCenter: parent.verticalCenter
         x: root.compact ? left.x + left.implicitWidth + root.gapC : parent.width - width - 3
-        sourceComponent: RowLayout {
-            spacing: 8
-            WindowUsage {}
-            // reloj en la barra sencilla (barSecondaryClock): la hora sin girar la cabeza a la principal
-            Txt {
-                visible: Settings.get("barSecondaryClock", true) !== false
-                Layout.rightMargin: 8
-                text: Time.hhmm + (Time.ampm ? " " + Time.ampm : "")
-                size: 12.5; weight: Font.Medium
-            }
-        }
+        sourceComponent: WindowUsage { workspace: Hyprland.monitorFor(root.barWindow.screen)?.activeWorkspace?.id ?? -1 }
     }
 
     RowLayout {

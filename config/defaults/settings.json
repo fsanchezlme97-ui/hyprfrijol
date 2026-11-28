@@ -212,10 +212,7 @@
     "titulo"
   ],
   "barBehavior": "siempre",
-  "barAllScreens": true,
-  "barScreens": {},
   "musicLyrics": false,
-  "barSecondaryClock": true,
   "barOrder": {},
   "barActions": {},
   "barCustom": [],
