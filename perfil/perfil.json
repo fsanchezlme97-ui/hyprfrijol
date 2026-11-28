@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprfrijol": "v0.36.0",
+ "hyprfrijol": "v0.37.0",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-28 18:27",
+ "saved": "2026-11-28 18:38",
  "services": [
   "ufw",
   "cups.socket",
@@ -314,10 +314,10 @@
   "palette": "oxocarbon",
   "pip": true,
   "pipAuto": false,
-  "pipCorner": "sup-der",
+  "pipCorner": "libre",
   "pipFree": [
-   -0.1375,
-   0.0325
+   2.268,
+   0.042
   ],
   "pipHoverControls": true,
   "pipMargin": 4,

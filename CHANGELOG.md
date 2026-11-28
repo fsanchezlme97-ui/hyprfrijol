@@ -3,6 +3,19 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.38.0] — 2026-11-28
+
+### Cambios
+- **Callar a Emma (Super + Alt + X):** corta su voz y la respuesta que está pensando; en conversación vuelve a escuchar. Se
+  puede cambiar en Ajustes › Teclado como los demás atajos.
+- **El fin de turno con sentido también con el motor híbrido** (Vosk en vivo + whisper): en 0.37.0 solo valía con whisper puro,
+  así que no se notaba. Ahora el texto en vivo de Vosk decide si lo que dijiste queda en el aire o está completo.
+- **Frase repetida:** si whisper devuelve la frase entera dos o tres veces seguidas («Hola, ¿me oyes? Hola, ¿me oyes?») se
+  queda con una (solo con 3 o más palabras por vuelta). Y la misma frase de Emma no suena dos veces seguidas.
+- **Emma, más breve y menos escritorio al conversar:** el prompt de voz pide dos frases como mucho, «mi creador» solo de vez
+  en cuando y no repetir lo que acabas de decir. Hablando no se le pasa la ventana activa ni el portapapeles salvo que los
+  menciones (antes comentaba el proyecto o la ventana en medio de la charla).
+
 ## [0.37.0] — 2026-11-28
 
 ### Cambios

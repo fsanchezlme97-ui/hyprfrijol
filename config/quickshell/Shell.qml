@@ -49,6 +49,7 @@ Singleton {
     property bool convOn: false
     signal convAsk(string text)
     signal convTurnDone()
+    signal aiStop()                        // «Callar a Emma» (Super + Alt + X): AiChat corta la respuesta en curso
     property var micLevels: []             // niveles recientes del micrófono al dictar o escuchar (0..1, el último el más nuevo)
     signal voiceDo(string what)            // botones de voz (panel de Emma y flor de la barra): dictado | conversacion
     signal dictToggle()                    // botón del micrófono: dictar (modules/dictado)

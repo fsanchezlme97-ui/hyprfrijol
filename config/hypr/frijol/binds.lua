@@ -71,6 +71,7 @@ b(mod .. " + SHIFT + I", hl.dsp.global("hf:herramientas"),   { description = "Ce
 b(mod .. " + ALT + A",   ipc("settings open accesibilidad"), { description = "Accesibilidad" })
 b(mod .. " + ALT + D",   hl.dsp.global("hf:dictado"),        { description = "Dictado" })   -- mantener: hablar · soltar: escribir
 b(mod .. " + ALT + V",   hl.dsp.global("hf:comando"),        { description = "Conversación por voz" })   -- con Emma; las órdenes («sube el volumen») van dentro
+b(mod .. " + ALT + X",   hl.dsp.global("hf:callar"),         { description = "Callar a Emma" })   -- corta su voz y la respuesta en curso
 b(mod .. " + V",         hl.dsp.global("hf:portapapeles"),   { description = "Portapapeles" })   -- Spotlight en modo «:»
 b(mod .. " + PERIOD",    hl.dsp.global("hf:emojis"),         { description = "Emojis" })         -- Spotlight en modo «;»
 b(mod .. " + SLASH",     hl.dsp.global("hf:atajos"),         { description = "Atajos de teclado" })

@@ -959,6 +959,18 @@ def end_pause(text, base):
     return base
 
 
+def collapse_repeat(text):
+    """whisper a veces repite la frase entera («Hola, ¿me oyes? Hola, ¿me oyes?»): se queda con una. Solo si son al menos
+    3 palabras por vuelta (un «hola hola» o «no, no» dicho a propósito no se toca)."""
+    w = str(text or "").split()
+    n = len(w)
+    norm = lambda ws: [re.sub(r"[^\wáéíóúüñ]", "", x.lower()) for x in ws]
+    for reps in (3, 2):
+        m = n // reps
+        if n % reps == 0 and m >= 3 and all(norm(w[i * m:(i + 1) * m]) == norm(w[:m]) for i in range(1, reps)):
+            return " ".join(w[(reps - 1) * m:])
+    return str(text or "")
+
 def hallucination(text, speech_s):
     f = re.sub(r"[¡!¿?.,…\s]+", " ", fold(text)).strip()
     if not f:
@@ -1530,6 +1542,7 @@ class Session:
     def handle_text(self, text, speech_s, end_wall):
         if self.cancel.is_set() or not text.strip():
             self.settle(); return
+        text = collapse_repeat(text)
         if self.kind == "conversacion":
             self.settle()
             self.cmd_done = True
@@ -1818,6 +1831,7 @@ class Session:
                 pt = self.vosk.feed(fr)
                 if pt and pt != getattr(self, "vosk_text", "") and self.live:
                     self.vosk_text = pt
+                    self.ptext = (self.phrase_id, pt)
                     emit("partial", text=pt)
                     self.show(self.phrase_id, pt)
             speech_ref = max(db, speech_ref - 0.08)
@@ -1831,11 +1845,11 @@ class Session:
                 silence_frames += 1
             plen = len(phrase) / 2 / RATE
             pause = self.pause
-            if self.kind == "conversacion" and self.live and not self.vosk:
+            if self.kind == "conversacion" and self.live:
                 # fin de turno con sentido: con 0,35 s de silencio se pide un último provisional de lo dicho y, según cómo
                 # acaba (en el aire, pregunta, «sí»…), el silencio que cierra el turno es más largo o más corto
                 sil = silence_frames * FRAME_S
-                if sil >= 0.35 and self.tail_pid != self.phrase_id and plen > 0.5:
+                if not self.vosk and sil >= 0.35 and self.tail_pid != self.phrase_id and plen > 0.5:   # con Vosk el provisional ya va en vivo
                     with self.cv:
                         if self.partial_free():
                             self.partial_job = (self.phrase_id, bytes(phrase)); self.tail_pid = self.phrase_id

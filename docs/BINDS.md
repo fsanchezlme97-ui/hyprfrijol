@@ -48,6 +48,7 @@ La tecla `Super` es la clave modificadora principal (normalmente la tecla de Win
 |---|---|
 | `Super + Alt + D` | Dictado (mantener, soltar para escribir) |
 | `Super + Alt + V` | Conversación por voz con Emma |
+| `Super + Alt + X` | Callar a Emma: corta su voz y la respuesta que está pensando |
 | `Super + Alt + M` | Micrófono / dictado |
 
 ## Captura y utilidades

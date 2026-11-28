@@ -167,6 +167,7 @@ ColumnLayout {
                     ["Abrir el panel del asistente", "Super + A"],
                     ["Preguntar sobre la ventana activa", "Super + Ctrl + A"],
                     ["Conversación por voz", "Super + Alt + V"],
+                    ["Callar a Emma", "Super + Alt + X"],
                     ["Dictar en cualquier app", "Super + Alt + D"],
                     ["Preguntar desde Spotlight", "?"],
                 ]

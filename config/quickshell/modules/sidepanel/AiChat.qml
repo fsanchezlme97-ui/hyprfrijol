@@ -121,9 +121,13 @@ Item {
     function scrollEnd() { flick.contentY = Math.max(0, flick.contentHeight - flick.height); }
 
     function context() {
-        return { window: useWindow, clipboard: useClipboard, capture: allowCapture && captureText !== "",
+        // Hablando con Emma no se le pasa lo que hay en el escritorio (ventana, portapapeles) salvo que lo pidas: si no,
+        // comentaba el proyecto o la ventana en medio de una charla
+        const last = [...messages].reverse().find(m => m.role === "user");
+        const desk = !Shell.convOn || /pantalla|ventana|escritorio|aplicaci|programa|portapapeles|copi[ée]|lo que (veo|hay|tengo)|esto que|abiert/i.test(last?.text ?? "");
+        return { window: useWindow && desk, clipboard: useClipboard && desk, capture: allowCapture && captureText !== "",
                  captureText: allowCapture ? captureText : "",
-                 windowInfo: useWindow && winInfo ? winInfo : null };
+                 windowInfo: useWindow && desk && winInfo ? winInfo : null };
     }
     // Tarea de la próxima petición: "quick" para lo que llega de Spotlight o de la voz (hf-ai usa aiModelQuick)
     property string nextTask: ""
@@ -597,9 +601,14 @@ Item {
     // acabar Shell.convTurnDone hace que Dictado vuelva a escuchar. Con un plan esperando, «sí» lo aplica y «no» lo descarta.
     property bool convReply: false
     function plain(t) { return String(t ?? "").toLowerCase().replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim(); }
+    property string lastSay: ""
+    property double lastSayAt: 0
     function convSay(t) {
         t = String(t ?? "").trim();
         if (!t) { Shell.convTurnDone(); return; }
+        // la misma frase pedida dos veces seguidas no suena dos veces
+        if (t === lastSay && Date.now() - lastSayAt < 5000 && sayProc.running) return;
+        lastSay = t; lastSayAt = Date.now();
         sayProc.running = false; sayProc.command = [Paths.script("hf-ai"), "speak", t]; sayProc.running = true;
     }
     Process { id: sayProc; onExited: Shell.convTurnDone() }
@@ -609,6 +618,8 @@ Item {
     Connections {
         target: Shell
         function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; } }
+        // «Callar a Emma»: corta la respuesta que está pensando (Dictado.qml corta la voz); en conversación vuelve a escuchar
+        function onAiStop() { if (root.busy) { root.convReply = false; root.stop(); if (Shell.convOn) Shell.convTurnDone(); } }
         function onConvAsk(text) {
             const p = root.plain(text).replace(/^(emma|oye|vale)\s+/, "").replace(/\s*por favor$/, "");
             const i = root.messages.length - 1, last = root.messages[i];

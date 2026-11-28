@@ -50,6 +50,10 @@ Scope {
 
     // Que Emma deje de leer en voz alta
     function hush(): void { Quickshell.execDetached([Paths.script("hf-ai"), "speak", "--stop"]); }
+    // «Callar a Emma»: corta lo que dice y lo que está pensando; en conversación vuelve a escuchar
+    function shush(): void {
+        hush(); Shell.aiStop();
+    }
 
     function start(k, extra, fromKey): void {
         if (proc.running || Shell.locked) return;
@@ -266,6 +270,10 @@ Scope {
         onPressed: root.voiceDo("conversacion")
     }
     GlobalShortcut {
+        appid: "hf"; name: "callar"; description: "HyprFrijol: callar a Emma"
+        onPressed: root.shush()
+    }
+    GlobalShortcut {
         appid: "hf"; name: "micro"; description: "HyprFrijol: dictado (micrófono)"
         onPressed: root.pressed("dictado")
         onReleased: root.released()
@@ -274,6 +282,7 @@ Scope {
         target: "dictado"
         function toggle(): void { root.toggle("dictado"); }
         function hush(): void { root.hush(); }                // que Emma deje de leer
+        function shush(): void { root.shush(); }              // callarla: voz y respuesta en curso
         function command(): void { root.toggle("comando"); }     // una orden suelta (como «Distro, …»)
         function converse(): void { root.voiceDo("conversacion"); }
         function micro(): void { root.voiceDo("dictado"); }   // como el botón «Dictar» del panel de Emma
