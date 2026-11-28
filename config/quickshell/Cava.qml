@@ -1,5 +1,5 @@
 pragma Singleton
-// Una sola instancia de cava para todas las barras: entrega `count` valores 0–1 a 30 fps.
+// Una sola instancia de cava para todas las barras: entrega `count` valores 0–1 a 60 fps.
 // Se detiene sola tras unos segundos de silencio sin música (ahorra CPU) y vuelve al sonar algo.
 import QtQuick
 import Quickshell
@@ -8,7 +8,7 @@ import "services"
 
 Singleton {
     id: root
-    readonly property int count: 48
+    readonly property int count: 96
     property var bars: Array(count).fill(0)
     property bool paused: false
     property int users: 0                         // barras que muestran la onda (si 0, no hace falta cava)
@@ -34,7 +34,7 @@ Singleton {
             }
         }
         // Al arrancar también cuenta el silencio: si no suena nada, nunca llegaba un valor > 0 que pusiera en marcha
-        // `quiet` y cava seguía a 60 fps para siempre (≈5 % de CPU en reposo con el shell redibujando la onda)
+        // `quiet` y cava seguía a tope para siempre (≈5 % de CPU en reposo con el shell redibujando la onda)
         onRunningChanged: if (running) quiet.restart(); else root.bars = Array(root.count).fill(0)
     }
     // 6 s sin sonido y sin reproductor activo → pausa (2,5 s si solo era una escucha de comprobación)

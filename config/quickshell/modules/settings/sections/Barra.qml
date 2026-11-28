@@ -282,7 +282,7 @@ ColumnLayout {
             Layout.fillWidth: true
             columns: 3
             columnSpacing: 8; rowSpacing: 8
-            readonly property var sample: Array.from({ length: 48 }, (_, i) => 0.18 + 0.55 * Math.abs(Math.sin(i * 0.37)) * (0.55 + 0.45 * Math.cos(i * 0.11)))
+            readonly property var sample: Array.from({ length: Cava.count }, (_, i) => 0.18 + 0.55 * Math.abs(Math.sin(i * 0.185)) * (0.55 + 0.45 * Math.cos(i * 0.055)))
             Repeater {
                 model: [["barras", "Barras"], ["onda", "Onda rellena"], ["agujas", "Agujas"]]
                 Rectangle {

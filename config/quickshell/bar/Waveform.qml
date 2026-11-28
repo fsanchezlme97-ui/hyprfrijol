@@ -1,6 +1,6 @@
-// Onda de audio en el centro de la barra (cava, 48 bandas a 30 fps).
-// Rendimiento: «barras» son 48 rectángulos que pinta la GPU (antes un Canvas pintado por la CPU y subido como imagen
-// en cada fotograma: ~6 % de CPU con música); «onda» y «agujas» van en Canvas. Todo se mueve a 30 fps.
+// Onda de audio en el centro de la barra (cava, 96 bandas a 60 fps).
+// Rendimiento: «barras» son 96 rectángulos que pinta la GPU (antes un Canvas pintado por la CPU y subido como imagen
+// en cada fotograma: ~6 % de CPU con música); «onda» y «agujas» van en Canvas. Todo se mueve a 60 fps.
 // Estilos (Ajustes › Barra › Onda de audio, ajuste "waveStyle"):
 //   barras  barras redondeadas simétricas: cuerpo en primario tenue y la punta en terciario (por defecto)
 //   onda    curva suave rellena, simétrica
@@ -41,8 +41,8 @@ Rectangle {
     property real thinkT: 0
     readonly property int n: Cava.count
     readonly property string drawKind: kind === "barras" && aiState !== "" ? "onda" : kind
-    readonly property real gap: kind === "barras" ? 1.6 : 0
-    readonly property real bw: kind === "barras" ? 2.6 : 0
+    readonly property real gap: kind === "barras" ? 1.2 : 0
+    readonly property real bw: kind === "barras" ? 2.0 : 0
     readonly property real waveW: kind === "barras" ? n * (bw + gap) - gap : 200
     implicitWidth: waveW + 20
     implicitHeight: Math.max(20, barHeight - 8)
@@ -71,9 +71,9 @@ Rectangle {
         running: root.visible && !root.covered && !root.isPreview && (Cava.active || root.peak > 0.002 || root.aiState !== "")
         property real acc: 0
         onTriggered: {
-            // 30 fps: un fotograma de cada dos (con el tiempo acumulado, para que la caída no se ralentice)
+            // 60 fps como cava (en pantallas más rápidas, uno de cada dos: con el tiempo acumulado, para que la caída no se ralentice)
             acc += frameTime;
-            if (acc < 1 / 32) return;
+            if (acc < 1 / 75) return;
             const src = Cava.bars, d = root.disp, st = root.aiState, lv = Shell.micLevels ?? [], half = (root.n - 1) / 2;
             const dt = Math.min(0.08, acc);
             acc = 0;
@@ -86,9 +86,9 @@ Rectangle {
                 let t;
                 if (st === "escucha") {          // del centro hacia fuera: del nivel más nuevo al más viejo
                     const k = Math.abs(i - half) / half, j = lv.length - 1 - Math.floor(k * (lv.length - 1) + 0.5);
-                    t = Math.min(1, (lv[j] ?? 0) * (1 - 0.35 * k) * (0.8 + 0.2 * Math.sin(i * 1.7)));
+                    t = Math.min(1, (lv[j] ?? 0) * (1 - 0.35 * k) * (0.8 + 0.2 * Math.sin(i * 1.7 * 48 / root.n)));
                 } else if (st === "piensa") {
-                    t = 0.1 + 0.6 * Math.exp(-(((i - pos) / 8) ** 2));   // ola ancha de lado a lado
+                    t = 0.1 + 0.6 * Math.exp(-(((i - pos) / (8 * root.n / 48)) ** 2));   // ola ancha de lado a lado
                 } else t = Math.min(1, src[i] ?? 0);
                 d[i] += (t - d[i]) * (t >= d[i] ? rise : fall);
                 if (d[i] > pk) pk = d[i];

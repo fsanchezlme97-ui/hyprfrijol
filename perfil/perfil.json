@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprfrijol": "v0.33.0",
+ "hyprfrijol": "v0.34.0",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-28 14:41",
+ "saved": "2026-11-28 17:00",
  "services": [
   "ufw",
   "cups.socket",
@@ -190,19 +190,19 @@
   ],
   "barOrder": {
    "derecha": [
+    "clima",
+    "bongo",
     "recursos",
     "impresora",
-    "bongo",
     "portapapeles",
-    "clima",
-    "voz",
-    "ia",
     "ajustes",
     "cafeina",
     "pomodoro",
-    "dictado"
+    "atajos"
    ],
-   "izquierda": []
+   "izquierda": [
+    "ia"
+   ]
   },
   "barPos": "arriba",
   "barRoundExtra": 0,
