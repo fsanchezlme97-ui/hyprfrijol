@@ -40,6 +40,7 @@ Scope {
     property bool cmdOk: true
     property bool ready: false              // el modelo ya está cargado
     property bool speaking: false
+    property real endWait: 0                // 0..1: lo que falta de silencio para que Emma tome el turno (conversación)
     property real secs: 0
     property var levels: Array(12).fill(0)
     property double pressedAt: 0
@@ -59,7 +60,7 @@ Scope {
         if (proc.running || Shell.locked) return;
         kind = k === "comando" ? "comando" : k === "conversacion" ? "conversacion" : "dictado";
         levels = Array(12).fill(0); secs = 0; msg = ""; code = ""; latched = !fromKey && mode === "ptt";   // sin atajo: manos libres
-        partial = ""; committed = ""; cmdText = ""; cmdMsg = ""; cmdOk = true; ready = false; speaking = false;
+        partial = ""; committed = ""; cmdText = ""; cmdMsg = ""; cmdOk = true; ready = false; speaking = false; endWait = 0;
         phase = "rec";
         hider.stop(); cmdHider.stop();
         const a = [Paths.script("hf-dictate"), "record", "--mode", fromKey || mode !== "ptt" ? mode : "toggle"];
@@ -87,7 +88,8 @@ Scope {
             levels = levels.slice(1).concat([j.v]);
             secs = j.t ?? secs;
             break;
-        case "speech": speaking = j.on; break;
+        case "speech": speaking = j.on; if (j.on) endWait = 0; break;
+        case "endwait": endWait = j.p ?? 0; break;
         case "partial": partial = j.text; break;
         case "phrase":
             partial = "";
@@ -325,6 +327,10 @@ Scope {
         readonly property string iconName: root.cmdMsg ? (root.cmdOk ? "check" : "alert")
                                          : root.phase === "done" ? "check" : root.phase === "error" ? "alert"
                                          : isConv ? "ai" : isCmd ? "command" : "mic"
+        // medidor: tu voz al escuchar; la de Emma (cava) mientras ella habla
+        readonly property bool emmaTalks: isConv && Shell.aiSpeaking
+        readonly property var meterLevels: emmaTalks ? Array.from({ length: root.levels.length }, (_, i) => Math.min(1, (Cava.bars[Math.floor(i * Cava.count / root.levels.length)] ?? 0) * 1.3)) : root.levels
+        UseCounter { target: Cava; active: win.shown && win.emmaTalks }
         readonly property string aiLabel: String(Settings.get("aiName", "") ?? "").trim() || "La IA"
         readonly property string mmss: Math.floor(root.secs / 60) + ":" + String(Math.floor(root.secs % 60)).padStart(2, "0")
         // texto principal y secundario de la píldora
@@ -351,7 +357,7 @@ Scope {
             radius: Theme.panelRadius
             anchors.horizontalCenter: parent.horizontalCenter
             y: OsdStack.pillY(win.height, height, 0)
-            width: Math.min(640, Math.max(260, row.implicitWidth + 32))
+            width: Math.min(640, Math.max(win.isConv ? 420 : 260, row.implicitWidth + 32))   // en conversación no baila con cada palabra
             height: 42
             opacity: win.shown ? 1 : 0
             scale: win.shown ? 1 : 0.94
@@ -359,6 +365,15 @@ Scope {
             Behavior on scale { NumberAnimation { duration: Theme.durIn; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: Theme.durMedium; easing.type: Easing.OutCubic } }
 
+            // cuánto falta para que Emma tome el turno: una línea fina en el borde de abajo que se llena al callarte
+            Rectangle {
+                visible: win.isConv && root.phase === "rec" && root.endWait > 0
+                anchors { left: parent.left; bottom: parent.bottom; leftMargin: pill.radius * 0.6; bottomMargin: 1 }
+                height: 2; radius: 1
+                width: (pill.width - pill.radius * 1.2) * root.endWait
+                color: win.accent; opacity: 0.75
+                Behavior on width { NumberAnimation { duration: Theme.ms(120) } }
+            }
             RowLayout {
                 id: row
                 anchors.verticalCenter: parent.verticalCenter
@@ -381,7 +396,7 @@ Scope {
                 }
                 // medidor de tu voz: barras redondeadas simétricas, una por muestra (como la onda de la barra)
                 Row {
-                    visible: root.phase === "rec" && root.cmdText === ""
+                    visible: (root.phase === "rec" && root.cmdText === "") || win.emmaTalks
                     spacing: 2.5
                     Layout.alignment: Qt.AlignVCenter
                     Repeater {
@@ -389,11 +404,11 @@ Scope {
                         Item {
                             required property int index
                             width: 3; height: 20
-                            readonly property real v: (root.levels[index] ?? 0) * (0.6 + 0.4 * Math.sin(Math.PI * (index + 0.5) / root.levels.length))
+                            readonly property real v: (win.meterLevels[index] ?? 0) * (0.6 + 0.4 * Math.sin(Math.PI * (index + 0.5) / root.levels.length))
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: 3; radius: 1.5
-                                height: Math.max(3, Math.min(20, 3 + parent.v * 19)) + (root.speaking && parent.v < 0.05 ? 2 : 0)
+                                height: Math.max(3, Math.min(20, 3 + parent.v * 19)) + (root.speaking && !win.emmaTalks && parent.v < 0.05 ? 2 : 0)
                                 color: win.accent
                                 opacity: 0.4 + 0.6 * Math.min(1, parent.v * 1.6)
                                 Behavior on height { NumberAnimation { duration: Theme.ms(80) } }
@@ -403,7 +418,7 @@ Scope {
                 }
                 // puntos mientras transcribe o ejecuta
                 Row {
-                    visible: root.phase === "trans" || root.phase === "cmd" || (root.cmdText !== "" && root.cmdMsg === "") 
+                    visible: !win.isConv && (root.phase === "trans" || root.phase === "cmd" || (root.cmdText !== "" && root.cmdMsg === ""))
                     spacing: 4
                     Repeater {
                         model: 3
@@ -455,9 +470,10 @@ Scope {
                 // terminar (manos libres)
                 Rectangle {
                     visible: root.phase === "rec" && (root.latched || root.mode !== "ptt") && !win.isConv
-                    implicitWidth: 22; implicitHeight: 22; radius: 7
+                    implicitWidth: 24; implicitHeight: 24; radius: 12
                     color: Qt.alpha(Theme.danger, sma.containsMouse ? 1 : 0.85)
                     Behavior on color { ColorAnimation { duration: Theme.durShort } }
+                    Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 2; color: Theme.bg }   // el símbolo de parar
                     MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.stop() }
                 }
                 // terminar la conversación (también con Emma pensando o hablando)

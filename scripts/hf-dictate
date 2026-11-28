@@ -936,8 +936,8 @@ def fold(s):
 # coma, puntos suspensivos o en una palabra que pide continuar) espera más; una pregunta o una respuesta de una palabra
 # («sí», «gracias») cierra antes. Sin texto aún, la pausa base.
 TRAIL_WORDS = frozenset("""y e o u ni pero porque pues que como cuando si aunque mientras de del a al en con sin por para
- sobre entre hacia desde el la los las un una unos unas mi tu su mis tus sus me te se lo le les es era son fue está están
- eh em ehm mm mmm este esto esta entonces bueno o sea tipo digamos muy tan""".split())
+ sobre entre hacia desde el la los las un una unos unas mi tu su mis tus sus me te se le les
+ eh em ehm mm mmm este esta entonces tipo digamos muy tan""".split())
 SHORT_DONE = frozenset("sí si no vale gracias adiós adios hola claro ok okey perfecto genial bien exacto".split())
 
 def end_pause(text, base):
@@ -1722,6 +1722,7 @@ class Session:
         pre = collections.deque(maxlen=10)        # 300 ms antes de que empiece a hablar
         phrase = None                             # bytearray de la frase en curso
         speech_frames = silence_frames = 0
+        last_endw = 0.0
         speech_ref = -80.0                        # nivel de voz de la frase en curso (baja despacio): ruido que sube no la alarga
         last_voice_t = time.time()
         last_partial = 0.0
@@ -1857,6 +1858,11 @@ class Session:
                 if self.ptext[0] == self.phrase_id:
                     pause = end_pause(self.ptext[1], self.pause)
             end = silence_frames * FRAME_S >= pause
+            if self.kind == "conversacion" and nframe % 3 == 0:
+                # cuánto falta para que Emma tome el turno (la píldora lo dibuja como una barra que se llena)
+                w = round(min(1.0, silence_frames * FRAME_S / pause), 1) if silence_frames * FRAME_S >= 0.25 else 0.0
+                if w != last_endw:
+                    last_endw = w; emit("endwait", p=w)
             force = plen >= 20.0
             if end or force:
                 cut = len(phrase) - max(0, silence_frames - 7) * FRAME * 2 if end else len(phrase)

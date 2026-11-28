@@ -3,6 +3,18 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.39.0] — 2026-11-28
+
+### Cambios
+- **Fin de turno comprobado con audios reales** (conversación, motor híbrido): una frase que queda en el aire («Quiero que me
+  ayudes con… el informe de mañana») ya no se corta a mitad (antes se cortaba tras 1,1 s de pausa y Emma contestaba a medias);
+  con ruido de fondo que aparece tras hablar, el turno se cierra en ~2 s en vez de ~7. «es», «está»… ya no cuentan como
+  palabra que pide continuar (retrasaban «¿Qué hora es?» casi 1 s). Whisper repetía a veces la frase («¿Qué hora es? ¿Qué hora
+  es?»): ya se queda con una.
+- **Píldora de voz:** una línea fina en el borde de abajo se llena mientras te callas y marca cuándo Emma toma el turno; mientras
+  Emma habla, el medidor son sus barras (cava) y no las tuyas; ancho fijo en conversación (no baila con cada palabra); sin los tres
+  puntos (la flor ya gira al pensar); el botón de parar del dictado es redondo y lleva su símbolo.
+
 ## [0.38.0] — 2026-11-28
 
 ### Cambios
