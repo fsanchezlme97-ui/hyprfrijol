@@ -3,6 +3,12 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.35.2] — 2026-11-28
+
+### Cambios
+- **Onda de audio como antes de 0.35.0:** vuelven las 48 bandas a 30 fps, con barras de 2,6 px y 1,6 px de hueco (~200 px).
+  Las 96 bandas a 60 fps (0.35.0 y 0.35.1) quedan retiradas.
+
 ## [0.35.1] — 2026-11-28
 
 ### Cambios
