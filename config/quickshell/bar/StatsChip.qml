@@ -6,8 +6,7 @@
 //   grafica  gráfica del último minuto de la primera medida + su valor
 //   texto    icono de cada medida + su %: «[cpu] 12 %  [ram] 40 % …»
 // La temperatura y la red (↓ bajada ↑ subida) se añaden como texto en los tres estilos.
-// Clic: ventana «Sistema» (núcleos, cada GPU, procesos, discos y red). En la barra vertical, apilado: con «texto»,
-// el icono y la cifra de cada medida; con barras o gráfica, las barritas y el % de la primera.
+// Clic: ventana «Sistema» (núcleos, cada GPU, procesos, discos y red). En la barra vertical, barritas y % apilados.
 import QtQuick
 import QtQuick.Layouts
 import ".."
@@ -101,24 +100,13 @@ BarChip {
         anchors.centerIn: parent
         spacing: 4
         Icon { visible: chip.meters.length === 0; Layout.alignment: Qt.AlignHCenter; name: "cpu"; color: chip.hot ? Theme.danger : Theme.t }
-        // texto: icono y cifra (sin «%», no cabe) de cada medida, una debajo de otra
-        Repeater {
-            model: chip.vertical && chip.style === "texto" ? chip.meters : []
-            ColumnLayout {
-                required property var modelData
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 1
-                Icon { name: parent.modelData.i; size: 12; color: Theme.tv; Layout.alignment: Qt.AlignHCenter }
-                Txt { text: Math.round(100 * parent.modelData.v); size: 10.5; tabular: true; Layout.alignment: Qt.AlignHCenter; color: parent.modelData.v > 0.9 ? Theme.danger : Theme.t }
-            }
-        }
         Row {
-            visible: chip.meters.length > 0 && chip.style !== "texto"
+            visible: chip.meters.length > 0
             Layout.alignment: Qt.AlignHCenter
             spacing: 2
-            Repeater { model: chip.vertical && chip.style !== "texto" ? chip.meters.slice(0, 4) : []; MiniBar { required property var modelData; value: modelData.v; barColor: modelData.c } }
+            Repeater { model: chip.vertical ? chip.meters.slice(0, 4) : []; MiniBar { required property var modelData; value: modelData.v; barColor: modelData.c } }
         }
-        Txt { visible: chip.meters.length > 0 && chip.style !== "texto"; Layout.alignment: Qt.AlignHCenter; text: chip.meters.length ? Math.round(100 * chip.meters[0].v) + "%" : ""; size: 10.5; tabular: true }
+        Txt { visible: chip.meters.length > 0; Layout.alignment: Qt.AlignHCenter; text: chip.meters.length ? Math.round(100 * chip.meters[0].v) + "%" : ""; size: 10.5; tabular: true }
         Txt { visible: chip.showTemp; Layout.alignment: Qt.AlignHCenter; text: Math.round(SysStats.cpuTemp) + "°"; size: 10.5; color: chip.hot ? Theme.danger : Theme.tv; tabular: true }
     }
 }

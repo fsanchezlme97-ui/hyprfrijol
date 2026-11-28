@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprfrijol": "v0.31.0",
+ "hyprfrijol": "v0.32.0",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-28 12:52",
+ "saved": "2026-11-28 13:28",
  "services": [
   "ufw",
   "cups.socket",
@@ -178,7 +178,6 @@
   "barMode": "flotante",
   "barModules": [
    "espacios",
-   "recursos",
    "ia",
    "red",
    "notificaciones",
@@ -187,7 +186,8 @@
    "bongo",
    "musica",
    "clima",
-   "atajos"
+   "atajos",
+   "recursos"
   ],
   "barOrder": {
    "derecha": [

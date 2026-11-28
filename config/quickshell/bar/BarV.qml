@@ -1,7 +1,7 @@
 // Barra vertical (izquierda o derecha, 36 px), como «Barra lateral» del diseño. De arriba abajo, el mismo orden
 // que la horizontal: aplicaciones y espacios · onda de audio (girada, centrada; no en isla) · información (clima,
-// sistema, impresora) → utilidades (pomodoro, cafeína, portapapeles, IA, ajustes) → bandeja · grupo de estado (red,
-// sonido, batería, campana, hora y fecha: abre el centro de control). Archipiélago: arriba, onda, chips y estado, cada
+// impresora) → utilidades (pomodoro, cafeína, portapapeles, IA, ajustes) → bandeja · grupo de estado (red, sonido,
+// batería, campana y hora: abre el centro de control). Sin el sistema, los atajos ni la fecha (solo en horizontal). Archipiélago: arriba, onda, chips y estado, cada
 // uno en su píldora.
 import QtQuick
 import QtQuick.Layouts
@@ -47,8 +47,10 @@ Item {
     BarPill { id: pillB; bar: root.barWindow; visible: root.islands && root.anyChip && !root.secondary; y: root.chipsTop - 6; width: parent.width; height: root.statusTop - root.gapS + 6 - y }
     BarPill { id: pillS; bar: root.barWindow; visible: root.islands && !root.secondary; y: root.statusTop - 6; width: parent.width; height: parent.height - y }
     readonly property Item topEnd: leftZoneV.visible ? leftZoneV : wsV.visible ? wsV : appsV
-    readonly property var zoneL: Settings.barZone("izquierda")
-    readonly property var zoneR: Settings.barZone("derecha")
+    // En vertical no van el sistema ni los atajos (aunque estén encendidos: siguen en la horizontal)
+    readonly property var vOff: ["recursos", "atajos"]
+    readonly property var zoneL: Settings.barZone("izquierda").filter(m => !vOff.includes(m))
+    readonly property var zoneR: Settings.barZone("derecha").filter(m => !vOff.includes(m))
     function zoneOf(m: string): var { return zoneL.includes(m) ? zoneL : zoneR; }
     function autoSep(m: string, prev: string): bool { const g = Settings.barGroup(m), h = Settings.barGroup(prev); return g !== "sep" && h !== "sep" && g !== h; }
     // Un widget de una isla, con un separador delante si cambia de grupo (información → utilidades)

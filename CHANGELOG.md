@@ -3,6 +3,12 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.32.1] — 2026-11-28
+
+### Cambios
+- Con la barra en vertical ya no salen el chip del sistema, el botón de atajos ni la fecha, aunque estén encendidos;
+  en horizontal siguen igual. El chip del sistema vuelve a ser el de 0.31.0.
+
 ## [0.32.0] — 2026-11-28
 
 ### Mejoras
