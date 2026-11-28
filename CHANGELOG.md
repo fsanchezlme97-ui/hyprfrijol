@@ -3,6 +3,19 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.32.0] — 2026-11-28
+
+### Mejoras
+- **Barra vertical** (a la izquierda o a la derecha), más pareja con la horizontal:
+  - La onda de audio vuelve, girada y centrada, con su propia píldora en archipiélago. En isla no sale, para que la isla
+    no se pase de largo.
+  - Las medidas del sistema van apiladas, cada una con su icono y su cifra, en lugar de tres barritas y un solo %.
+  - La fecha («sáb», «28») aparece bajo la hora.
+  - Los controles de música se abren al lado de la barra, a la altura de la onda, y no abajo en el centro.
+
+### Correcciones
+- Si terminas la conversación con Emma mientras piensa (o bloqueas la pantalla), ya no contesta en voz alta después.
+
 ## [0.31.0] — 2026-11-28
 
 ### Nuevo

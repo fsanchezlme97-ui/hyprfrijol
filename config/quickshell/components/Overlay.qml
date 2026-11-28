@@ -66,9 +66,12 @@ PanelWindow {
     readonly property real mB: barPos === "abajo" ? barEdge : margin
     readonly property real mL: barPos === "izquierda" ? barEdge : margin
     readonly property real mR: barPos === "derecha" ? barEdge : margin
-    // Los paneles «de la barra» (abajo / abajo-derecha) se abren junto a ella si está arriba
+    // Los paneles «de la barra» (abajo / abajo-derecha) se abren junto a ella si está arriba; «bottom» (la música, junto
+    // a la onda) con la barra a un lado se abre pegado a ella, centrado en alto como la onda
     readonly property string at: barPos === "arriba"
         ? ({ "bottom-right": "top-right", "bottom-left": "top-left", "bottom": "top-bar" })[place] ?? place
+        : place === "bottom" && barPos === "izquierda" ? "mid-left"
+        : place === "bottom" && barPos === "derecha" ? "mid-right"
         : place
 
     Rectangle {
@@ -107,8 +110,8 @@ PanelWindow {
                 ? parent.height - win.mT - win.mB : Math.min(win.panelHeight, parent.height - win.mT - win.mB)
         x: {
             switch (win.at) {
-            case "top-right": case "bottom-right": case "right": return parent.width - width - win.mR;
-            case "left": case "fill": case "bottom-left": case "top-left": return win.mL;
+            case "top-right": case "bottom-right": case "right": case "mid-right": return parent.width - width - win.mR;
+            case "left": case "fill": case "bottom-left": case "top-left": case "mid-left": return win.mL;
             case "screen": return Math.max(win.mL, Math.min(parent.width - win.mR - width, (parent.width - width) / 2));
             default: return win.mL + (parent.width - win.mL - win.mR - width) / 2;
             }
@@ -116,6 +119,7 @@ PanelWindow {
         y: {
             switch (win.at) {
             case "center": return win.mT + (parent.height - win.mT - win.mB - height) / 2 + win.yOffset;
+            case "mid-left": case "mid-right": return win.mT + (parent.height - win.mT - win.mB - height) / 2;
             case "screen": return Math.max(win.mT, Math.min(parent.height - win.mB - height,
                                    (parent.height - (win.centerHeight > 0 ? win.centerHeight : height)) / 2 - win.lift + win.yOffset));
             case "top": return win.mT + Math.max(0, (parent.height - win.mT - win.mB) * 0.12) + win.yOffset;
@@ -131,12 +135,12 @@ PanelWindow {
         // acababa enseguida, el movimiento seguía y la escala rebotaba) y además, con el ratón, nacía del punto
         // pulsado y con el teclado del borde: se veían dos animaciones distintas. Entrada desacelerando, sin rebote;
         // salida más corta.
-        readonly property real dx: win.at === "right" || win.at === "top-right" || win.at === "bottom-right" ? 18
-                                 : win.at === "left" || win.at === "top-left" || win.at === "bottom-left" ? -18 : 0
+        readonly property real dx: win.at === "right" || win.at === "top-right" || win.at === "bottom-right" || win.at === "mid-right" ? 18
+                                 : win.at === "left" || win.at === "top-left" || win.at === "bottom-left" || win.at === "mid-left" ? -18 : 0
         readonly property real dy: dx !== 0 ? 0 : win.at === "top" || win.at === "top-bar" || win.at === "center" || win.at === "screen" ? -10 : 14
         readonly property point edgeOrg: Qt.point(
-            win.at === "bottom-right" || win.at === "top-right" || win.at === "right" ? width
-                : win.at === "bottom-left" || win.at === "top-left" || win.at === "left" ? 0 : width / 2,
+            win.at === "bottom-right" || win.at === "top-right" || win.at === "right" || win.at === "mid-right" ? width
+                : win.at === "bottom-left" || win.at === "top-left" || win.at === "left" || win.at === "mid-left" ? 0 : width / 2,
             win.at === "bottom-right" || win.at === "bottom-left" || win.at === "bottom" ? height
                 : win.at === "top-right" || win.at === "top-left" || win.at === "top-bar" ? 0 : height / 2)
         readonly property real sc0: win.place === "fill" ? 0.985 : 0.94

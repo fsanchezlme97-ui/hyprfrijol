@@ -631,6 +631,7 @@ Item {
         // conversación por voz: reply() pone busy a false antes de añadir la respuesta; se lee justo después
         if (convReply) {
             convReply = false;
+            if (!Shell.convOn) return;      // la conversación terminó mientras pensaba: no contesta en voz alta
             Qt.callLater(() => {
                 const m = root.messages[root.messages.length - 1];
                 if (!m || m.role !== "ai") { Shell.convTurnDone(); return; }

@@ -84,6 +84,9 @@ Rectangle {
             spacing: 0
             Txt { Layout.alignment: Qt.AlignHCenter; text: Time.hhmm.slice(0, 2); weight: Font.DemiBold; size: 12; tabular: true }
             Txt { Layout.alignment: Qt.AlignHCenter; text: Time.hhmm.slice(3); weight: Font.DemiBold; size: 12; tabular: true }
+            // la fecha, como en la horizontal: «sáb» y «28»
+            Txt { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 4; text: Qt.locale("es_ES").toString(Time.now, "ddd").replace(".", ""); size: 10; muted: true }
+            Txt { Layout.alignment: Qt.AlignHCenter; text: Time.now.getDate(); size: 10; muted: true; tabular: true }
         }
     }
 

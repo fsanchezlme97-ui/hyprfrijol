@@ -213,7 +213,7 @@ Scope {
     function note(t): void { if (proc.running) return; phase = "done"; msg = t; hider.interval = 1600; hider.restart(); }
     Connections { target: Shell; function onDictToggle() { root.voiceDo("dictado"); } function onVoiceDo(w) { root.voiceDo(w); }
         // al bloquear se deja de escuchar
-        function onLockedChanged() { if (Shell.locked) { root.convEnd(""); root.cancel(); } } }
+        function onLockedChanged() { if (Shell.locked) { if (root.conv) root.hush(); root.convEnd(""); root.cancel(); } } }
     Timer { id: hider; interval: 1600; onTriggered: root.phase = "idle" }
     Timer { id: cmdHider; interval: 3000; onTriggered: { root.cmdText = ""; root.cmdMsg = ""; } }
 

@@ -23,7 +23,7 @@ Overlay {
     id: win
     view: "musica"
     morphs: true                // se transforma desde/hacia el panel que estaba abierto (components/Morph)
-    place: "bottom"            // junto a la onda de la barra (arriba si la barra está arriba)
+    place: "bottom"            // junto a la onda de la barra (arriba si la barra está arriba; a su lado si es vertical)
     panelWidth: 400
     panelHeight: card.implicitHeight
 

@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprfrijol": "v0.30.1",
+ "hyprfrijol": "v0.31.0",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-28 12:38",
+ "saved": "2026-11-28 12:52",
  "services": [
   "ufw",
   "cups.socket",
@@ -371,7 +371,7 @@
   ],
   "widgetsOnDesktop": false,
   "winOpacity": 0.88,
-  "windowMode": "desplazamiento",
+  "windowMode": "mosaico",
   "workspaceAnim": "auto",
   "wsBarNames": false,
   "wsNumerals": "japonesa",

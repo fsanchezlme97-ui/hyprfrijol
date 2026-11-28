@@ -1,7 +1,8 @@
 // Barra vertical (izquierda o derecha, 36 px), como «Barra lateral» del diseño. De arriba abajo, el mismo orden
-// que la horizontal: aplicaciones y espacios · información (clima, sistema, impresora) → utilidades (pomodoro,
-// cafeína, portapapeles, IA, ajustes) → bandeja · grupo de estado (red, sonido, batería, campana y hora: abre el
-// centro de control). Archipiélago: arriba, chips y estado, cada uno en su píldora.
+// que la horizontal: aplicaciones y espacios · onda de audio (girada, centrada; no en isla) · información (clima,
+// sistema, impresora) → utilidades (pomodoro, cafeína, portapapeles, IA, ajustes) → bandeja · grupo de estado (red,
+// sonido, batería, campana, hora y fecha: abre el centro de control). Archipiélago: arriba, onda, chips y estado, cada
+// uno en su píldora.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -16,7 +17,7 @@ Item {
     property bool islands: false          // archipiélago: cada grupo en su píldora (BarPill)
     // Pantalla secundaria: solo sus espacios (sin aplicaciones, chips, bandeja ni estado)
     readonly property bool secondary: Shell.barModeFor(barWindow.screen) === "sencilla"
-    readonly property var pills: [pillT, pillB, pillS]
+    readonly property var pills: [pillT, pillC, pillB, pillS]
     readonly property real naturalLength: colMain.implicitHeight + 24
     BarPill { id: pillT; bar: root.barWindow; visible: root.islands; y: 0; width: parent.width; height: colMain.y + topEnd.y + topEnd.height + 6 }
     // Chips (si hay alguno entre el hueco y el estado) y grupo de estado
@@ -24,6 +25,25 @@ Item {
     readonly property real statusTop: colMain.y + status.y
     readonly property bool anyChip: statusTop - chipsTop > 12
     readonly property real gapS: 20
+    // Onda de audio (la del centro de la barra horizontal), girada y al 70 % (~155 px): centrada en la barra sin pisar
+    // los grupos de arriba y abajo (22 px de hueco como mínimo). Si no cabe, no sale; en isla tampoco (el largo de la
+    // isla sale del contenido y la onda la alargaría más que la pantalla).
+    readonly property real waveLo: colMain.y + topEnd.y + topEnd.height + 22
+    readonly property real waveHi: (anyChip ? chipsTop : statusTop) - 22 - wave.height
+    Loader {
+        id: wave
+        active: Settings.barHas("musica") && !root.secondary && !root.compact
+        visible: active && root.waveHi >= root.waveLo
+        x: (parent.width - width) / 2
+        y: Math.max(root.waveLo, Math.min((parent.height - height) / 2, root.waveHi))
+        sourceComponent: Item {
+            readonly property real s: 0.7
+            implicitWidth: root.width - 8; implicitHeight: wv.implicitWidth * s
+            // del primario (arriba) al terciario; barHeight compensa la escala para que tenga el grueso de la barra
+            Waveform { id: wv; barHeight: (root.width - 8) / parent.s + 8; anchors.centerIn: parent; rotation: 90; scale: parent.s }
+        }
+    }
+    BarPill { id: pillC; bar: root.barWindow; visible: root.islands && wave.visible; y: wave.y - 8; width: parent.width; height: wave.height + 16 }
     BarPill { id: pillB; bar: root.barWindow; visible: root.islands && root.anyChip && !root.secondary; y: root.chipsTop - 6; width: parent.width; height: root.statusTop - root.gapS + 6 - y }
     BarPill { id: pillS; bar: root.barWindow; visible: root.islands && !root.secondary; y: root.statusTop - 6; width: parent.width; height: parent.height - y }
     readonly property Item topEnd: leftZoneV.visible ? leftZoneV : wsV.visible ? wsV : appsV
