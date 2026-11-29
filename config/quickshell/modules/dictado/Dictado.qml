@@ -61,7 +61,7 @@ Scope {
         kind = k === "comando" ? "comando" : k === "conversacion" ? "conversacion" : "dictado";
         levels = Array(12).fill(0); secs = 0; msg = ""; code = ""; latched = !fromKey && mode === "ptt";   // sin atajo: manos libres
         partial = ""; committed = ""; cmdText = ""; cmdMsg = ""; cmdOk = true; ready = false; speaking = false; endWait = 0;
-        phase = "rec";
+        phase = "rec"; pausing = false;
         hider.stop(); cmdHider.stop();
         const a = [Paths.script("hf-dictate"), "record", "--mode", fromKey || mode !== "ptt" ? mode : "toggle"];
         if (kind === "comando") a.push("--command");
@@ -92,7 +92,7 @@ Scope {
         case "endwait": endWait = j.p ?? 0; break;
         case "partial": partial = j.text; break;
         case "phrase":
-            partial = "";
+            partial = ""; endWait = 0;
             if (j.text) committed = (committed + j.text).slice(-400);
             break;
         case "cmd":
@@ -119,7 +119,7 @@ Scope {
             msg = j.how === "copiado" ? "Copiado: pégalo con Ctrl + V" : "Escrito";
             hider.interval = j.how === "copiado" ? 3200 : 1600; hider.restart();
             break;
-        case "cancelled": if (phase !== "done") phase = "idle"; if (conv) convEnd(""); break;
+        case "cancelled": if (phase !== "done") phase = "idle"; if (conv && !pausing) convEnd(""); pausing = false; break;
         case "error":
             if (j.fatal === false) break;
             // callado un rato en la conversación: se acaba sin aviso de error
@@ -164,6 +164,7 @@ Scope {
     }
     // con Emma (o un aviso) hablando no se escucha: se oiría a sí misma; onAiSpeakingChanged vuelve a llamar
     property bool waitSpeak: false
+    property bool pausing: false             // se cancela la escucha a propósito (suena un aviso): la conversación sigue
     function listen(): void {
         if (conv && Shell.aiSpeaking) { waitSpeak = true; convWatch.restart(); return; }   // convWatch: por si aiSpeaking se queda pegado
         if (conv && !proc.running && !Shell.locked) start("conversacion", null, false);
@@ -199,14 +200,18 @@ Scope {
     Timer { id: listenSoon; interval: 250; onTriggered: root.listen() }
     // hf-dictate murió sin decir nada (traza, OOM, kill) en mitad de un turno: la conversación no se queda colgada.
     // Con margen: la última línea de su salida puede llegar después del aviso de salida.
-    Timer { id: deadCheck; interval: 400; onTriggered: if (root.conv && !proc.running && !listenSoon.running && !turnProc.running && root.phase === "idle") root.convEnd("") }
+    Timer { id: deadCheck; interval: 400; onTriggered: if (root.conv && !proc.running && !listenSoon.running && !turnProc.running && !root.waitSpeak && root.phase === "idle") root.convEnd("") }
     // si el panel no contesta (no está cargado, se cerró a medias…), la conversación no se queda colgada
     Timer { id: convWatch; interval: 150000; onTriggered: root.convEnd("Conversación terminada") }
     Connections {
         target: Shell
         function onConvTurnDone() { convWatch.stop(); if (root.conv) listenSoon.restart(); }
         function onAiSpeakingChanged() {
-            if (root.conv && Shell.aiSpeaking) convWatch.stop();
+            if (root.conv && Shell.aiSpeaking) {
+                convWatch.stop();
+                // un aviso (temporizador, batería…) suena mientras escuchas: el micrófono lo oiría como tu turno
+                if (proc.running && root.phase === "rec") { root.pausing = true; root.waitSpeak = true; root.send("cancel"); }
+            }
             else if (root.waitSpeak) { root.waitSpeak = false; if (root.conv) listenSoon.restart(); }
         }
     }
@@ -222,7 +227,7 @@ Scope {
             convStart();
             return;
         }
-        if (conv) { convEnd(""); return; }
+        if (conv) { hush(); convEnd(""); return; }
         const k = "dictado";
         if (Shell.aiSpeaking) { hush(); return; }
         if (Audio.micMuted) { Audio.toggleMic(); note("Micrófono activado"); return; }
@@ -240,7 +245,7 @@ Scope {
     property bool held: false               // atajo pulsado que empezó a escuchar (al soltar, released())
     function pressed(k): void {
         held = false;
-        if (conv) { convEnd(""); return; }      // el atajo de dictado termina la conversación
+        if (conv) { hush(); convEnd(""); return; }      // el atajo de dictado termina la conversación (y calla a Emma)
         if (Shell.aiSpeaking && !proc.running) { hush(); return; }
         if (Audio.micMuted && !proc.running) { Audio.toggleMic(); note("Micrófono activado"); return; }
         held = true;

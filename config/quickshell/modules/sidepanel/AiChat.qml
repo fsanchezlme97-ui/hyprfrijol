@@ -617,9 +617,9 @@ Item {
     property bool convApplySay: false       // decir «Hecho.» cuando hf-ai apply termine, no antes
     Connections {
         target: Shell
-        function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; } }
+        function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; root.convApplySay = false; } }
         // «Callar a Emma»: corta la respuesta que está pensando (Dictado.qml corta la voz); en conversación vuelve a escuchar
-        function onAiStop() { if (root.busy) { root.convReply = false; root.stop(); if (Shell.convOn) Shell.convTurnDone(); } }
+        function onAiStop() { if (root.busy) { root.convReply = false; root.queued = null; root.stop(); if (Shell.convOn) Shell.convTurnDone(); } }
         function onConvAsk(text) {
             const p = root.plain(text).replace(/^(emma|oye|vale)\s+/, "").replace(/\s*por favor$/, "");
             const i = root.messages.length - 1, last = root.messages[i];

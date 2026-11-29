@@ -34,10 +34,10 @@ Loader {
             implicitHeight: root.vertical ? 26 : 22
             radius: Theme.pill ? Math.min(width, height) / 2 + 2 : Theme.r(7)
             // Botón único de Emma: abre su panel (ahí están el dictado y las órdenes de voz). Dictando enseña el
-            // micrófono; en conversación la flor de Emma sobre el color de voz todo el rato (escucha, piensa y habla sin
+            // micrófono (al transcribir vuelve la flor: ya no hay nada que parar); en conversación la flor de Emma sobre el color de voz todo el rato (escucha, piensa y habla sin
             // abrir el panel). El clic termina de escuchar o la conversación.
             readonly property bool conv: Shell.convOn
-            readonly property bool rec: !conv && ["rec", "trans"].includes(Shell.dictPhase)
+            readonly property bool rec: !conv && Shell.dictPhase === "rec"
             color: rec || conv ? Theme.ter : active ? Theme.p : "transparent"
             border.width: 0
             property bool active: Shell.view === "ia" || Shell.sideShown

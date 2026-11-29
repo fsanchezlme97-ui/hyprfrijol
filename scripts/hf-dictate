@@ -1309,6 +1309,7 @@ class Session:
         if kind == "conversacion":
             self.maxsec = 40.0
             self.pause = max(self.pause, 1.1)
+            self.s = dict(self.s, dictationPauseMs=int(self.pause * 1000))     # Nemotron (eou) y Vosk puro cierran la frase por su cuenta
         if kind == "comando":
             self.maxsec = 15.0
             # la IA local de las órdenes (hf-voice) se carga mientras hablas: si hace falta, contesta sin esperar a cargarla
@@ -1522,7 +1523,7 @@ class Session:
         else:
             text = clean_out(self.eng.transcribe(pcm, self.prompt()))
         # en la conversación «adiós» la termina (si Whisper lo inventa en silencio, terminar es lo que tocaba); «gracias» es un turno
-        if hallucination(text, speech_s) and not (self.kind == "conversacion"
+        if hallucination(text, speech_s) and not (self.kind == "conversacion" and speech_s >= 0.6
                                                   and re.fullmatch(r"\W*(adi[oó]s|chao|(?:muchas )?gracias)\W*", text, re.I)):
             self.settle()
             emit("phrase", text="", skipped=True, lat=round(time.time() - end_wall, 2))
@@ -1542,7 +1543,8 @@ class Session:
     def handle_text(self, text, speech_s, end_wall):
         if self.cancel.is_set() or not text.strip():
             self.settle(); return
-        text = collapse_repeat(text)
+        if self.eng.name in ("whisper.cpp", "faster-whisper"):
+            text = collapse_repeat(text)         # (vicio de whisper; con otros motores una repetición es tuya)
         if self.kind == "conversacion":
             self.settle()
             self.cmd_done = True
@@ -1835,7 +1837,7 @@ class Session:
                     self.ptext = (self.phrase_id, pt)
                     emit("partial", text=pt)
                     self.show(self.phrase_id, pt)
-            speech_ref = max(db, speech_ref - 0.08)
+            speech_ref = speech_ref + 0.03 * (db - speech_ref) if db > speech_ref else speech_ref - 0.08   # ataque lento: un golpe suelto no sube el listón
             # conversación: con ruido de fondo que sube (música, ventilador) la frase no se alargaba nunca; cuenta como silencio
             # lo que queda 18 dB por debajo de tu voz
             thr_end = max(thr_off, speech_ref - 18) if self.kind == "conversacion" else thr_off
@@ -1869,6 +1871,8 @@ class Session:
                 queued = self.finalize(phrase[:cut], speech_frames * FRAME_S, silence_frames * FRAME_S)
                 phrase = None; on_count = 0
                 emit("speech", on=False)
+                if last_endw:
+                    last_endw = 0.0; emit("endwait", p=0.0)
                 # una orden = una frase; la conversación sigue escuchando hasta que handle_text oye el turno (stop):
                 # si la frase era ruido o una alucinación descartada, no se corta y se puede volver a hablar
                 if queued and self.kind == "comando":
@@ -1907,6 +1911,8 @@ class Session:
         pid = self.phrase_id
         self.closed = pid
         if speech_s < 0.24:
+            if self.vosk and self.ready.is_set() and not self.errors:
+                self.vosk.final()                  # el ruido no deja texto suelto para la frase siguiente
             self.settle(); return False
         with self.cv:
             self.partial_job = None

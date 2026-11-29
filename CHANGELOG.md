@@ -3,6 +3,22 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.39.1] — 2026-11-28
+
+### Correcciones (revisión del dictado y la conversación)
+- **Un aviso que suena mientras escuchas** (temporizador, batería) ya no lo toma Emma como tu turno: se deja de escuchar hasta
+  que acabe y la conversación sigue.
+- **Nemotron y Vosk puros** cerraban el turno a 0,6-0,8 s en conversación: ahora también usan la pausa de la conversación.
+- **El ruido de un golpe suelto** ya no sube el listón con que se mide tu silencio (ataque lento): con voz baja podía cortar el turno.
+- **«Gracias» o «adiós» a secas** solo valen como turno con 0,6 s de voz: una tos transcrita como «Adiós.» ya no cierra la conversación.
+- La repetición de whisper («¿Qué hora es? ¿Qué hora es?») solo se corrige con motores whisper (en los demás una repetición es tuya).
+- Una frase descartada por breve ya no deja texto suelto en el decodificador de Vosk (motor híbrido).
+- «Callar a Emma» pulsado justo cuando arranca la voz ya no se pierde; callar un plan en curso no lanza una pregunta en cola; el
+  «Hecho.» de un cambio aplicado no suena si ya cerraste la conversación; terminar la conversación con el atajo de dictado
+  calla a Emma; la línea de fin de turno vuelve a 0 al cerrarse la frase.
+- El botón de Emma de la barra vuelve a ser la flor al transcribir (el clic no hacía nada). Las cifras en la voz, en número,
+  como pide la personalidad.
+
 ## [0.39.0] — 2026-11-28
 
 ### Cambios
