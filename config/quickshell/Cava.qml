@@ -17,7 +17,7 @@ Singleton {
 
     Process {
         running: root.active
-        command: Paths.reaper.concat(["cava", "-p", Paths.root + "/config/cava/hf-bar.conf"])
+        command: Paths.reaper.concat(["cava", "-p", Paths.root + "/config/cava/hq-bar.conf"])
         stdout: SplitParser {
             onRead: data => {
                 const v = data.split(";");
@@ -52,7 +52,7 @@ Singleton {
             interval = Math.min(60000, interval * 2);
         }
     }
-    // La voz del asistente (hf-ai speak) no es un reproductor MPRIS: se escucha mientras suena
+    // La voz del asistente (hq-ai speak) no es un reproductor MPRIS: se escucha mientras suena
     Connections { target: Shell; function onAiSpeakingChanged() { if (Shell.aiSpeaking) { root.silent = false; root.probing = false; } } }
     Connections { target: Media; function onPlayingChanged() { if (Media.playing) { root.silent = false; root.probing = false; relisten.interval = 15000; } } }
 }

@@ -1,6 +1,6 @@
 pragma Singleton
-// Procesos en curso (centro de notificaciones, «En curso»): las descargas de hf-download y lo que cuenta
-// scripts/hf-jobs (copias de las apps de KDE, descargas del navegador, actualizaciones e instalaciones). hf-jobs avisa
+// Procesos en curso (centro de notificaciones, «En curso»): las descargas de hq-download y lo que cuenta
+// scripts/hq-jobs (copias de las apps de KDE, descargas del navegador, actualizaciones e instalaciones). hq-jobs avisa
 // al terminar cada uno; aquí solo se enseñan.
 //   Jobs.items [{ id, title, detail, icon, progress (0–1; -1 si no se sabe), cancel }] · Jobs.cancel(id)
 // Singleton perezoso: Modules.qml lo nombra para que el demonio esté desde que arranca el shell.
@@ -26,7 +26,7 @@ Singleton {
 
     Process {
         id: daemon
-        command: [Paths.script("hf-jobs"), "daemon"]
+        command: [Paths.script("hq-jobs"), "daemon"]
         running: true
         stdinEnabled: true
         stdout: SplitParser { onRead: line => { try { root.other = JSON.parse(line).jobs ?? []; } catch (e) {} } }

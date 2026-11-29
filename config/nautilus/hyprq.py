@@ -1,8 +1,8 @@
-# hyprfrijol — menú «HyprFrijol» en el clic derecho de Nautilus (extensión de nautilus-python).
-# La instala `hf-apps extension` (y install.sh con las apps de serie) como enlace en
-# ~/.local/share/nautilus-python/extensions/hyprfrijol.py. Reinicia Nautilus para verla: nautilus -q
+# hyprq — menú «hyprQ» en el clic derecho de Nautilus (extensión de nautilus-python).
+# La instala `hq-apps extension` (y install.sh con las apps de serie) como enlace en
+# ~/.local/share/nautilus-python/extensions/hyprq.py. Reinicia Nautilus para verla: nautilus -q
 #
-# Solo muestra el menú: el trabajo lo hace scripts/hf-fileact (la misma orden sirve en la terminal y para la IA).
+# Solo muestra el menú: el trabajo lo hace scripts/hq-fileact (la misma orden sirve en la terminal y para la IA).
 #   Preguntar a la IA · Firmar PDF · Extraer texto (OCR) · Convertir… (submenú) · Poner de fondo
 import importlib.machinery, importlib.util, os, shutil, subprocess
 from urllib.parse import unquote, urlparse
@@ -17,8 +17,8 @@ except (ImportError, ValueError):   # fuera de Nautilus (pruebas): clases mínim
 
 def _fileact_path():
     here = os.path.dirname(os.path.realpath(__file__))
-    for p in (os.path.join(here, "..", "..", "scripts", "hf-fileact"), shutil.which("hf-fileact") or "",
-              os.path.expanduser("~/.local/bin/hf-fileact")):
+    for p in (os.path.join(here, "..", "..", "scripts", "hq-fileact"), shutil.which("hq-fileact") or "",
+              os.path.expanduser("~/.local/bin/hq-fileact")):
         if p and os.path.isfile(p):
             return os.path.realpath(p)
     return ""
@@ -28,7 +28,7 @@ FILEACT = _fileact_path()
 
 
 def _load_fileact():
-    """Importa hf-fileact como módulo para decidir qué acciones salen (sin lanzar un proceso en cada clic)."""
+    """Importa hq-fileact como módulo para decidir qué acciones salen (sin lanzar un proceso en cada clic)."""
     if not FILEACT:
         return None
     try:
@@ -79,9 +79,9 @@ def entries(paths):
 
 
 if Nautilus is not None:
-    class HyprFrijolMenu(GObject.GObject, Nautilus.MenuProvider):
+    class hyprQMenu(GObject.GObject, Nautilus.MenuProvider):
         def _item(self, name, label, cmd=None):
-            it = Nautilus.MenuItem(name="HyprFrijol::" + name, label=label)
+            it = Nautilus.MenuItem(name="hyprQ::" + name, label=label)
             if cmd:
                 it.connect("activate", lambda *_a: launch(cmd))
             return it
@@ -91,7 +91,7 @@ if Nautilus is not None:
             items, conv = entries(paths_of(files))
             if not items and not conv:
                 return []
-            top = self._item("root", "HyprFrijol")
+            top = self._item("root", "hyprQ")
             sub = Nautilus.Menu()
             top.set_submenu(sub)
             for key, label, cmd in items:

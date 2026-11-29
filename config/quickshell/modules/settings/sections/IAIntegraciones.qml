@@ -1,7 +1,7 @@
-// Ajustes › Asistente de IA › Integraciones: el servidor MCP de HyprFrijol (scripts/hf-mcp, para usar el escritorio
-// desde Claude u otro cliente: comando para añadirlo y sus herramientas, de `hf-ai tools`) y los servidores MCP del
+// Ajustes › Asistente de IA › Integraciones: el servidor MCP de hyprQ (scripts/hq-mcp, para usar el escritorio
+// desde Claude u otro cliente: comando para añadirlo y sus herramientas, de `hq-ai tools`) y los servidores MCP del
 // usuario que puede usar el asistente (aiMcpServers: [{id, name, command | url, authEnv, enabled, autoRead}]). Cada
-// servidor se aprueba aparte (enabled); al añadirlo o con «Comprobar», `hf-ai mcp check <id>` lee sus herramientas.
+// servidor se aprueba aparte (enabled); al añadirlo o con «Comprobar», `hq-ai mcp check <id>` lee sus herramientas.
 // Todo se confirma en el panel viendo los argumentos, salvo las de solo lectura de un servidor con «Consultar sin
 // preguntar» (autoRead). Las claves van en variables de entorno (authEnv), no aquí; por URL, solo https.
 import QtQuick
@@ -19,18 +19,18 @@ ColumnLayout {
 
     readonly property var servers: Settings.get("aiMcpServers", []) ?? []
     readonly property bool localOnly: Settings.get("aiLocalOnly", false) === true
-    property var info: ({})            // hf-ai mcp list → { id: { tools, checked, error } }
-    property var ownTools: []          // hf-ai tools
+    property var info: ({})            // hq-ai mcp list → { id: { tools, checked, error } }
+    property var ownTools: []          // hq-ai tools
     property string checking: ""
     property string msg: ""
     property bool msgErr: false
-    readonly property string addCmd: "claude mcp add hyprfrijol -- " + Paths.root + "/scripts/hf-mcp"
+    readonly property string addCmd: "claude mcp add hyprq -- " + Paths.root + "/scripts/hq-mcp"
 
     function reload() { lister.running = false; lister.running = true; }
     Process {
         id: lister
         running: true
-        command: [Paths.script("hf-ai"), "mcp", "list"]
+        command: [Paths.script("hq-ai"), "mcp", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -43,12 +43,12 @@ ColumnLayout {
     }
     Process {
         running: true
-        command: [Paths.script("hf-ai"), "tools"]
+        command: [Paths.script("hq-ai"), "tools"]
         stdout: StdioCollector { onStreamFinished: { try { root.ownTools = JSON.parse(text) ?? []; } catch (e) {} } }
     }
     function check(id) {
         checking = id;
-        checker.command = [Paths.script("hf-ai"), "mcp", "check", id];
+        checker.command = [Paths.script("hq-ai"), "mcp", "check", id];
         checker.running = true;
     }
     Process {
@@ -87,7 +87,7 @@ ColumnLayout {
     Section {
         Layout.fillWidth: true
         title: "Servidores MCP para el asistente"
-        headerRight: Mono { tech: true; text: "hf-ai mcp" }
+        headerRight: Mono { tech: true; text: "hq-ai mcp" }
         Txt {
             Layout.fillWidth: true
             text: "Conecta herramientas de fuera (calendario, GitHub, notas, archivos…) con servidores MCP. Cada uno se aprueba aparte: "
@@ -226,11 +226,11 @@ ColumnLayout {
 
     Section {
         Layout.fillWidth: true
-        title: "Usar HyprFrijol desde Claude"
-        headerRight: Mono { tech: true; text: "hf-mcp" }
+        title: "Usar hyprQ desde Claude"
+        headerRight: Mono { tech: true; text: "hq-mcp" }
         Txt {
             Layout.fillWidth: true
-            text: "El servidor MCP de HyprFrijol deja que Claude Code, Claude Desktop u otro cliente MCP use tu escritorio con las mismas "
+            text: "El servidor MCP de hyprQ deja que Claude Code, Claude Desktop u otro cliente MCP use tu escritorio con las mismas "
                 + "herramientas y permisos que el asistente. Para añadirlo a Claude Code:"
             muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone
         }
@@ -276,7 +276,7 @@ ColumnLayout {
         }
     }
 
-    // ---------- «Seguir en…» del panel (aiHandoff · aiHandoffCmd · aiHandoffLabel; hf-ai handoff-targets) ----------
+    // ---------- «Seguir en…» del panel (aiHandoff · aiHandoffCmd · aiHandoffLabel; hq-ai handoff-targets) ----------
     property var hoTargets: []
     property var hoCurrent: null
     readonly property string hoMode: Settings.get("aiHandoff", "auto")
@@ -285,7 +285,7 @@ ColumnLayout {
     Process {
         id: hoProc
         running: true
-        command: [Paths.script("hf-ai"), "handoff-targets"]
+        command: [Paths.script("hq-ai"), "handoff-targets"]
         stdout: StdioCollector {
             onStreamFinished: { try { const j = JSON.parse(text); root.hoTargets = j.targets; root.hoCurrent = j.current; } catch (e) {} }
         }

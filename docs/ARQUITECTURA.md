@@ -1,22 +1,22 @@
-# hyprfrijol · Arquitectura y plan de construcción
+# hyprq · Arquitectura y plan de construcción
 
 ## Idea
 
-Un **rice de Hyprland con shell propio, hecho desde cero**: la configuración de Hyprland (Lua, 0.57+) y un shell en Quickshell (QML). Se ejecuta desde la carpeta del repo como una sesión aparte (`hf-session`), así que corre en cualquier distro que tenga Hyprland y no pisa otras configuraciones. No es una distro ni un fork.
+Un **rice de Hyprland con shell propio, hecho desde cero**: la configuración de Hyprland (Lua, 0.57+) y un shell en Quickshell (QML). Se ejecuta desde la carpeta del repo como una sesión aparte (`hq-session`), así que corre en cualquier distro que tenga Hyprland y no pisa otras configuraciones. No es una distro ni un fork.
 
 ```
-Hyprland (compositor)  ← configuración Lua modular en config/hypr/frijol
+Hyprland (compositor)  ← configuración Lua modular en config/hypr/hq
     │  IPC (hyprctl / socket; los dispatch son Lua: hl.dsp.…)
 Quickshell (shell QML) ← barra, paneles, Spotlight, PiP, OSD, notificaciones, ajustes, login
     │  qs ipc call …   (API del shell: la usan atajos, scripts y la IA)
-Scripts (bash)         ← hf-session, hf-shell (arranca el shell y lo reabre si se cae), hf-wallpaper, hf-capture…: lógica que se reutiliza fuera del shell
-    │  ~/.local/state/hyprfrijol/  (colores, fondo, «no molestar»: lo generado)
+Scripts (bash)         ← hq-session, hq-shell (arranca el shell y lo reabre si se cae), hq-wallpaper, hq-capture…: lógica que se reutiliza fuera del shell
+    │  ~/.local/state/hyprq/  (colores, fondo, «no molestar»: lo generado)
     │
 Servicios del sistema  ← PipeWire, NetworkManager, BlueZ, UPower, power-profiles-daemon,
                           fprintd, Snapper, greetd, Flatpak, fwupd
 ```
 
-**Principio:** cada función tiene un script o comando que funciona solo (`hf-wallpaper`, `hf-capture`…). Quickshell es solo la cara visual. Así la IA, los atajos y la terminal usan lo mismo.
+**Principio:** cada función tiene un script o comando que funciona solo (`hq-wallpaper`, `hq-capture`…). Quickshell es solo la cara visual. Así la IA, los atajos y la terminal usan lo mismo.
 
 ## Pantallas → piezas
 
@@ -25,21 +25,21 @@ Todo vive en `config/quickshell/`. Cada vista es un módulo en `modules/<carpeta
 | Pantalla | Vista (`Shell.view`) | Módulo | Por debajo |
 |---|---|---|---|
 | Barra (abajo / arriba / lateral, fija / flotante) | — | `bar/` | `Quickshell.Hyprland`, cava, `SystemTray` |
-| Colores automáticos / elegir / mono · Material / SkySoul / Chroma · claro / oscuro / auto | — | `Theme.qml`, `scripts/hf-apply` | matugen, `config/themes/palettes.json` |
+| Colores automáticos / elegir / mono · Material / SkySoul / Chroma · claro / oscuro / auto | — | `Theme.qml`, `scripts/hq-apply` | matugen, `config/themes/palettes.json` |
 | Spotlight | `spotlight` | `modules/spotlight` | `DesktopEntries`, `fd`, `qalc` |
 | Ajustes rápidos | `ajustes` | `modules/quicksettings` | nmcli, `Bluetooth`, `UPower`, `PowerProfiles`, hyprsunset |
 | Notificaciones y OSD | `notificaciones` | `Notifs.qml`, `modules/notifications`, `modules/osd` | `NotificationServer`, `Pipewire` |
-| Panel lateral (asistente de IA) y PiP | `ia` | `modules/sidepanel`, `modules/pip` | `hf-ai` (Claude Code / Ollama / API), `hf-mcp` |
+| Panel lateral (asistente de IA) y PiP | `ia` | `modules/sidepanel`, `modules/pip` | `hq-ai` (Claude Code / Ollama / API), `hq-mcp` |
 | Vista general, Alt+Tab, Snap | `vista`, `alttab`, `snap` | `modules/overview`, `alttab`, `snap` | `ScreencopyView`, `services/HyprClients.qml` |
 | Dock (modo clásico: minimizar, maximizar, ocultación inteligente) y escritorio ordenado | — | `modules/desktop` | `FolderListModel` |
 | Widgets | `widgets` | `modules/widgets` | Open-Meteo, Moonraker/OctoPrint, `/proc` |
-| Fondos | `fondos` | `modules/wallpapers`, `Wallpaper.qml`, `scripts/hf-wallpaper` | matugen, mpvpaper |
-| Captura y grabación | `captura` | `modules/capture`, `scripts/hf-capture` | grim, slurp, wf-recorder, tesseract |
+| Fondos | `fondos` | `modules/wallpapers`, `Wallpaper.qml`, `scripts/hq-wallpaper` | matugen, mpvpaper |
+| Captura y grabación | `captura` | `modules/capture`, `scripts/hq-capture` | grim, slurp, wf-recorder, tesseract |
 | Portapapeles y emojis (modos «:» y «;» de Spotlight) | `portapapeles`, `emojis` → `spotlight` | `modules/spotlight`, `services/Clip.qml` | cliphist, `config/emoji/emojis.json` |
 | Agenda | `agenda` | `modules/agenda`, `services/Events.qml` | `.ics` locales o por URL |
-| Actualizaciones | `actualizaciones` | `modules/updates`, `scripts/hf-updates` | checkupdates, paru, flatpak, fwupdmgr, snapper |
+| Actualizaciones | `actualizaciones` | `modules/updates`, `scripts/hq-updates` | checkupdates, paru, flatpak, fwupdmgr, snapper |
 | Energía, bloqueo, sin distracciones, polkit | `energia` | `modules/power`, `lock`, `focus`, `polkit` | `WlSessionLock` + `Pam`, `Polkit` |
-| Ajustes | `ajustesapp` | `modules/settings` | `settings.json` → `hf-apply` |
+| Ajustes | `ajustesapp` | `modules/settings` | `settings.json` → `hq-apply` |
 | Bienvenida y herramientas | `bienvenida`, `herramientas` | `modules/welcome`, `tools` | pacman/paru, dnf, apt, flatpak |
 | Login | — | `greeter/` | greetd + `Quickshell.Services.Greetd` |
 
@@ -52,7 +52,7 @@ Todo vive en `config/quickshell/`. Cada vista es un módulo en `modules/<carpeta
 | matugen | AUR | cargo | cargo | cargo | nixpkgs |
 | Puntos de restauración | Snapper + snap-pac (btrfs) | Snapper (btrfs) | Timeshift o Snapper si btrfs | Snapper (de serie) | generaciones de Nix |
 
-- Las funciones que dependen de la distro (actualizaciones, instalar herramientas, restauración) llevan un `case` por gestor en su propio script, como `install.sh` (un único `hf-pkg` se descartó: ver PENDIENTES.md).
+- Las funciones que dependen de la distro (actualizaciones, instalar herramientas, restauración) llevan un `case` por gestor en su propio script, como `install.sh` (un único `hq-pkg` se descartó: ver PENDIENTES.md).
 - Más adelante: PKGBUILD para AUR, spec para COPR y un flake de Nix con módulo de home-manager.
 
 ## API del shell (para atajos, scripts y la IA)
@@ -69,17 +69,17 @@ Desde la terminal (`qs -p <repo>/config/quickshell ipc call <objetivo> <función
 | `notifs` | `toggleDnd`, `setDnd`, `clear`, `count` |
 | `osd`, `pomodoro`, `capture`, `events`, `lock`, `tools` | lo de cada módulo |
 
-`qs … ipc show` lista todas las funciones. `scripts/hf-mcp` expone esto a la IA como herramientas MCP. Cada cambio de la IA pasa por **vista previa → Aplicar → Deshacer** (ver `docs/IA.md`).
+`qs … ipc show` lista todas las funciones. `scripts/hq-mcp` expone esto a la IA como herramientas MCP. Cada cambio de la IA pasa por **vista previa → Aplicar → Deshacer** (ver `docs/IA.md`).
 
 ## Ajustes
 
-- Una sola fuente de verdad: `~/.config/hyprfrijol/settings.json`, mezclado con `config/defaults/settings.json`.
-- La app de Ajustes, los ajustes rápidos y la IA lo escriben. `hf-apply` genera en `~/.local/state/hyprfrijol/` el tema (`theme.json`, que Quickshell lee en vivo), `settings.lua` para Hyprland, y los colores de hyprlock, kitty y GTK. Después recarga Hyprland.
-- Lo que el usuario edita a mano va en `~/.config/hyprfrijol/local.lua` y nunca se sobrescribe.
+- Una sola fuente de verdad: `~/.config/hyprq/settings.json`, mezclado con `config/defaults/settings.json`.
+- La app de Ajustes, los ajustes rápidos y la IA lo escriben. `hq-apply` genera en `~/.local/state/hyprq/` el tema (`theme.json`, que Quickshell lee en vivo), `settings.lua` para Hyprland, y los colores de hyprlock, kitty y GTK. Después recarga Hyprland.
+- Lo que el usuario edita a mano va en `~/.config/hyprq/local.lua` y nunca se sobrescribe.
 
 ## Desarrollo
 
-`dev/try.sh [-s 'clave=valor …'] [-c 'comando'] <vista>` arranca una sesión anidada con un monitor virtual de 1440×900, abre la vista, guarda una captura en `/tmp/hf-try/` y muestra los avisos de Quickshell. Ver `dev/DESARROLLO.md`.
+`dev/try.sh [-s 'clave=valor …'] [-c 'comando'] <vista>` arranca una sesión anidada con un monitor virtual de 1440×900, abre la vista, guarda una captura en `/tmp/hq-try/` y muestra los avisos de Quickshell. Ver `dev/DESARROLLO.md`.
 
 ## Riesgos conocidos
 

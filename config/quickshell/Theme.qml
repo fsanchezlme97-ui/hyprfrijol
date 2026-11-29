@@ -1,6 +1,6 @@
 pragma Singleton
-// Tema del shell. Lo calcula scripts/hf-apply (paleta + modo de color + estilo, con los mismos tokens que el diseño)
-// y lo deja en ~/.local/state/hyprfrijol/theme.json; aquí solo se lee, y se actualiza en vivo.
+// Tema del shell. Lo calcula scripts/hq-apply (paleta + modo de color + estilo, con los mismos tokens que el diseño)
+// y lo deja en ~/.local/state/hyprq/theme.json; aquí solo se lee, y se actualiza en vivo.
 //
 //  Colores (c.* del diseño):  bg s1 s3 s4 · p pText · pc pcText · sc scText · ter · t tv · o ov
 //  Estilo  (S.* del diseño → Theme.st):  glass glassPanel glassPopup fill2 · border borderWidth highlight glow
@@ -18,7 +18,7 @@ import Quickshell.Io
 Singleton {
     id: root
     property var data: ({})
-    // Cristal según el fondo (transparencia + glassWallpaper): hf-apply deja en data.alt la variante del otro modo
+    // Cristal según el fondo (transparencia + glassWallpaper): hq-apply deja en data.alt la variante del otro modo
     // (c, S, light) y aquí se usa la que casa con la luz del fondo de la pantalla principal en el lado de la barra
     // (Wallpaper.qml → wallLuma), con margen para no cambiar de ida y vuelta: clara por encima de 0,55, oscura por
     // debajo de 0,47. Solo el shell (barra, paneles, dock, Ajustes): las apps siguen el modo elegido (sysLight).
@@ -53,7 +53,7 @@ Singleton {
     readonly property bool light: cur.light ?? false
     readonly property string paletteName: data.paletteName ?? "Grafito"
     readonly property bool reduceMotion: data.reduceMotion ?? false
-    readonly property bool highContrast: data.highContrast ?? false     // Ajustes › Accesibilidad (hf-apply ya ajusta c y S)
+    readonly property bool highContrast: data.highContrast ?? false     // Ajustes › Accesibilidad (hq-apply ya ajusta c y S)
 
     // Colores
     property color bg: c.bg
@@ -73,7 +73,7 @@ Singleton {
     property color ov: c.ov
     readonly property color danger: light ? "#B3261E" : "#F2B8B5"
     // Estados del asistente en el puntero (la onda de la barra usa primario y terciario): verde, azul y magenta del
-    // tema (sus colores de terminal, c.ansi, que hf-apply pone siempre); los fijos solo si faltan
+    // tema (sus colores de terminal, c.ansi, que hq-apply pone siempre); los fijos solo si faltan
     readonly property var ansi: c.ansi ?? []
     readonly property color aiListen: ansi[2] ?? (light ? "#15803D" : "#22C55E")
     readonly property color aiThink: ansi[4] ?? (light ? "#1D4ED8" : "#3B82F6")
@@ -92,7 +92,7 @@ Singleton {
     readonly property color shadowBig: st.shadowBig
     property color win: st.win
     // Ventanas grandes (Ajustes, Centro de aplicaciones): con transparencia más opaco que los paneles, para que no se transparente
-    // lo de detrás; en Material/tonal, sólido. (hf-apply: S.winSolid; ajustable con winOpacity)
+    // lo de detrás; en Material/tonal, sólido. (hq-apply: S.winSolid; ajustable con winOpacity)
     readonly property color winSolid: st.winSolid ?? (glassy ? Qt.alpha(win, _num("winOpacity", 0.94)) : s1)
     readonly property int barRadius: st.barRad
     readonly property int panelRadius: st.panelRad
@@ -170,7 +170,7 @@ Singleton {
         for (const v of typeScale) if (Math.abs(v - n) <= Math.abs(best - n)) best = v;   // <=: empate hacia arriba
         return best;
     }
-    // Movimiento (Ajustes › Apariencia › Movimiento → hf-apply → theme.json motion): duraciones y curvas del
+    // Movimiento (Ajustes › Apariencia › Movimiento → hq-apply → theme.json motion): duraciones y curvas del
     // preajuste (Fluido · Equilibrado · Rápido · Mínimo · Ninguna) ya divididas por la velocidad elegida.
     // «Reducir movimiento» o animaciones apagadas → 0.
     readonly property var motion: data.motion ?? ({})

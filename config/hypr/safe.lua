@@ -1,25 +1,25 @@
--- hyprfrijol · MODO SEGURO (Hyprland 0.57+, Lua)
+-- hyprq · MODO SEGURO (Hyprland 0.57+, Lua)
 --
--- Lo arranca la entrada «HyprFrijol (modo seguro)» del login, o `hf-session --safe`:
+-- Lo arranca la entrada «hyprQ (modo seguro)» del login, o `hq-session --safe`:
 --   start-hyprland -- --config <repo>/config/hypr/safe.lua
 --
--- Es a propósito un archivo autónomo: no carga config/hypr/frijol/*, ni settings.lua (hf-apply), ni
--- ~/.config/hyprfrijol/local.lua, ni Quickshell, ni plugins (hyprpm). Así arranca aunque
--- la configuración normal esté rota. Abre una terminal con el menú de recuperación (hf-safe menu).
+-- Es a propósito un archivo autónomo: no carga config/hypr/hq/*, ni settings.lua (hq-apply), ni
+-- ~/.config/hyprq/local.lua, ni Quickshell, ni plugins (hyprpm). Así arranca aunque
+-- la configuración normal esté rota. Abre una terminal con el menú de recuperación (hq-safe menu).
 --
 -- Atajos:  Super+Intro terminal · Super+R menú de recuperación · Super+Q cerrar ventana
 --          Super+F pantalla completa · Super+1…5 espacios · Super+Mayús+Esc / Super+M salir al login
 
 local here = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "."
 local ROOT = here:gsub("/config/hypr$", "")
-local SAFE = ROOT .. "/scripts/hf-safe"
+local SAFE = ROOT .. "/scripts/hq-safe"
 local HOME = os.getenv("HOME") or ""
 
 -- Distribución de teclado: la de tus ajustes si se puede leer (settings.json), si no «us».
 -- Solo se acepta texto simple (letras, guiones) para que un ajuste raro no rompa nada.
 local layout = "us"
 pcall(function()
-    local f = io.open(HOME .. "/.config/hyprfrijol/settings.json", "r")
+    local f = io.open(HOME .. "/.config/hyprq/settings.json", "r")
     if not f then return end
     local txt = f:read("*a"); f:close()
     local list = txt:match('"kbLayouts"%s*:%s*%[(.-)%]')
@@ -34,8 +34,8 @@ hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("GDK_BACKEND", "wayland,x11")
-hl.env("HF_ROOT", ROOT)
-hl.env("HF_SAFE", "1")
+hl.env("HQ_ROOT", ROOT)
+hl.env("HQ_SAFE", "1")
 hl.env("PATH", ROOT .. "/scripts:" .. (os.getenv("PATH") or "/usr/bin"))
 
 hl.config({
@@ -55,7 +55,7 @@ hl.config({
     misc = { disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0, background_color = "rgb(1c1b1f)" },
 })
 
--- Terminal: hf-safe elige la primera instalada (kitty, foot, alacritty…); si faltara el script, kitty/foot/xterm
+-- Terminal: hq-safe elige la primera instalada (kitty, foot, alacritty…); si faltara el script, kitty/foot/xterm
 local function term(menu)
     local arg = menu and " menu" or ""
     return "sh -c '[ -x \"" .. SAFE .. "\" ] && exec \"" .. SAFE .. "\" terminal" .. arg
@@ -81,5 +81,5 @@ end
 
 hl.on("hyprland.start", function()
     hl.exec_cmd(term(true))
-    hl.notification.create({ text = "HyprFrijol · modo seguro: sin shell ni plugins. Super+R abre «Restaurar ajustes», Super+M vuelve al login.", timeout = 12000 })
+    hl.notification.create({ text = "hyprQ · modo seguro: sin shell ni plugins. Super+R abre «Restaurar ajustes», Super+M vuelve al login.", timeout = 12000 })
 end)

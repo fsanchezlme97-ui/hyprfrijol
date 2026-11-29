@@ -16,7 +16,7 @@ PanelWindow {
     property bool done: false
     readonly property bool want: firstStart && !done && Settings.get("startSplash", true) !== false
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "hf-splash"
+    WlrLayershell.namespace: "hq-splash"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
@@ -27,13 +27,13 @@ PanelWindow {
     // ¿Primera vez del shell en esta sesión de Hyprland? (el shell puede reiniciarse: entonces no se enseña)
     Process {
         running: true
-        command: ["sh", "-c", 'd="${XDG_RUNTIME_DIR:-/tmp}/hyprfrijol"; f="$d/splash-${HYPRLAND_INSTANCE_SIGNATURE:-x}-$0"; '
+        command: ["sh", "-c", 'd="${XDG_RUNTIME_DIR:-/tmp}/hyprq"; f="$d/splash-${HYPRLAND_INSTANCE_SIGNATURE:-x}-$0"; '
             + '[ -e "$f" ] && echo seen; mkdir -p "$d"; : > "$f"', win.screen?.name ?? "pantalla"]
         stdout: StdioCollector { onStreamFinished: win.firstStart = text.trim() !== "seen" }
     }
     // El logo aparece solo si la carga pasa de 250 ms; si aparece, se queda al menos 600 ms (sin parpadeos).
-    // Máximo 3 s por si el fondo no llega nunca. HF_SPLASH_HOLD=<ms> la deja más tiempo (para verla en dev/try.sh).
-    readonly property int hold: Number(Quickshell.env("HF_SPLASH_HOLD") || 0)
+    // Máximo 3 s por si el fondo no llega nunca. HQ_SPLASH_HOLD=<ms> la deja más tiempo (para verla en dev/try.sh).
+    readonly property int hold: Number(Quickshell.env("HQ_SPLASH_HOLD") || 0)
     property bool logo: false
     Timer { interval: 250; running: win.firstStart && !win.done; onTriggered: { win.logo = true; minT.restart(); } }
     Timer { id: minT; interval: Math.max(600, win.hold) }

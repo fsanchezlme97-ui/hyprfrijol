@@ -1,0 +1,897 @@
+#!/usr/bin/env python3
+"""hq-apply — aplica los ajustes de hyprq a todo el sistema.
+
+Lee  ~/.config/hyprq/settings.json  (lo escriben la app de Ajustes, los ajustes rápidos y la IA)
+y genera en ~/.local/state/hyprq/:
+  theme.json            tema resuelto (paleta + estilo). Lo lee Quickshell (Theme.qml)
+  settings.lua          lo que Hyprland necesita (bordes, huecos, redondeo, blur, animaciones…)
+  hyprlock-colors.conf  colores del bloqueo
+  kitty-colors.conf     colores de kitty  (include ~/.local/state/hyprq/kitty-colors.conf)
+  gtk-colors.css        colores para GTK  (@import en ~/.config/gtk-4.0/gtk.css)
+y, si estamos en la sesión de hyprq y algo cambió, recarga Hyprland y kitty.
+
+Uso:  hq-apply [--no-reload] [--print]
+      hq-apply set clave=valor [clave=valor…]     (atajo para cambiar ajustes desde la terminal)
+"""
+import fcntl, json, os, re, sys, subprocess, pathlib
+
+if __name__ == "__main__" and any(a in ("-h", "--help") for a in sys.argv[1:]):   # antes de las migraciones
+    print(__doc__.strip()); sys.exit(0)
+
+HOME = pathlib.Path.home()
+ROOT = pathlib.Path(os.environ.get("HQ_ROOT") or pathlib.Path(__file__).resolve().parent.parent)
+STATE = HOME / ".local/state/hyprq"
+USER = HOME / ".config/hyprq"
+SETTINGS = USER / "settings.json"
+# Funciones retiradas (perfiles de actividad, IA en el dictado) y la palabra «Frijol» → «Distro»: hq-migrate
+def _profiles_left():
+    if any((HOME / d / "hyprfrijol").is_dir() and not (HOME / d / "hyprfrijol").is_symlink() for d in (".config", ".local/state", ".local/share", ".cache")):
+        return True                  # carpetas con el nombre de antes (hyprfrijol): hq-migrate las pasa a hyprq
+    # Nombres de antes por valor (dictationWakeWord «Frijol» → «Distro», aiName Samantha/Helpert/Harper → «Emma»):
+    # hq-migrate los cambia UNA vez y deja la marca; después, si el usuario vuelve a escribirlos, se respetan
+    if not (STATE / "migrated-nombres").exists():
+        return True
+    if any((STATE / f).exists() for f in ("profile", "profile-bar", "profile.lua", "notify-policy")):
+        return True
+    try:
+        t = SETTINGS.read_text()
+    except Exception:
+        return False
+    try:
+        d = json.loads(t)
+    except Exception:
+        d = None
+    if any(f'"{k}"' in t for k in ("profiles", "profileRules", "notifyFavorites", "dictationAI")):
+        return True
+    if isinstance(d, dict) and "Comando de voz" in (d.get("keybinds") or {}):   # atajo renombrado (0.31.0)
+        return True
+    if any(f'"{k}"' in t for k in ("webapps", "webappEngine", "webappPreload")):   # web apps (retiradas en 0.8.28)
+        return True
+    if '"barLive"' in t or '"notifDigestAuto"' in t or re.search(r'"barModules":\s*\[[^\]]*"(voz|dictado)"', t):   # 0.12.0
+        return True
+    if any(f'"{k}"' in t for k in ("micMode", "aiTalkMode", "aiConvSilence", "aiConvInterrupt", "aiCompanion",
+                                   "aiCompanionFreq", "aiCompanionLook", "aiMuted", "aiVoiceLocal", "aiScreenAsk")) \
+            or re.search(r'"dictationAiFix":\s*"asistente"', t):   # voz sin conversación (0.11.0)
+        return True
+    try:   # personalidad de fábrica de antes de 0.11.1: pasa a la nueva (hq-migrate)
+        import hashlib
+        if hashlib.sha256(str(json.loads(t).get("aiPersona", "")).encode()).hexdigest() == "48a0582337e7ebe8e8c7f8399d5300d2d5a8b3e4a0b3e5ff919f3ec915034077":
+            return True
+    except Exception:
+        pass
+    try:   # personalidad de fábrica de Emma de antes de 0.37.0: pasa a la nueva (hq-migrate)
+        import hashlib
+        if hashlib.sha256(str(json.loads(t).get("aiPersona", "")).encode()).hexdigest() == "541921df88bb657f9ff28496cb18e82caac06795db4d789d7a9309c200b7658b":
+            return True
+    except Exception:
+        pass
+    try:   # barra simplificada (0.28.0): hq-migrate convierte forma, tamaño, comportamiento, onda e isla
+        d = json.loads(t)
+        if (d.get("barMode", "flotante") not in ("fija", "flotante") or d.get("barBehavior") == "inteligente"
+                or d.get("barHeight", 34) not in (32, 34, 36) or d.get("waveStyle", "barras") not in ("barras", "onda", "agujas")
+                or any(k in d for k in ("island", "islandAlways", "islandShow"))):
+            return True
+    except Exception:
+        pass
+    if re.search(r'"estilo":\s*"(?!math")', t):   # Chroma y SkySoul (retirados en 0.9.0): pasa a Math
+        return True
+    try:   # paleta retirada en 0.9.2: pasa a la más parecida (aquí aún no existe load())
+        k = json.loads(t).get("palette")
+        have = set(json.loads((ROOT / "config/themes/palettes.json").read_text()))
+        u = USER / "palettes-user.json"
+        if u.exists():
+            have |= set(json.loads(u.read_text()) or {})
+        if k and k not in have:
+            return True
+    except Exception:
+        pass
+    return any((HOME / ".local/share/applications").glob("hq-webapp-*.desktop"))
+if _profiles_left():
+    subprocess.run([str(ROOT / "scripts/hq-migrate"), "--retired-only", "--quiet"], check=False)
+# 0.9.58: el portapapeles y el historial del asistente caducan a los 30 días en las instalaciones nuevas. Quien ya
+# tenía ajustes guardados conserva «nunca»/«siempre» (los de antes): se escriben una sola vez (marca en el estado).
+_mark = STATE / "migrated-0.9.58"
+if not _mark.exists():
+    try:
+        if SETTINGS.exists() and SETTINGS.read_text().strip():
+            _d = json.loads(SETTINGS.read_text())
+            if isinstance(_d, dict) and not all(k in _d for k in ("clipExpireDays", "aiHistoryDays")):
+                for _k in ("clipExpireDays", "aiHistoryDays"):
+                    _d.setdefault(_k, 0)
+                _real = os.path.realpath(SETTINGS)   # si es un enlace (dotfiles), se escribe en su destino
+                _t = pathlib.Path(f"{_real}.{os.getpid()}.tmp")
+                _t.write_text(json.dumps(_d, ensure_ascii=False, indent=2))
+                os.replace(_t, _real)
+        STATE.mkdir(parents=True, exist_ok=True)
+        _mark.touch()
+    except Exception:
+        pass
+
+def load(p, default=None):
+    try:
+        return json.loads(pathlib.Path(p).read_text())
+    except Exception:
+        return default
+
+def write_if_changed(path, text):
+    path = pathlib.Path(os.path.realpath(path))      # si es un enlace (dotfiles), se escribe en su destino
+    if path.exists() and path.read_text() == text:
+        return False
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")   # con pid: dos hq-apply a la vez no comparten temporal
+    tmp.write_text(text)
+    tmp.replace(path)
+    return True
+
+def settings():
+    s = dict(load(ROOT / "config/defaults/settings.json", {}))
+    s.update(load(SETTINGS, {}) or {})
+    return s
+
+# ---------- colores ----------
+def hex_rgb(h):
+    h = h.lstrip("#")
+    if len(h) == 8:
+        h = h[2:]
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+def argb(h, a):
+    """#AARRGGBB para QML"""
+    r, g, b = hex_rgb(h)
+    return "#%02X%02X%02X%02X" % (round(max(0, min(1, a)) * 255), r, g, b)
+
+def rgba_hypr(h, a=1.0):
+    r, g, b = hex_rgb(h)
+    return "rgba(%02x%02x%02x%02x)" % (r, g, b, round(a * 255))
+
+def num(s, key, default, cast=float):
+    """Número de un ajuste; si está mal escrito (hq-apply set gapsIn=abc), el valor por defecto en vez de tumbar hq-apply."""
+    try:
+        return cast(s.get(key, default))
+    except (TypeError, ValueError):
+        return default
+
+def resolve_palette(s, force_light=None):
+    pals = load(ROOT / "config/themes/palettes.json", {})
+    # Temas importados (hq-plugin theme: colors.toml de Omarchy) → ~/.config/hyprq/palettes-user.json, mismo formato
+    pals.update({k: v for k, v in (load(USER / "palettes-user.json", {}) or {}).items() if isinstance(v, dict) and v.get("p")})
+    mode = s.get("colorMode", "elegir")
+    # Modos antiguos: auto/mono ya no están en la UI; se migran a elegir con una paleta segura
+    if mode in ("auto", "mono"):
+        mode = "elegir"
+    if mode == "elegir":
+        key = s.get("palette", "oxocarbon")
+        c = dict(pals.get(key) or pals["oxocarbon"])
+        # Si se pide el modo opuesto (p. ej. glassWallpaper), usamos la pareja si existe
+        want_light = force_light if force_light is not None else bool(c.get("light"))
+        if bool(c.get("light")) != want_light:
+            pair = pals.get(c.get("pair", ""))
+            c = dict(pair) if pair and bool(pair.get("light")) == want_light else flip_palette(c, want_light, pals)
+        for k in ("pair", "group", "variant"):
+            c.pop(k, None)
+        return key, c
+    return "oxocarbon", dict(pals["oxocarbon"])
+
+def valid_hex(h):
+    h = str(h or "").strip()
+    return len(h) == 7 and h[0] == "#" and all(ch in "0123456789abcdefABCDEF" for ch in h[1:])
+
+def apply_accent(c, s):
+    """Ajustes › Apariencia › Acento: un color elegido (accent = "#RRGGBB") sustituye al principal de la paleta
+    (p, onP, pc, onPc y el tinte de sc). El contraste lo corrige luego fix_contrast; onP elige negro o blanco."""
+    acc = s.get("accent") or ""
+    if not valid_hex(acc):
+        return c
+    c = dict(c)
+    acc = acc.upper()
+    light = bool(c.get("light"))
+    W, K = "#FFFFFF", "#000000"
+    # El acento se usa también como texto (enlaces, iconos activos): se oscurece o aclara sin perder saturación
+    # hasta 4.5:1 sobre las superficies
+    p = fit_lightness(acc, [c["s1"], c["s3"], c["s4"]], 4.5)
+    if light:
+        c.update(p=p, pc=mix(c["s1"], acc, .22), onPc=fit_lightness(mix(acc, K, .6), [mix(c["s1"], acc, .22)], 7.0),
+                 sc=mix(c["sc"], acc, .18))
+    else:
+        c.update(p=p, pc=mix(c["s3"], acc, .34), onPc=mix(acc, W, .72), sc=mix(c["sc"], acc, .14))
+    # Texto sobre el acento: negro (teñido) o blanco, el que más contraste dé
+    dark_on = mix(c["p"], K, .8)
+    c["onP"] = dark_on if contrast(dark_on, c["p"]) >= contrast(W, c["p"]) else W
+    c["accent"] = acc
+    return c
+
+def fit_lightness(col, bgs, target):
+    """Cambia solo la luminosidad (HLS) de col, hacia el lado que más contraste dé, hasta target sobre bgs."""
+    import colorsys
+    if min(contrast(col, b) for b in bgs) >= target:
+        return col
+    r, g, b = (v / 255 for v in hex_rgb(col))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    down = luminance(bgs[0]) > 0.18
+    out = col
+    for i in range(1, 41):
+        nl = max(0.0, l - i * 0.02) if down else min(1.0, l + i * 0.02)
+        rr, gg, bb = colorsys.hls_to_rgb(h, nl, s)
+        out = "#%02X%02X%02X" % (round(rr * 255), round(gg * 255), round(bb * 255))
+        if min(contrast(out, x) for x in bgs) >= target:
+            break
+    return out
+
+def best_on(bg, target, hint=None):
+    """Texto sobre bg: el tono propuesto si llega a target; si no, casi negro o casi blanco teñidos de bg
+    (el lado que más contraste dé); si tampoco llegan, negro o blanco puros."""
+    if hint and contrast(hint, bg) >= target:
+        return hint
+    dark, light = mix(bg, "#000000", .82), mix(bg, "#FFFFFF", .9)
+    pick = dark if contrast(dark, bg) >= contrast(light, bg) else light
+    if contrast(pick, bg) >= target:
+        return pick
+    return "#000000" if contrast("#000000", bg) >= contrast("#FFFFFF", bg) else "#FFFFFF"
+
+def mix(a, b, t):
+    """Mezcla dos colores #RRGGBB (t = peso de b)."""
+    ra, ga, ba = hex_rgb(a); rb, gb, bb = hex_rgb(b)
+    return "#%02X%02X%02X" % (round(ra + (rb - ra) * t), round(ga + (gb - ga) * t), round(ba + (bb - ba) * t))
+
+def flip_palette(c, light, pals):
+    """Variante clara (u oscura) de una paleta fija: superficies de «claro»/«grafito» con un toque del acento,
+    y el acento/terciario oscurecidos (o aclarados) para que mantengan el contraste."""
+    base = pals.get("claro" if light else "grafito") or c
+    acc, ter = c["p"], c.get("ter", c["p"])
+    ink, paper = ("#000000", "#FFFFFF") if light else ("#FFFFFF", "#000000")
+    out = {k: mix(base[k], acc, 0.06) for k in ("bg", "s1", "s3", "s4", "sc", "ov")}
+    out.update({
+        "p": mix(acc, ink, 0.5 if light else 0.4), "onP": paper if light else mix(acc, paper, 0.75),
+        "pc": mix(acc, paper, 0.62 if light else 0.6), "onPc": mix(acc, ink, 0.72),
+        "onSc": base["onSc"], "ter": mix(ter, ink, 0.45 if light else 0.35),
+        "t": base["t"], "tv": base["tv"], "o": base["o"],
+        "name": c.get("name", "") + (" · claro" if light else " · oscuro"), "light": light,
+    })
+    return out
+
+# ---------- contraste (WCAG) ----------
+def luminance(h):
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = hex_rgb(h)
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+def contrast(a, b):
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+def push_contrast(fg, bgs, target):
+    """Acerca fg al negro o al blanco (lo que más contraste dé) hasta llegar a target sobre todos los bgs."""
+    ink = "#000000" if luminance(bgs[0]) > 0.18 else "#FFFFFF"
+    out = fg
+    for i in range(1, 21):
+        if min(contrast(out, b) for b in bgs) >= target:
+            break
+        out = mix(fg, ink, i * 0.05)
+    return out
+
+def fix_contrast(c, high=False):
+    """Texto sobre superficies ≥ 4.5:1 (AA); con alto contraste, ≥ 7:1 (AAA) y bordes más marcados.
+    Corrige las paletas de matugen (dependen del fondo) y las variantes derivadas por flip_palette."""
+    c = dict(c)
+    surf = [c["s1"], c["s3"], c["s4"]]
+    t_min = 7.0 if high else 4.5
+    for k in ("t", "tv"):
+        c[k] = push_contrast(c[k], surf, t_min)
+    for k in ("p", "ter"):   # solo la luminosidad: el acento no pierde saturación (no se agrisa)
+        c[k] = fit_lightness(c[k], surf, 4.5 if not high else 5.5)
+    for on, bg in (("onP", "p"), ("onPc", "pc"), ("onSc", "sc")):
+        fixed = push_contrast(c[on], [c[bg]], t_min)
+        # Si para llegar hubo que gastar el tono (p. ej. negro → gris sobre un acento oscurecido), mejor el otro lado
+        c[on] = fixed if fixed == c[on] or contrast(fixed, c[bg]) >= t_min and abs(luminance(fixed) - luminance(c[on])) < .3 \
+            else best_on(c[bg], t_min)
+    c["tv"] = push_contrast(c["tv"], [c["sc"]], 4.5)
+    if high:
+        # Bordes y separadores con contraste de componente (≥ 3:1) y el texto secundario casi como el principal
+        c["o"] = push_contrast(c["o"], surf, 4.5)
+        c["ov"] = push_contrast(c["ov"], surf, 3.0)
+        c["tv"] = mix(c["tv"], c["t"], 0.35)
+    return c
+
+# Forma de las esquinas de las ventanas (decoration:rounding_power): 2 = circular, 3–4 = continua tipo «squircle»
+ROUNDING_POWER = {"circular": 2.0, "continua": 3.0, "squircle": 4.0}
+
+# Redondeo del shell (Ajustes › Apariencia › Redondeo): multiplica los radios del estilo.
+# La base es sobria (esquinas poco redondeadas); «Redondo»/«Máximo» las suavizan.
+ROUNDNESS = {"recto": 0.35, "sobrio": 0.7, "auto": 1.0, "suave": 1.0, "redondo": 1.5, "maximo": 2.2}
+
+# Estilo único: Math (Material 3). La transparencia (antes el estilo SkySoul) es un ajuste aparte, «transparencia»,
+# que cambia el material (sólido o cristal); la geometría (radios, píldoras, huecos, esquinas de las ventanas) es la
+# de Ajustes › Apariencia › Redondeo. Chroma se retiró en 0.9.0 (hq-migrate pasa sus ajustes a Math sólido).
+GLASS_STYLES = ("skysoul", "aurora", "liquid", "tonal")   # estilos de antes que eran de cristal
+
+def glass_on(s):
+    """¿Transparencia? El ajuste o, si aún no está (settings.json de antes de 0.9.0), el estilo de antes."""
+    t = s.get("transparencia")
+    return bool(t) if t is not None else s.get("estilo") in GLASS_STYLES
+
+# Geometría común (px, antes de multiplicar por el redondeo elegido)
+GEOMETRY = dict(barRad=6, panelRad=10, winRad=8, ctlRad=6, roundK=1.0)
+
+
+# Sombras (Ajustes › Apariencia › Ventanas › Sombras): opacidad, radio y desplazamiento relativos al estilo
+SHADOWS = {
+    "ninguna":  {"alpha": 0.0, "blur": 1.0, "y": 1.0},
+    "suaves":   {"alpha": 0.8, "blur": 1.35, "y": 1.1},
+    "marcadas": {"alpha": 1.5, "blur": 0.85, "y": 0.9},
+}
+
+# ---------- movimiento ----------
+# Ajustes › Apariencia › Movimiento (animPreset + animSpeed). Lo mismo para Hyprland (curvas y animaciones,
+# speed en décimas de segundo) y para el shell (Theme.dur/durIn/durOut y curvas, en theme.json → motion).
+# «global» va primero y le da su curva a lo que no se nombra; sin él, el fundido de las capas del shell, el de los
+# menús de las apps, el zoom del cursor… heredaban el de Hyprland (0,8 s con la curva genérica) y se sentían lentos.
+#   curva = (x1, y1, x2, y2) de una bézier cúbica; y > 1 → se pasa un poco y vuelve (rebote suave)
+MOTION = {
+    "fluido": {   # como iOS/macOS: algo más largo, desaceleración muy suave y un leve rebote al abrir y mover
+        "curves": {"hlFluida": (0.22, 1, 0.36, 1), "hlMuelle": (0.32, 1.22, 0.42, 1), "hlMuelleSuave": (0.25, 1.08, 0.4, 1),
+                   "hlSalida": (0.4, 0, 0.9, 0.3)},
+        "anims": [("global", 5.0, "hlFluida", None),
+                  ("windowsIn", 5.0, "hlMuelle", "popin 82%"), ("windowsOut", 3.2, "hlSalida", "popin 90%"),
+                  ("windowsMove", 5.2, "hlMuelleSuave", None), ("fadeIn", 4.2, "hlFluida", None),
+                  ("fadeOut", 3.0, "hlSalida", None), ("fadeSwitch", 5.0, "hlFluida", None),
+                  ("fadeShadow", 5.0, "hlFluida", None), ("fadeDim", 5.0, "hlFluida", None),
+                  ("border", 7.0, "hlFluida", None),
+                  ("workspaces", 5.6, "hlFluida", "slide"), ("specialWorkspace", 5.0, "hlFluida", "slidevert"),
+                  ("layersIn", 4.0, "hlFluida", "fade"), ("layersOut", 2.8, "hlSalida", "fade"),
+                  ("fadeLayersIn", 2.4, "hlFluida", None), ("fadeLayersOut", 1.8, "hlSalida", None),
+                  ("fadePopupsIn", 1.8, "hlFluida", None), ("fadePopupsOut", 1.4, "hlSalida", None),
+                  ("zoomFactor", 3.0, "hlFluida", None), ("monitorAdded", 5.0, "hlFluida", None),
+                  ("fadeDpms", 4.0, "hlFluida", None)],
+        "shell": {"dur": 300, "durIn": 480, "durOut": 220, "ease": [0.22, 1, 0.36, 1, 1, 1],
+                  "easeIn": [0.32, 1.22, 0.42, 1, 1, 1], "easeOut": [0.4, 0, 0.9, 0.3, 1, 1]},
+    },
+    "equilibrado": {   # el de siempre: entrada «emphasized» (Material 3) y un rebote elástico corto
+        "curves": {"hlEntrada": (0.05, 0.7, 0.1, 1), "hlSalida": (0.3, 0, 0.8, 0.15), "hlRebote": (0.34, 1.3, 0.64, 1)},
+        "anims": [("global", 4.5, "hlEntrada", None),
+                  ("windowsIn", 4.2, "hlRebote", "popin 90%"), ("windowsOut", 2.6, "hlSalida", "popin 92%"),
+                  ("windowsMove", 4.5, "hlRebote", None), ("fadeIn", 3.5, "hlEntrada", None),
+                  ("fadeOut", 2.4, "hlSalida", None), ("fadeSwitch", 4.0, "hlEntrada", None),
+                  ("border", 6.0, "hlEntrada", None), ("workspaces", 4.8, "hlEntrada", "slidefade 14%"),
+                  ("specialWorkspace", 4.2, "hlEntrada", "slidefadevert 18%"),
+                  ("layersIn", 3.2, "hlEntrada", "fade"), ("layersOut", 2.2, "hlSalida", "fade"),
+                  ("fadeLayersIn", 2.0, "hlEntrada", None), ("fadeLayersOut", 1.6, "hlSalida", None),
+                  ("fadePopupsIn", 1.6, "hlEntrada", None), ("fadePopupsOut", 1.2, "hlSalida", None),
+                  ("zoomFactor", 2.6, "hlEntrada", None), ("monitorAdded", 4.5, "hlEntrada", None),
+                  ("fadeDpms", 3.5, "hlEntrada", None)],
+        "shell": {"dur": 260, "durIn": 420, "durOut": 180, "ease": [0.05, 0.7, 0.1, 1, 1, 1],
+                  "easeIn": None, "easeOut": [0.3, 0, 0.8, 0.15, 1, 1]},
+    },
+    "cinematico": {   # para lucirlo: más largo y amplio, las ventanas crecen desde lejos con un rebote marcado
+        "curves": {"hlCine": (0.16, 1, 0.3, 1), "hlCineMuelle": (0.34, 1.36, 0.5, 1), "hlCineSuave": (0.22, 1.12, 0.36, 1),
+                   "hlSalida": (0.5, 0, 0.75, 0)},
+        "anims": [("global", 7.0, "hlCine", None),
+                  ("windowsIn", 7.0, "hlCineMuelle", "popin 70%"), ("windowsOut", 4.4, "hlSalida", "popin 85%"),
+                  ("windowsMove", 7.0, "hlCineSuave", None), ("fadeIn", 6.0, "hlCine", None),
+                  ("fadeOut", 4.0, "hlSalida", None), ("fadeSwitch", 7.0, "hlCine", None),
+                  ("fadeShadow", 7.0, "hlCine", None), ("fadeDim", 7.0, "hlCine", None),
+                  ("border", 9.0, "hlCine", None),
+                  ("workspaces", 7.6, "hlCine", "slidefade 20%"), ("specialWorkspace", 7.0, "hlCine", "slidefadevert 24%"),
+                  ("layersIn", 5.4, "hlCine", "fade"), ("layersOut", 3.6, "hlSalida", "fade"),
+                  ("fadeLayersIn", 3.2, "hlCine", None), ("fadeLayersOut", 2.4, "hlSalida", None),
+                  ("fadePopupsIn", 2.4, "hlCine", None), ("fadePopupsOut", 1.8, "hlSalida", None),
+                  ("zoomFactor", 4.0, "hlCine", None), ("monitorAdded", 7.0, "hlCine", None),
+                  ("fadeDpms", 5.0, "hlCine", None)],
+        "shell": {"dur": 380, "durIn": 640, "durOut": 280, "ease": [0.16, 1, 0.3, 1, 1, 1],
+                  "easeIn": [0.34, 1.36, 0.5, 1, 1, 1], "easeOut": [0.5, 0, 0.75, 0, 1, 1]},
+    },
+    "rapido": {   # ágil: curvas estándar de Material, sin rebote y casi la mitad de largo
+        "curves": {"hlRapida": (0.2, 0, 0, 1), "hlSalida": (0.3, 0, 1, 1)},
+        "anims": [("global", 2.6, "hlRapida", None),
+                  ("windowsIn", 2.4, "hlRapida", "popin 94%"), ("windowsOut", 1.6, "hlSalida", "popin 96%"),
+                  ("windowsMove", 2.6, "hlRapida", None), ("fadeIn", 2.0, "hlRapida", None),
+                  ("fadeOut", 1.5, "hlSalida", None), ("fadeSwitch", 2.4, "hlRapida", None),
+                  ("border", 3.0, "hlRapida", None), ("workspaces", 2.8, "hlRapida", "slidefade 10%"),
+                  ("specialWorkspace", 2.6, "hlRapida", "slidefadevert 12%"),
+                  ("layersIn", 2.0, "hlRapida", "fade"), ("layersOut", 1.4, "hlSalida", "fade"),
+                  ("fadeLayersIn", 1.4, "hlRapida", None), ("fadeLayersOut", 1.0, "hlSalida", None),
+                  ("fadePopupsIn", 1.2, "hlRapida", None), ("fadePopupsOut", 0.9, "hlSalida", None),
+                  ("zoomFactor", 1.8, "hlRapida", None), ("monitorAdded", 2.6, "hlRapida", None),
+                  ("fadeDpms", 2.4, "hlRapida", None)],
+        "shell": {"dur": 160, "durIn": 230, "durOut": 120, "ease": [0.2, 0, 0, 1, 1, 1],
+                  "easeIn": [0.2, 0, 0, 1, 1, 1], "easeOut": [0.3, 0, 1, 1, 1, 1]},
+    },
+    "minimalista": {   # discreto: corto, sin rebote; las ventanas apenas crecen (96 %) y los espacios casi no se desplazan
+        "curves": {"hlMin": (0.2, 0, 0, 1), "hlMinSalida": (0.4, 0, 1, 1)},
+        "anims": [("global", 2.4, "hlMin", None),
+                  ("windowsIn", 2.2, "hlMin", "popin 96%"), ("windowsOut", 1.6, "hlMinSalida", "popin 98%"),
+                  ("windowsMove", 2.4, "hlMin", None), ("fadeIn", 1.8, "hlMin", None),
+                  ("fadeOut", 1.4, "hlMinSalida", None), ("fadeSwitch", 2.0, "hlMin", None),
+                  ("fadeShadow", 2.0, "hlMin", None), ("fadeDim", 2.0, "hlMin", None),
+                  ("border", 2.4, "hlMin", None), ("workspaces", 2.4, "hlMin", "slidefade 6%"),
+                  ("specialWorkspace", 2.2, "hlMin", "fade"),
+                  ("layersIn", 1.8, "hlMin", "fade"), ("layersOut", 1.2, "hlMinSalida", "fade"),
+                  ("fadeLayersIn", 1.4, "hlMin", None), ("fadeLayersOut", 1.0, "hlMinSalida", None),
+                  ("fadePopupsIn", 1.0, "hlMin", None), ("fadePopupsOut", 0.8, "hlMinSalida", None),
+                  ("zoomFactor", 1.8, "hlMin", None), ("monitorAdded", 2.4, "hlMin", None),
+                  ("fadeDpms", 2.0, "hlMin", None)],
+        "shell": {"dur": 170, "durIn": 200, "durOut": 130, "ease": [0.2, 0, 0, 1, 1, 1],
+                  "easeIn": [0.2, 0, 0, 1, 1, 1], "easeOut": [0.4, 0, 1, 1, 1, 1]},
+    },
+    "minimo": {   # solo fundidos: nada se desplaza ni cambia de tamaño
+        "curves": {"hlSuave": (0.25, 0.1, 0.25, 1)},
+        "anims": [("global", 2.6, "hlSuave", None),
+                  ("windowsIn", 3.0, "hlSuave", None, False), ("windowsOut", 3.0, "hlSuave", None, False),
+                  ("windowsMove", 3.0, "hlSuave", None, False), ("fadeIn", 2.6, "hlSuave", None),
+                  ("fadeOut", 2.0, "hlSuave", None), ("fadeSwitch", 2.6, "hlSuave", None),
+                  ("border", 3.0, "hlSuave", None), ("workspaces", 2.6, "hlSuave", "fade"),
+                  ("specialWorkspace", 2.6, "hlSuave", "fade"),
+                  ("layersIn", 2.4, "hlSuave", "fade"), ("layersOut", 1.8, "hlSuave", "fade"),
+                  ("fadeLayersIn", 1.8, "hlSuave", None), ("fadeLayersOut", 1.4, "hlSuave", None),
+                  ("fadePopupsIn", 1.4, "hlSuave", None), ("fadePopupsOut", 1.2, "hlSuave", None),
+                  ("zoomFactor", 2.0, "hlSuave", None), ("monitorAdded", 2.6, "hlSuave", None, False),
+                  ("fadeDpms", 2.4, "hlSuave", None)],
+        "shell": {"dur": 200, "durIn": 240, "durOut": 160, "ease": [0.25, 0.1, 0.25, 1, 1, 1],
+                  "easeIn": [0.25, 0.1, 0.25, 1, 1, 1], "easeOut": [0.25, 0.1, 0.25, 1, 1, 1]},
+    },
+}
+
+def motion_preset(s):
+    """(preset, multiplicador de velocidad). «ninguno» si las animaciones están apagadas o se reduce el movimiento."""
+    p = s.get("animPreset", "fluido")
+    if p not in MOTION:
+        p = "fluido" if p != "ninguno" else "ninguno"
+    if s.get("animado", True) is False or s.get("reduceMotion"):
+        p = "ninguno"
+    try:
+        k = max(0.4, min(2.5, num(s, "animSpeed", 1.0)))
+    except Exception:
+        k = 1.0
+    return p, k
+
+def motion_shell(s):
+    p, k = motion_preset(s)
+    if p == "ninguno":
+        return {"preset": p, "speed": k, "dur": 0, "durIn": 0, "durOut": 0}
+    m = dict(MOTION[p]["shell"])
+    for key in ("dur", "durIn", "durOut"):
+        m[key] = round(m[key] / k)
+    if m.get("easeIn") is None:   # el rebote al entrar lo decide el preset (Fluido), no el estilo
+        m["easeIn"] = m["ease"]
+    # Lo que tarda Hyprland en mover una ventana (windowsMove: 1 = 100 ms) y su curva: lo que el shell pinta pegado a
+    # una ventana (la barra de título del modo Clásico) la sigue con el mismo ritmo en vez de saltar al final
+    wm = next((a for a in MOTION[p]["anims"] if a[0] == "windowsMove"), None)
+    if wm:
+        m["winMove"] = round(max(0.5, round(wm[1] / k, 2)) * 100)
+        m["winEase"] = list(MOTION[p]["curves"][wm[2]]) + [1, 1]
+    m.update(preset=p, speed=k)
+    return m
+
+# Cambio de espacio (Ajustes › Animaciones y efectos › Espacios); «auto» = el del preset
+WORKSPACE_ANIM = {"slide": "slide", "slidefade": "slidefade 14%", "fade": "fade", "slidevert": "slidevert"}
+
+def motion_lua(s):
+    p, k = motion_preset(s)
+    if p == "ninguno":
+        return []
+    d = MOTION[p]
+    ws = WORKSPACE_ANIM.get(s.get("workspaceAnim"))
+    out = ["-- movimiento: " + p + (" ×%g" % k if k != 1 else "")]
+    for name, (x1, y1, x2, y2) in d["curves"].items():
+        out.append('hl.curve("%s", { type = "bezier", points = { {%g, %g}, {%g, %g} } })' % (name, x1, y1, x2, y2))
+    for a in d["anims"]:
+        leaf, speed, curve, style = a[:4]
+        on = a[4] if len(a) > 4 else True
+        if leaf == "workspaces" and ws:
+            style = ws
+        sp = max(0.5, round(speed / k, 2))
+        st = (', style = "%s"' % style) if style else ""
+        out.append('hl.animation({ leaf = "%s", enabled = %s, speed = %g, bezier = "%s"%s })'
+                   % (leaf, "true" if on else "false", sp, curve, st))
+    return out
+
+def _mult_alpha(col, k):
+    """Multiplica el alfa de un color ARGB (#AARRGGBB) sin tocar el RGB."""
+    if not col or col == "none" or not str(col).startswith("#") or len(col) < 9:
+        return col
+    try:
+        a = int(col[1:3], 16) / 255
+        a = max(0.0, min(1.0, a * k))
+        return "#%02x%s" % (round(a * 255), col[3:9])
+    except Exception:
+        return col
+
+def style_tokens(c, s):
+    """Tokens del estilo Math (los del diseño, objeto S). S.estilo es siempre «math»; S.material, el material:
+      solido  superficies tonales sólidas teñidas por el color de acento (Material 3 / Android),
+              sin bordes, elevación por tono, controles rectos con esquinas pequeñas
+      cristal (transparencia) la misma estructura de cristal: muy transparente sobre un desenfoque muy amplio,
+              esmerilado más claro arriba, resplandor del acento y borde de dos trazos (Glass.qml)
+      tonal   (transparencia con «Reducir transparencia» o «Alto contraste») superficies tonales con borde fino
+    card/cardBorder: tarjetas de la app de Ajustes · shBlur/shY/shBigBlur/shBigY/shSpread: sombra de los paneles.
+    winSolid: fondo de las ventanas grandes (Ajustes, Centro de aplicaciones): con cristal más opaco que «win»
+    para que lo de detrás (widgets, ventanas) no se transparente; si no, sólido.
+    Radios: barRad/panelRad/winRad/ctlRad en px; roundK multiplica los radios fijos de los módulos (Theme.r)."""
+    LT = bool(c.get("light"))
+    high = bool(s.get("highContrast"))
+    mat = "cristal" if glass_on(s) else "solido"
+    if mat == "cristal" and (s.get("reduceTransparency") or high):
+        mat = "tonal"
+    W, K = "#FFFFFF", "#000000"
+    none = argb(W, 0)
+    if mat == "cristal":
+        # Cristal: la estructura y el orden de Material. Muy transparente sobre un desenfoque muy
+        # amplio (10-look.py), con un esmerilado plano (sheen, igual de claro arriba que abajo), un resplandor suave entre
+        # el acento y el terciario que se desliza despacio (tint), y un borde de dos trazos: filo exterior oscuro casi
+        # invisible (edge) + filo interior de luz brillante arriba (rimTop → border → rimBottom). Los rellenos
+        # (bg2) son capas de cristal más claras; lo elegido en los segmentos, una cápsula sólida en contraste.
+        # La base del cristal conserva más color del tema que antes: un tinte cálido del acento y el terciario
+        # para que cada paleta siga siendo reconocible aunque el fondo se transparente.
+        warm = mix(c["p"], c["ter"], .5)
+        base = mix(mix(c["s1"], W, .40), warm, .14) if LT else mix(c["s1"], warm, .22)
+        # Rellenos y tarjetas: s4 teñido con el acento, no blanco puro, para mantener la identidad del tema
+        fill = mix(mix(c["s4"], c["s3"], .5), warm, .12)
+        sheen_base = mix(W, warm, .18)
+        S = dict(
+            blur=True, pill=False,
+            # la barra algo más velada: está siempre sobre el fondo y su texto tiene que leerse en cualquiera
+            bg=argb(base, .68 if LT else .50), bgPanel=argb(base, .60 if LT else .34),
+            bgPopup=argb(base, .70 if LT else .44), bg2=argb(fill, .58 if LT else .18),
+            border=argb(W, .26 if LT else .08), borderWidth=1,
+            highlight=none, glow=none,
+            # filo de luz más vivo arriba y un esmerilado plano: el canto brillante del cristal de las referencias
+            rimTop=argb(W, (.70 if LT else .16) * s.get("rimOpacity", 1.0)),
+            rimBottom=_mult_alpha(argb(W, 0), s.get("rimOpacity", 1.0)),
+            edge=none,   # sin filo oscuro: sobre fondos claros o de colores se leía como un contorno
+            # el esmerilado es plano (igual en toda la superficie), ligeramente teñido con el acento
+            sheen=argb(sheen_base, (.20 if LT else .07) * s.get("sheenOpacity", 1.0)),
+            tint=argb(mix(c["p"], c["ter"], .4), .16 if LT else .11),
+            tint2=none, tint3=none, rimInner=none,
+            # sombras muy tenues: el cristal es translúcido y la sombra se transparentaba como una franja oscura
+            # en el borde (y por encima de 0,2 Hyprland la desenfocaba con él)
+            shadow=argb(K, .05 if LT else .12), shadowBig=argb(K, .08 if LT else .18),
+            win=argb(base, .66 if LT else .48), winBorder=argb(W, .5 if LT else .10),
+            winSolid=argb(mix(c["s1"], W, .35) if LT else c["s1"], s.get("winOpacity", .62 if LT else .46)),
+            card=argb(fill, .48 if LT else .12), cardBorder=1,
+            shBlur=40, shY=14, shBigBlur=70, shBigY=26, shSpread=0)
+    elif mat == "tonal":
+        S = dict(
+            blur=False, pill=False,
+            bg=argb(c["s3"], 1), bgPanel=argb(c["s3"], 1), bgPopup=argb(c["s3"], 1), bg2=argb(c["s4"], 1),
+            border=argb(c["ov"], 1), borderWidth=1, highlight=none, glow=none,
+            rimTop=none, rimBottom=none, sheen=none, tint=none, tint2=none,
+            shadow=argb(K, .2), shadowBig=argb(K, .35),
+            win=argb(c["s1"], 1), winSolid=argb(c["s1"], 1), winBorder=argb(c["ov"], 1))
+    else:
+        # Material 3: superficies con un ligero tinte del color primario y niveles de contenedor por tono
+        # La barra, los paneles (centro de control, notificaciones, OSD, Spotlight…) y las ventanas del shell usan
+        # la misma superficie: antes los paneles iban en s3 y se veían de otro color que la barra. Lo que va
+        # dentro (mosaicos, campos, tarjetas) se separa con bg2/s3.
+        sur = mix(c["s1"], c["p"], .05 if LT else .04)
+        S = dict(
+            blur=False, pill=False,
+            bg=argb(sur, 1), bgPanel=argb(sur, 1), bgPopup=argb(sur, 1),
+            bg2=argb(mix(mix(c["s3"], c["s4"], .5), c["p"], .08), 1),
+            border=argb(c["ov"], .5), borderWidth=0, highlight=none, glow=none,
+            # Math: un filo de luz de 1 px arriba en lo elevado (paneles, popups), como el canto de una tarjeta
+            rimTop=argb(W, .6 if LT else .055), rimBottom=none, sheen=none, tint=none, tint2=none,
+            shadow=argb(K, .12 if LT else .30), shadowBig=argb(K, .20 if LT else .45),
+            win=argb(sur, 1), winSolid=argb(sur, 1), winBorder=argb(c["ov"], 1))
+    S.update(GEOMETRY, estilo="math", material=mat)
+    # Filo del cristal (Ajustes › Apariencia › «Filo del cristal»): "luz" deja el filo de luz brillante arriba
+    # (el canto del cristal, como en las referencias); "plano" lo quita y el borde es un contorno uniforme.
+    # Lo aplica Glass.qml (barra, dock, paneles, popups, notificaciones) en todas las superficies del shell.
+    S["flatRim"] = s.get("glassRim", "plano") == "plano"   # sin control en Ajustes desde que se quitó: plano, como Theme.qml
+    if mat == "cristal":   # controles algo más redondos con cristal (los paneles van como las ventanas, más abajo)
+        S.update(ctlRad=8)
+    # Sombras de los paneles del shell (Glass): radio/desplazamiento del estilo y «Sombras» de Apariencia
+    base_sh = {"solido": (14, 3, 52, 18, -2), "tonal": (20, 6, 48, 16, 0)}.get(mat)
+    if base_sh:
+        S.update(shBlur=base_sh[0], shY=base_sh[1], shBigBlur=base_sh[2], shBigY=base_sh[3], shSpread=base_sh[4])
+    sk = SHADOWS.get(s.get("shadows", "suaves"), SHADOWS["suaves"])
+    # Sombra de los paneles teñida con el primario (más en claro), como la de las ventanas (config/apply/10-look.py):
+    # el negro puro se ve sucio y duro sobre fondos de color
+    shade = mix(K, c["p"], .18 if LT else .06)
+    for key in ("shadow", "shadowBig"):
+        a = int(S[key][1:3], 16) / 255
+        S[key] = argb(shade, min(1, a * sk["alpha"]))
+    for key in ("shBlur", "shBigBlur"):
+        S[key] = round(S[key] * sk["blur"])
+    for key in ("shY", "shBigY"):
+        S[key] = round(S[key] * sk["y"])
+    S["shadows"] = s.get("shadows", "suaves") if s.get("shadows") in SHADOWS else "suaves"
+    S.setdefault("tint3", none)
+    S.setdefault("rimInner", none)
+    S.setdefault("edge", none)
+    S.setdefault("card", None)
+    if S["card"] is None:
+        S["card"] = S["bg2"] if mat == "cristal" else argb(c["s3"], 1)
+        S["cardBorder"] = 1 if mat == "cristal" else 0
+    k = ROUNDNESS.get(s.get("roundness", "auto"), 1.0)
+    for key in ("barRad", "panelRad", "winRad", "ctlRad"):
+        S[key] = max(0, round(S[key] * k))
+    S["roundK"] = round(S["roundK"] * k, 3)
+    S["pill"] = k >= 2.0
+    # Paneles (centro de notificaciones, asistente, música…) con las mismas esquinas que las ventanas: el redondeo
+    # elegido en Apariencia (decoration:rounding) o, en automático, el del estilo
+    if isinstance(s.get("rounding"), (int, float)) and not isinstance(s.get("rounding"), bool):
+        S["winRad"] = max(0, int(s["rounding"]))
+    S["panelRad"] = S["winRad"]
+    if high:   # también Material: bordes de verdad en lugar de solo tono
+        S["borderWidth"] = max(S["borderWidth"], 1)
+        S["border"] = argb(c["o"], 1)
+    return S
+
+# ---------- salidas ----------
+# Resaltado de la ventana activa (Ajustes › Apariencia › Ventanas): borde de Hyprland.
+#   sutil    1 px del acento muy rebajado; las inactivas, casi invisibles (por defecto)
+#   color    2 px con degradado acento → terciario
+#   brillo   como «sutil» y además un halo del acento alrededor (la sombra de la activa, en config/apply/10-look.py)
+#   ninguno  sin borde (las sombras separan las ventanas)
+def active_border(c, S, s):
+    """(border_size, active_border, inactive_border) ya como valores Lua (cadena o degradado)."""
+    mode = s.get("activeBorder", "sutil")
+    LT = bool(c.get("light"))
+    soft_in = rgba_hypr(c["ov"], .45 if LT else .35)
+    if mode == "ninguno":
+        return 0, '"%s"' % rgba_hypr(c["p"], 0), '"%s"' % rgba_hypr(c["ov"], 0)
+    if mode == "color":
+        return 2, '{ colors = { "%s", "%s" }, angle = 45 }' % (rgba_hypr(c["p"], .95), rgba_hypr(c.get("ter", c["p"]), .85)), \
+            '"%s"' % rgba_hypr(c["ov"], .7)
+    # sutil / brillo: el acento mezclado con el contorno, con poca opacidad
+    if S.get("material") == "cristal":
+        # Cristal: un filo de luz casi transparente, como el borde del cristal (una línea de color cortaba)
+        W = "#FFFFFF"
+        return 1, '"%s"' % rgba_hypr(W, .42 if LT else .10), '"%s"' % rgba_hypr(W, .28 if LT else .05)
+    return 1, '"%s"' % rgba_hypr(mix(c["p"], c["ov"], .25), .55 if LT else .45), '"%s"' % soft_in
+
+def hypr_lua(c, S, s):
+    focus = bool(s.get("_focus"))
+    # Opacidad de las ventanas sin foco (inactiveOpacity: 0 = automática, 0.97 con desenfoque; 1 = opacas)
+    try:
+        inact_op = num(s, "inactiveOpacity", 0) or 0
+    except (TypeError, ValueError):
+        inact_op = 0
+    inact_op = (0.97 if S["blur"] else 1.0) if not 0.5 <= inact_op <= 1 else round(inact_op, 2)
+    gi, go = (0, 0) if focus else (num(s, "gapsIn", 4, int), num(s, "gapsOut", 4, int))
+    anim = motion_preset(s)[0] != "ninguno"
+    bsize, act, inact = active_border(c, S, s)
+    lines = [
+        "-- GENERADO por hq-apply a partir de ~/.config/hyprq/settings.json — no editar",
+        "hl.config({",
+        "    general = {",
+        f"        gaps_in = {gi}, gaps_out = {go}, border_size = {0 if focus else bsize},",
+        f'        col = {{ active_border = {act}, inactive_border = {inact} }},',
+        "    },",
+        "    decoration = {",
+        f"        rounding = {0 if focus else S['winRad']},",
+        f"        rounding_power = {ROUNDING_POWER.get(s.get('roundingShape', 'auto'), 2.6)},",
+        # Desenfoque de Hyprland siempre (antes solo con cristal): el fondo oscurecido de la vista general,
+        # Energía, la bienvenida… se ve esmerilado como con transparencia. Con paneles opacos no cambia
+        # nada más ni cuesta: solo se desenfoca detrás de lo translúcido. Fuera con «Ahorro» o menos transparencias.
+        f"        blur = {{ enabled = {'false' if focus or s.get('blurQuality') == 'ahorro' or s.get('reduceTransparency') else 'true'} }},",
+        f"        inactive_opacity = {inact_op},",
+        f"        dim_inactive = {'true' if s.get('dimInactive') and not focus else 'false'}, dim_strength = 0.12,",
+        "    },",
+        f"    animations = {{ enabled = {'true' if anim else 'false'} }},",
+        f'    misc = {{ background_color = "{rgba_hypr(c["bg"])}" }},',
+        "})",
+    ]
+    # Apps que no se transparentan sin foco (reproductores, videollamadas): Animaciones › Ventanas
+    excl = [str(x) for x in s.get("inactiveOpacityExclude") or [] if re.fullmatch(r"[A-Za-z0-9._ -]{1,120}", str(x))]
+    if excl and inact_op < 1:
+        rx = "(?i)^(" + "|".join(re.escape(c).replace("\\", "\\\\") for c in excl) + ")$"
+        lines.append(f'hl.window_rule({{ name = "hq-opaque-apps", match = {{ class = "{rx}" }}, opacity = "1.0 override 1.0 override" }})')
+    lines += motion_lua(s)
+    # Extensiones: cada archivo config/apply/*.py puede añadir líneas (los usa la app de Ajustes)
+    for ext in sorted((ROOT / "config/apply").glob("*.py")) if (ROOT / "config/apply").is_dir() else []:
+        ns = {"__file__": str(ext), "__name__": "hf_apply_" + ext.stem.replace("-", "_")}   # 90-files.py usa __file__
+        try:
+            exec(compile(ext.read_text(), str(ext), "exec"), ns)
+            extra = ns.get("hypr_lua", lambda s, c: [])(s, c)
+            if extra:
+                lines.append(f"-- {ext.name}")
+                lines.extend(extra)
+        except Exception as e:  # una extensión rota no debe romper el resto
+            lines.append(f"-- {ext.name}: error {e!r}")
+    return "\n".join(lines) + "\n"
+
+def hyprlock_conf(c):
+    return "\n".join([
+        "# GENERADO por hq-apply",
+        f"$primary = {rgba_hypr(c['p'])}",
+        f"$surface = {rgba_hypr(c['s1'])}",
+        f"$text = {rgba_hypr(c['t'])}",
+        f"$textMuted = {rgba_hypr(c['tv'])}",
+        f"$outlineVariant = {rgba_hypr(c['ov'], .4)}",
+        f"$fieldBg = {rgba_hypr(c['s1'], .45)}",
+        "",
+    ])
+
+def hsl_hex(h, s, l):
+    import colorsys
+    r, g, b = colorsys.hls_to_rgb((h % 360) / 360, l, s)
+    return "#%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255))
+
+def ansi_colors(c):
+    """Los 16 colores ANSI del terminal: los de la paleta (palettes.json "ansi", p. ej. Catppuccin o Nord) o,
+    si no los trae (paletas propias, matugen, monocromo, variantes derivadas), unos armónicos con ella:
+    rojo/verde/amarillo/azul/magenta/cian con la luminosidad del modo y un toque del color principal."""
+    a = c.get("ansi")
+    if isinstance(a, list) and len(a) == 16 and all(valid_hex(x) for x in a):
+        return [x.upper() for x in a]
+    LT = bool(c.get("light"))
+    hues = (4, 130, 42, 215, 300, 185)        # rojo verde amarillo azul magenta cian
+    norm = [mix(hsl_hex(h, .55, .40 if LT else .70), c["p"], .12) for h in hues]
+    bright = [mix(hsl_hex(h, .65, .33 if LT else .78), c["p"], .08) for h in hues]
+    if LT:
+        return [c["t"]] + norm + [c["o"], c["tv"]] + bright + [mix(c["t"], "#000000", .3)]
+    return [c["s4"]] + norm + [c["tv"], c["o"]] + bright + [c["t"]]
+
+def kitty_conf(c, S):
+    op = 0.86 if S["blur"] else 1.0
+    a = ansi_colors(c)
+    return "\n".join([
+        "# GENERADO por hq-apply · Ajustes › Apariencia › «Aplicar el tema a las apps» lo incluye en kitty.conf",
+        "# (include ~/.local/state/hyprq/kitty-colors.conf) y kitty lo recarga en vivo (SIGUSR1)",
+        f"background {c['s1']}", f"foreground {c['t']}",
+        f"cursor {c['p']}", f"cursor_text_color {c['onP']}",
+        f"selection_background {c['pc']}", f"selection_foreground {c['onPc']}",
+        f"url_color {c['p']}",
+        f"active_border_color {c['p']}", f"inactive_border_color {c['ov']}", f"bell_border_color {c['ter']}",
+        f"active_tab_background {c['p']}", f"active_tab_foreground {c['onP']}",
+        f"inactive_tab_background {c['s3']}", f"inactive_tab_foreground {c['tv']}",
+        f"tab_bar_background {c['bg']}",
+        f"mark1_background {c['p']}", f"mark1_foreground {c['onP']}",
+        f"mark2_background {c['ter']}", f"mark2_foreground {c['s1']}",
+        *[f"color{i} {a[i]}" for i in range(16)],
+        f"background_opacity {op}", "",
+    ])
+
+def _css(h, a=1.0):
+    r, g, b = hex_rgb(h)
+    return "rgba(%d, %d, %d, %s)" % (r, g, b, round(a, 3))
+
+def gtk_css(c, S=None, s=None):
+    """Colores de GTK 3/4 y, encima, el material del estilo, para que las apps vayan a juego con la shell:
+       cristal  (transparencia) ventanas de cristal (Hyprland las desenfoca), capas más claras, bordes de luz tenues
+       sólido   superficies tonales sólidas (lo de siempre)"""
+    out = [
+        "/* GENERADO por hq-apply · @import url(\"file://%s\"); en ~/.config/gtk-4.0/gtk.css */" % (STATE / "gtk-colors.css"),
+        f"@define-color accent_color {c['p']};", f"@define-color accent_bg_color {c['p']};",
+        f"@define-color accent_fg_color {c['onP']};", f"@define-color window_bg_color {c['s1']};",
+        f"@define-color window_fg_color {c['t']};", f"@define-color view_bg_color {c['s3']};",
+        f"@define-color headerbar_bg_color {c['s3']};", f"@define-color card_bg_color {c['s4']};", "",
+    ]
+    S, s = S or {}, s or {}
+    LT = bool(c.get("light"))
+    if S.get("material") == "cristal":
+        W = "#FFFFFF"
+        win = mix(c["s1"], W, .4) if LT else c["s1"]
+
+        def qcss(a8):   # #AARRGGBB del shell (S) → rgba() de CSS
+            a8 = (a8 or "#00000000").lstrip("#")
+            return _css("#" + a8[2:], int(a8[:2], 16) / 255)
+        # El mismo cristal que los paneles del shell (Glass.qml): poca opacidad sobre el desenfoque de Hyprland,
+        # esmerilado plano (sheen, igual en toda la superficie) y un resplandor del acento en una esquina (tint).
+        # Antes las apps eran solo un color translúcido y, con el contenido encima (view), el fondo apenas se veía desenfocado.
+        sheen, tint = qcss(S.get("sheen")), qcss(S.get("tint"))
+        out += [
+            "/* Math con transparencia: cristal */",
+            f"@define-color window_bg_color {_css(win, .58 if LT else .40)};",
+            f"@define-color view_bg_color {_css(W, .16) if LT else _css(W, .02)};",
+            f"@define-color headerbar_bg_color {_css(W, .18 if LT else .025)};",
+            "@define-color headerbar_backdrop_color @headerbar_bg_color;",
+            f"@define-color headerbar_shade_color {_css(W, .45) if LT else _css(W, .05)};",
+            f"@define-color sidebar_bg_color {_css(W, .22 if LT else .035)};",
+            "@define-color sidebar_backdrop_color @sidebar_bg_color;",
+            f"@define-color sidebar_shade_color {_css(W, .4) if LT else _css(W, .05)};",
+            f"@define-color sidebar_border_color {_css(W, .4) if LT else _css(W, .05)};",
+            f"@define-color secondary_sidebar_bg_color {_css(W, .16 if LT else .02)};",
+            "@define-color secondary_sidebar_backdrop_color @secondary_sidebar_bg_color;",
+            f"@define-color card_bg_color {_css(W, .42 if LT else .055)};",
+            f"@define-color card_shade_color {_css(W, .5) if LT else _css(W, .06)};",
+            f"@define-color thumbnail_bg_color {_css(W, .4 if LT else .06)};",
+            f"@define-color popover_bg_color {_css(win, .86 if LT else .80)};",
+            f"@define-color dialog_bg_color {_css(win, .86 if LT else .78)};",
+            f"@define-color borders {_css(W, .45) if LT else _css(W, .07)};",
+            f"@define-color shade_color {_css('#000000', .05 if LT else .18)};",
+            "window.background, window.background.csd { background-color: @window_bg_color; "
+            f"background-image: radial-gradient(circle at 92% 0%, {tint}, transparent 55%), "
+            f"linear-gradient({sheen}, {sheen}); }}",
+            # popovers y diálogos: el mismo cristal, algo más opaco para leer bien
+            "popover > contents, dialog-host > dialog.background, window.dialog.background { "
+            f"background-image: linear-gradient({sheen}, {sheen}); }}",
+            "headerbar, .top-bar, .bottom-bar, toolbarview > .top-bar headerbar { box-shadow: none; }",
+            "separator { background-color: @borders; }",
+            "",
+        ]
+    return "\n".join(out)
+
+def real_home():
+    """¿Es HOME el del usuario? Con un HOME de prueba no se recargan apps de la sesión real (kitty, Dolphin…)."""
+    try:
+        import pwd
+        return str(HOME) == pwd.getpwuid(os.getuid()).pw_dir
+    except Exception:
+        return False
+
+def cmd_set(pairs):
+    USER.mkdir(parents=True, exist_ok=True)
+    cur = load(SETTINGS, None)
+    if not isinstance(cur, dict):
+        if SETTINGS.exists() and SETTINGS.read_text().strip():
+            # Archivo roto (una coma de más…): no se pisa con solo la clave nueva; se guarda copia y se avisa
+            bad = SETTINGS.with_name("settings.json.roto")
+            try:
+                bad.write_text(SETTINGS.read_text())
+            except Exception:
+                pass
+            sys.exit("hq-apply: %s no es JSON válido; no cambio nada (copia en %s)" % (SETTINGS, bad))
+        cur = {}
+    for p in pairs:
+        k, _, v = p.partition("=")
+        try:
+            cur[k] = json.loads(v)
+        except Exception:
+            cur[k] = v
+    write_if_changed(SETTINGS, json.dumps(cur, indent=2, ensure_ascii=False) + "\n")
+
+def main(argv):
+    STATE.mkdir(parents=True, exist_ok=True)
+    lock = open(STATE / "apply.lock", "w")   # uno detrás de otro: Ajustes, la IA y la terminal pueden lanzarlo a la vez
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if argv[:1] == ["toggle-mode"]:
+        # Claro ⇄ oscuro (si estaba en «según la hora», pasa al contrario de lo que se ve ahora)
+        s = settings()
+        _, c = resolve_palette(s)
+        cmd_set(["themeMode=" + ("oscuro" if c.get("light") else "claro")])
+        argv = [a for a in argv[1:] if a.startswith("--")]
+    if argv[:1] == ["set"]:
+        cmd_set([a for a in argv[1:] if not a.startswith("--")])
+        argv = [a for a in argv[1:] if a.startswith("--")]
+    STATE.mkdir(parents=True, exist_ok=True)
+    s = settings()
+    key, c = resolve_palette(s)
+    c = apply_accent(c, s)
+    c = fix_contrast(c, bool(s.get("highContrast")))
+    c["ansi"] = ansi_colors(c)   # 16 colores del terminal (kitty, btop, KDE): los de la paleta o armónicos
+    S = style_tokens(c, s)
+
+    def shell_theme(s2):
+        _, c2 = resolve_palette(s2, force_light=not bool(c.get("light")))
+        c2 = fix_contrast(apply_accent(c2, s2), bool(s2.get("highContrast")))
+        c2["ansi"] = ansi_colors(c2)
+        return c2, style_tokens(c2, s2)
+    theme = {
+        "paletteKey": key, "paletteName": c.get("name", key), "light": bool(c.get("light")),
+        "colorMode": s.get("colorMode"), "c": {k: v for k, v in c.items() if k not in ("name", "light")},
+        "S": S, "font": s.get("fontFamily", "Inter"), "fontScale": num(s, "fontScale", 1.0),
+        "reduceMotion": bool(s.get("reduceMotion")), "highContrast": bool(s.get("highContrast")),
+        "motion": motion_shell(s),
+    }
+    # Cristal según el fondo (Ajustes › Apariencia, glassWallpaper): la variante del otro modo para el shell, que elige
+    # la que casa con la luz del fondo (Theme.qml). Solo con cristal de verdad: no con «Reducir transparencia» (tonal)
+    if S.get("material") == "cristal" and s.get("glassWallpaper", True) is not False:
+        c2, S2 = shell_theme(dict(s, themeMode="oscuro" if c.get("light") else "claro"))
+        theme["alt"] = {"light": bool(c2.get("light")), "c": {k: v for k, v in c2.items() if k not in ("name", "light")}, "S": S2}
+    if "--print" in argv:
+        print(json.dumps(theme, indent=2)); return
+    theme_changed = write_if_changed(STATE / "theme.json", json.dumps(theme, indent=2) + "\n")
+    hypr_changed = write_if_changed(STATE / "settings.lua", hypr_lua(c, S, s))
+    write_if_changed(STATE / "hyprlock-colors.conf", hyprlock_conf(c))
+    kitty_changed = write_if_changed(STATE / "kitty-colors.conf", kitty_conf(c, S))
+    write_if_changed(STATE / "gtk-colors.css", gtk_css(c, S, s))
+    if "--no-reload" in argv:
+        return
+    # El login usa tu tema: copia en segundo plano, sin contraseña (solo si /etc/greetd/quickshell/live ya es tuya)
+    if theme_changed and real_home() and (ROOT / "scripts/hq-greeter-sync").exists():
+        subprocess.Popen([str(ROOT / "scripts/hq-greeter-sync"), "--auto"], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    # Código del shell actualizado (git pull, hq-update): reinicio limpio en vez de recarga en caliente (hq-shell refresh)
+    if os.environ.get("HQ_SESSION") and not os.environ.get("HQ_NESTED"):
+        subprocess.Popen([str(ROOT / "scripts/hq-shell"), "refresh"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    if hypr_changed and os.environ.get("HQ_SESSION"):
+        subprocess.run(["hyprctl", "reload", "config-only"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # kitty: solo con el HOME de verdad (con un HOME de prueba, p. ej. dev/try.sh, no tocar tus terminales)
+    if kitty_changed and real_home():
+        subprocess.run(["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

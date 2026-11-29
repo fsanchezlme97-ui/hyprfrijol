@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# hq-launch — abre la primera app instalada de la lista.
+#   hq-launch 'google-chrome-stable' 'firefox' 'kitty -1 btop'
+# Cada argumento es un comando completo; se usa el primero cuyo programa existe.
+case "${1:-}" in -h|--help) sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+for cmd in "$@"; do
+  [ -n "$cmd" ] || continue
+  command -v "${cmd%% *}" >/dev/null 2>&1 || continue
+  setsid -f sh -c "$cmd" >/dev/null 2>&1
+  exit 0
+done
+command -v notify-send >/dev/null && notify-send -a "hyprq" "No hay ninguna app instalada para esto" "Probé: $*"
+exit 1

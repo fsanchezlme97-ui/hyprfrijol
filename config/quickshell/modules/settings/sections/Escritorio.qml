@@ -130,7 +130,7 @@ ColumnLayout {
                 + "Super + Ctrl + rueda cambia de espacio. En la vista general (Super + Tab) se ven todas en mosaico."
         }
     }
-    // Modo flotante como un escritorio clásico: encajar al soltar (config/hypr/frijol/floatsnap.lua + Snap.qml),
+    // Modo flotante como un escritorio clásico: encajar al soltar (config/hypr/hq/floatsnap.lua + Snap.qml),
     // recordar posiciones (services/WinMode.qml) y botones de ventana (modules/desktop/TitleBar.qml)
     Section {
         Layout.fillWidth: true

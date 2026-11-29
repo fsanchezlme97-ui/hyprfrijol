@@ -31,7 +31,7 @@ PanelWindow {
         return w !== "activa" ? (Quickshell.screens.find(s => s.name === w) ?? Shell.screen) : Shell.screen;
     }
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "hf-notifications"
+    WlrLayershell.namespace: "hq-notifications"
     // Necesita teclado solo cuando se escribe una respuesta
     WlrLayershell.keyboardFocus: replying ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Normal

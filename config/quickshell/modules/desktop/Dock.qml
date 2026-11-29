@@ -68,7 +68,7 @@ PanelWindow {
     visible: shown || fade.running || slide.running || slideY.running
     color: "transparent"
     WlrLayershell.layer: behavior === "fijo" || onTop ? WlrLayer.Top : WlrLayer.Overlay
-    WlrLayershell.namespace: "hf-dock"
+    WlrLayershell.namespace: "hq-dock"
     exclusionMode: ExclusionMode.Normal
     // Reserva hasta el filo del dock: Hyprland añade gaps_out, así que las ventanas quedan a la misma distancia de él que
     // de la barra

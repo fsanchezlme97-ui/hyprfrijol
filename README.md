@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo.png">
-    <img alt="HyprFrijol — Productivo · Reproducible · Configurable" src="assets/brand/logo-card.png" width="760">
+    <img alt="hyprQ — Productivo · Reproducible · Configurable" src="assets/brand/logo-card.png" width="760">
   </picture>
 </p>
 
-# HyprFrijol
+# hyprQ
 
 Rice/shell propio para **Hyprland**, hecho desde cero, con un estilo propio, *Math* (Material 3, sólido o con transparencia y desenfoque), y temas en pares oscuro y claro; tono empresarial y minimalista, y varios agregados: Spotlight, panel lateral con asistente de IA, PiP mínimo, selector de fondos, widgets, centro de actualizaciones con punto de restauración, captura/grabación y login propio.
 
@@ -15,13 +15,13 @@ Pensado para correr en **cualquier distro que tenga Hyprland 0.57 o posterior** 
 
 ## Cómo convive con tu sistema
 
-HyprFrijol **no toca** `~/.config/hypr`, `~/.config/quickshell` ni `~/.config/matugen`. Se ejecuta desde la carpeta del repo como una **sesión aparte**:
+hyprQ **no toca** `~/.config/hypr`, `~/.config/quickshell` ni `~/.config/matugen`. Se ejecuta desde la carpeta del repo como una **sesión aparte**:
 
 | Qué | Dónde |
 |---|---|
 | Configuración (Hyprland, Quickshell, plantillas) | este repo |
-| Lo generado: colores, fondo, estado | `~/.local/state/hyprfrijol/` |
-| Tus ajustes personales (nunca se sobrescriben) | `~/.config/hyprfrijol/local.lua` |
+| Lo generado: colores, fondo, estado | `~/.local/state/hyprq/` |
+| Tus ajustes personales (nunca se sobrescriben) | `~/.config/hyprq/local.lua` |
 
 Así puedes tener otro rice instalado y elegir uno u otro al iniciar sesión.
 
@@ -31,29 +31,29 @@ Cada pantalla está construida en Quickshell y cada vista se probó en una sesi�
 
 | Parte | Dónde |
 |---|---|
-| Hyprland en Lua, validado con `Hyprland --verify-config` | `config/hypr/frijol/` |
-| Sesión aparte y modo de prueba en ventana (`hf-session --nested`) | `scripts/hf-session` |
-| Colores del fondo (matugen) o 61 temas, 51 de ellos en pares oscuro y claro (entre ellos Neocarbon) (y los tuyos, sin límite), estilo Math (Material 3) con o sin transparencia, claro / oscuro / auto, redondeo ajustable | `scripts/hf-apply`, `config/themes/` |
+| Hyprland en Lua, validado con `Hyprland --verify-config` | `config/hypr/hq/` |
+| Sesión aparte y modo de prueba en ventana (`hq-session --nested`) | `scripts/hq-session` |
+| Colores del fondo (matugen) o 61 temas, 51 de ellos en pares oscuro y claro (entre ellos Neocarbon) (y los tuyos, sin límite), estilo Math (Material 3) con o sin transparencia, claro / oscuro / auto, redondeo ajustable | `scripts/hq-apply`, `config/themes/` |
 | Barra abajo / arriba / izquierda, fija o flotante | `quickshell/bar/` |
-| Spotlight (apps, archivos con vista previa y acciones rápidas, calculadora, comandos, ventanas) | `config/quickshell/modules/spotlight`, `scripts/hf-fileact` |
+| Spotlight (apps, archivos con vista previa y acciones rápidas, calculadora, comandos, ventanas) | `config/quickshell/modules/spotlight`, `scripts/hq-fileact` |
 | Ajustes rápidos y herramientas (pomodoro, notas, tareas, captura…), procesos en curso, notificaciones con respuesta, OSD | `config/quickshell/modules/quicksettings`, `notifications`, `osd` |
 | Panel lateral con el asistente de IA (¼ de pantalla; proveedores y cuentas de ChatGPT, Copilot, Grok o Poe), PiP mínimo | `config/quickshell/modules/sidepanel`, `pip` — ver `docs/IA.md` |
 | Vista general, Alt+Tab, Snap, dock y escritorio ordenado, widgets | `config/quickshell/modules/overview`, `alttab`, `snap`, `desktop`, `widgets` |
 | Selector de fondos (por monitor, por hora, mono), captura sobre la pantalla congelada (lupa, ventanas, fijar, OCR con cajas, anotación, IA) / grabación, selector de color (HEX · RGB · HSL · OKLCH, historial) | `config/quickshell/modules/wallpapers`, `capture`, `colorpicker` |
 | Portapapeles y emojis en Spotlight, agenda (con `.ics`), centro de actualizaciones con punto de restauración | `config/quickshell/modules/spotlight`, `agenda`, `updates` |
-| Memorias USB y tarjetas SD (aviso con Abrir/Expulsar, icono en la barra, Ajustes › Almacenamiento), cola de descargas de vídeo, audio, imágenes y archivos (yt-dlp, gallery-dl, aria2c; «descargar <url>» en Spotlight), fondos de Wallhaven, y una IA que enseña qué cambia y pide tu aprobación paso a paso | `scripts/hf-devices`, `hf-download`, `hf-wallhaven` · `config/quickshell/modules/devices`, `downloads` |
+| Memorias USB y tarjetas SD (aviso con Abrir/Expulsar, icono en la barra, Ajustes › Almacenamiento), cola de descargas de vídeo, audio, imágenes y archivos (yt-dlp, gallery-dl, aria2c; «descargar <url>» en Spotlight), fondos de Wallhaven, y una IA que enseña qué cambia y pide tu aprobación paso a paso | `scripts/hq-devices`, `hq-download`, `hq-wallhaven` · `config/quickshell/modules/devices`, `downloads` |
 | Bloqueo, menú de energía, modo sin distracciones, agente de polkit | `config/quickshell/modules/lock`, `power`, `focus`, `polkit` |
 | Aplicación de ajustes, bienvenida, herramientas | `config/quickshell/modules/settings`, `welcome`, `tools` |
-| Apps por nivel (de serie, productividad, destacadas, creativa, experimental) con instalación por distro, apps predeterminadas (KDE/Qt primero) y menú «HyprFrijol» en Nautilus cuando se usa (IA, firmar PDF, OCR, convertir, poner de fondo); utilidad para quitar las apps GTK/GNOME de serie | `install/apps.json`, `scripts/hf-apps`, `hf-fileact`, `hf-remove-gtk`, `config/nautilus/` |
+| Apps por nivel (de serie, productividad, destacadas, creativa, experimental) con instalación por distro, apps predeterminadas (KDE/Qt primero) y menú «hyprQ» en Nautilus cuando se usa (IA, firmar PDF, OCR, convertir, poner de fondo); utilidad para quitar las apps GTK/GNOME de serie | `install/apps.json`, `scripts/hq-apps`, `hq-fileact`, `hq-remove-gtk`, `config/nautilus/` |
 | Login con greetd (Quickshell) | `greeter/` |
-| «Que no se rompa»: modo seguro en el login, copias «buenas» de tus ajustes, diagnóstico copiable y actualización por versiones con vuelta atrás | `scripts/hf-safe`, `hf-doctor`, `hf-update`, `config/hypr/safe.lua` |
+| «Que no se rompa»: modo seguro en el login, copias «buenas» de tus ajustes, diagnóstico copiable y actualización por versiones con vuelta atrás | `scripts/hq-safe`, `hq-doctor`, `hq-update`, `config/hypr/safe.lua` |
 | Carga diferida: Spotlight, centro de control, vista general, capturas y demás paneles solo ocupan memoria mientras se usan (`lazyModules`, Ajustes › Energía y rendimiento) | `components/LazyView.qml`, `config/quickshell/modules/Modules.qml` |
 | Aviso en la barra cuando se ve tu pantalla y apps que no salen al compartirla | `config/apply/35-windows.py`, `quickshell/services/ScreenShare.qml` |
-| Plugins de Omarchy (widget de barra, panel, overlay, menú y servicio; se piden permiso al activarlos) y temas `colors.toml` de Omarchy como paletas | `scripts/hf-plugin`, `config/quickshell/modules/omarchy`, `quickshell/Commons`, `Ui` |
+| Plugins de Omarchy (widget de barra, panel, overlay, menú y servicio; se piden permiso al activarlos) y temas `colors.toml` de Omarchy como paletas | `scripts/hq-plugin`, `config/quickshell/modules/omarchy`, `quickshell/Commons`, `Ui` |
 
 ## Capturas
 
-Capturas reales a 1920×1080 de una sesión de HyprFrijol 0.9.64 con la configuración por defecto (paleta Oxocarbon, barra arriba en archipiélago) y ventanas de verdad abiertas. Fondos de [Unsplash](https://unsplash.com/?utm_source=hyprfrijol&utm_medium=referral) (no incluidos en el repo; `hf-unsplash` los busca y descarga con su crédito): aurora de [Vincent Guth](https://unsplash.com/@vingtcent?utm_source=hyprfrijol&utm_medium=referral) y lago Moraine en el bloqueo de [John Lee](https://unsplash.com/@john_artifexfilm?utm_source=hyprfrijol&utm_medium=referral); en el selector, también fotos de [Lightscape](https://unsplash.com/@lightscape?utm_source=hyprfrijol&utm_medium=referral), [Wolfgang Hasselmann](https://unsplash.com/@wolfgang_hasselmann?utm_source=hyprfrijol&utm_medium=referral), [Mark Koch](https://unsplash.com/@markk92?utm_source=hyprfrijol&utm_medium=referral) y [Adam Vradenburg](https://unsplash.com/@vradenburg?utm_source=hyprfrijol&utm_medium=referral).
+Capturas reales a 1920×1080 de una sesión de hyprQ 0.9.64 con la configuración por defecto (paleta Oxocarbon, barra arriba en archipiélago) y ventanas de verdad abiertas. Fondos de [Unsplash](https://unsplash.com/?utm_source=hyprq&utm_medium=referral) (no incluidos en el repo; `hq-unsplash` los busca y descarga con su crédito): aurora de [Vincent Guth](https://unsplash.com/@vingtcent?utm_source=hyprq&utm_medium=referral) y lago Moraine en el bloqueo de [John Lee](https://unsplash.com/@john_artifexfilm?utm_source=hyprq&utm_medium=referral); en el selector, también fotos de [Lightscape](https://unsplash.com/@lightscape?utm_source=hyprq&utm_medium=referral), [Wolfgang Hasselmann](https://unsplash.com/@wolfgang_hasselmann?utm_source=hyprq&utm_medium=referral), [Mark Koch](https://unsplash.com/@markk92?utm_source=hyprq&utm_medium=referral) y [Adam Vradenburg](https://unsplash.com/@vradenburg?utm_source=hyprq&utm_medium=referral).
 
 | | |
 |---|---|
@@ -79,32 +79,32 @@ Capturas reales a 1920×1080 de una sesión de HyprFrijol 0.9.64 con la configur
 ### En una línea
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprfrijol/main/install/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprq/main/install/bootstrap.sh | bash
 ```
 
-Descarga el repo en `~/.local/src/hyprfrijol` (otra carpeta: `HF_DIR=…`) y ejecuta `./install.sh`. Las opciones se pasan detrás: `… | bash -s -- --dry-run`, `… | bash -s -- --yes --full`.
+Descarga el repo en `~/.local/src/hyprq` (otra carpeta: `HQ_DIR=…`) y ejecuta `./install.sh`. Las opciones se pasan detrás: `… | bash -s -- --dry-run`, `… | bash -s -- --yes --full`.
 
 ### A mano
 
 ```bash
-git clone https://github.com/fsanchezlme97-ui/hyprfrijol ~/hyprfrijol    # la carpeta da igual
-cd ~/hyprfrijol
+git clone https://github.com/fsanchezlme97-ui/hyprq ~/hyprq    # la carpeta da igual
+cd ~/hyprq
 ./install.sh --dry-run    # enseña los comandos exactos sin tocar nada
-./install.sh              # paquetes + servicios + scripts en ~/.local/bin + sesión «Hyprland (HyprFrijol)»
+./install.sh              # paquetes + servicios + scripts en ~/.local/bin + sesión «Hyprland (hyprQ)»
 ```
 
 | Opción | Qué hace |
 |---|---|
-| `--dry-run` | solo enseña lo que haría (con `HF_DISTRO=fedora`, `debian`, `void`… simula otra distro) |
+| `--dry-run` | solo enseña lo que haría (con `HQ_DISTRO=fedora`, `debian`, `void`… simula otra distro) |
 | `--yes` | sin preguntas (acepta lo recomendado) |
 | `--full` | también los opcionales: máquinas virtuales, contenedores, VPN, escáner, Bluetooth, Valent (móvil), fondos animados, calculadora, firmware, VNC… |
 | `--no-deps` | sin instalar paquetes (tú te encargas) |
 | `--no-system` | sin tocar servicios ni grupos |
 | `--no-session` | sin la entrada en el gestor de inicio |
 | `--greeter` / `--greeter-off` | login visual propio con greetd / volver al gestor anterior (se guarda cuál era) |
-| `--greeter-sync` | copia tu tema y tu fondo al login visual (`hf-greeter-sync`) |
+| `--greeter-sync` | copia tu tema y tu fondo al login visual (`hq-greeter-sync`) |
 | `--uninstall` [`--purge`] | desinstalar [y borrar ajustes, estado y caché] |
-| `--apps=serie,productividad,…` | apps por nivel: `serie` (por defecto), `productividad`, `destacada`, `creativa`, `experimental`, `all`; `--no-apps` ninguna. Sin `--yes` pregunta. Lista: `scripts/hf-apps list` |
+| `--apps=serie,productividad,…` | apps por nivel: `serie` (por defecto), `productividad`, `destacada`, `creativa`, `experimental`, `all`; `--no-apps` ninguna. Sin `--yes` pregunta. Lista: `scripts/hq-apps list` |
 | `--equipo=gpu\|cpu\|ninguno` | deja el asistente (Emma) y el dictado listos para el equipo: `gpu` (gráfica dedicada de 6 GB o más: IA local y dictado whisper turbo en la gráfica), `cpu` (portátil de oficina o gráfica integrada: IA local y dictado Parakeet en la CPU) o `ninguno`. Sin la opción, lo detecta y pregunta (con `--yes`, lo detectado). Perfiles: `perfil/equipo-gpu.json`, `perfil/equipo-cpu.json` |
 
 Se puede repetir sin miedo: solo hace lo que falta. Al final enseña un resumen de lo instalado, lo saltado y lo que te toca a ti. Las dependencias están en [`install/packages.tsv`](install/packages.tsv) (imprescindibles, recomendadas y opcionales, con el nombre del paquete en cada familia).
@@ -112,12 +112,12 @@ Se puede repetir sin miedo: solo hace lo que falta. Al final enseña un resumen 
 Cada dependencia dice qué función la usa (Ajustes › Impresoras, Dictado, Máquinas virtuales…). Para ver qué falta y añadir una función después, sin reinstalar:
 
 ```bash
-hf-deps status                 # cada función: lo instalado y lo que falta
-hf-deps install impresoras     # o un id (alsa, vm…), --recommended o --all; --dry-run para ver los comandos
-hf-deps explain lpstat         # qué función usa ese programa y qué paquete lo trae
+hq-deps status                 # cada función: lo instalado y lo que falta
+hq-deps install impresoras     # o un id (alsa, vm…), --recommended o --all; --dry-run para ver los comandos
+hq-deps explain lpstat         # qué función usa ese programa y qué paquete lo trae
 ```
 
-`hf-doctor` lista las recomendadas que faltan, por función, con su `hf-deps install …`.
+`hq-doctor` lista las recomendadas que faltan, por función, con su `hq-deps install …`.
 
 ### Por distro
 
@@ -153,27 +153,27 @@ Además de los paquetes, el instalador deja lista una sesión que arranca sin es
 
 ### Arrancar
 
-- **Con gestor de inicio** (SDDM, GDM, greetd…): cierra sesión y elige «Hyprland (HyprFrijol)».
-- **Sin gestor de inicio** (servidor, instalación mínima): entra en una TTY con tu usuario y ejecuta `hf-session`. Para que arranque solo en tty1, añade a `~/.bash_profile`:
+- **Con gestor de inicio** (SDDM, GDM, greetd…): cierra sesión y elige «Hyprland (hyprQ)».
+- **Sin gestor de inicio** (servidor, instalación mínima): entra en una TTY con tu usuario y ejecuta `hq-session`. Para que arranque solo en tty1, añade a `~/.bash_profile`:
   ```bash
-  [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ] && exec "$HOME/.local/bin/hf-session"
+  [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ] && exec "$HOME/.local/bin/hq-session"
   ```
   O instala el login visual: `./install.sh --greeter`.
-- **Probarlo sin cerrar sesión:** `hf-session --nested` lo abre en una ventana dentro de tu sesión actual (ciérralo con Super+Shift+Esc).
+- **Probarlo sin cerrar sesión:** `hq-session --nested` lo abre en una ventana dentro de tu sesión actual (ciérralo con Super+Shift+Esc).
 
-- **Reinstalar y quedar igual:** `hf-perfil respaldo` deja en tu carpeta personal un solo archivo
-  (`respaldo-hyprfrijol-FECHA.tar.gz`, solo tuyo) con todo lo que tienes: paquetes y apps, servicios, acceso remoto,
+- **Reinstalar y quedar igual:** `hq-perfil respaldo` deja en tu carpeta personal un solo archivo
+  (`respaldo-hyprq-FECHA.tar.gz`, solo tuyo) con todo lo que tienes: paquetes y apps, servicios, acceso remoto,
   voz y dictado, modelos de Ollama, el login, tus ajustes, tus datos (notas, tareas, calendario local, conversaciones
   del asistente, historial de avisos, firmas, apps por defecto y de inicio), tus fondos, los grupos y el idioma,
   teclado y hora del sistema. Cópialo fuera del equipo (USB, tu nube; nunca al repo). En la distro recién instalada,
   con escritorio o sin él:
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprfrijol/main/install/bootstrap.sh | bash -s -- --perfil=$HOME/respaldo-hyprfrijol-FECHA.tar.gz
+  curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprq/main/install/bootstrap.sh | bash -s -- --perfil=$HOME/respaldo-hyprq-FECHA.tar.gz
   ```
-  (o, con el repo ya clonado, `./install.sh --perfil=…`; `hf-perfil ver ARCHIVO` dice qué falta). Deja la sesión
-  «Hyprland (HyprFrijol)» con tu login, tal cual. No lleva contraseñas ni claves (IA, RDP, RustDesk, Unsplash,
+  (o, con el repo ya clonado, `./install.sh --perfil=…`; `hq-perfil ver ARCHIVO` dice qué falta). Deja la sesión
+  «Hyprland (hyprQ)» con tu login, tal cual. No lleva contraseñas ni claves (IA, RDP, RustDesk, Unsplash,
   Wallhaven, impresora): al terminar se dice cuáles volver a poner. Tampoco el nombre del equipo ni las apps que
-  instalaste fuera de HyprFrijol. `hf-perfil guardar` es la versión ligera (sin datos ni fondos) que `hf-update`
+  instalaste fuera de hyprQ. `hq-perfil guardar` es la versión ligera (sin datos ni fondos) que `hq-update`
   guarda solo antes de cada actualización. El proyecto trae además [`perfil/perfil.json`](perfil/README.md), el
   equipo de referencia sin datos personales: `./install.sh --perfil`.
 
@@ -183,29 +183,29 @@ Si mueves la carpeta del repo, ejecuta desde la nueva ubicación `./install.sh -
 
 ```bash
 ./install.sh --greeter-off          # solo si activaste el login visual: vuelve a tu gestor anterior
-./install.sh --uninstall            # quita ~/.local/bin/hf-*, los lanzadores y la entrada de sesión
-./install.sh --uninstall --purge    # además quita el tema de las apps y borra ~/.config, ~/.local/state y ~/.cache de hyprfrijol
+./install.sh --uninstall            # quita ~/.local/bin/hq-*, los lanzadores y la entrada de sesión
+./install.sh --uninstall --purge    # además quita el tema de las apps y borra ~/.config, ~/.local/state y ~/.cache de hyprq
 ```
 
 Los paquetes del sistema no se desinstalan (pueden ser de otros programas). Después puedes borrar la carpeta del repo.
 
-Los fondos se buscan en `~/Imágenes/Fondos`, si no en `~/Imágenes/Wallpapers` (o en `$HF_WALL_DIR`); si no hay, se usan los de `assets/wallpapers`.
+Los fondos se buscan en `~/Imágenes/Fondos`, si no en `~/Imágenes/Wallpapers` (o en `$HQ_WALL_DIR`); si no hay, se usan los de `assets/wallpapers`.
 
 ## Estructura
 
 ```
 config/
-  hypr/            hyprland.lua + frijol/ (entorno, entrada, aspecto, reglas, atajos, inicio)
+  hypr/            hyprland.lua + hq/ (entorno, entrada, aspecto, reglas, atajos, inicio)
                    hyprlock.conf, hypridle.conf (estos siguen en formato hyprlang)
   quickshell/      shell.qml, Theme, Settings, Shell (estado y IPC), bar/, components/, services/, modules/<vista>/
   themes/          paletas del diseño
   matugen/         plantilla de colores desde el fondo
-  apply/           extensiones de hf-apply (ajustes → Hyprland)
+  apply/           extensiones de hq-apply (ajustes → Hyprland)
   cava/            onda de audio de la barra
   defaults/        ajustes, colores y plantilla de local.lua por defecto
 install/           packages.tsv (dependencias por distro) y bootstrap.sh (instalación en una línea)
-scripts/           hf-session, hf-apply, hf-wallpaper, hf-lock, hf-capture, hf-updates, hf-ai, hf-mcp,
-                   hf-devices, hf-download, hf-wallhaven
+scripts/           hq-session, hq-apply, hq-wallpaper, hq-lock, hq-capture, hq-updates, hq-ai, hq-mcp,
+                   hq-devices, hq-download, hq-wallhaven
 assets/wallpapers/ fondos incluidos
 greeter/           login con greetd
 dev/               try.sh (sesión anidada + captura), lint.sh, check.sh, test_apply.py y DESARROLLO.md
@@ -218,7 +218,7 @@ docs/              ARQUITECTURA.md, IA.md, AJUSTES.md, SCRIPTS.md, BINDS.md,
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está construido y cómo se comunican las piezas.
 - [`docs/IA.md`](docs/IA.md): asistente Emma, proveedores, MCP, dictado y órdenes de voz.
 - [`docs/AJUSTES.md`](docs/AJUSTES.md): tabla completa de ajustes.
-- [`docs/SCRIPTS.md`](docs/SCRIPTS.md): índice de scripts `hf-*`.
+- [`docs/SCRIPTS.md`](docs/SCRIPTS.md): índice de scripts `hq-*`.
 - [`docs/BINDS.md`](docs/BINDS.md): referencia completa de atajos de teclado.
 - [`docs/TEMAS.md`](docs/TEMAS.md): cómo crear, guardar e importar temas.
 - [`docs/PLUGINS-OMARCHY.md`](docs/PLUGINS-OMARCHY.md): plugins de Omarchy compatibles.
@@ -280,7 +280,7 @@ En la barra: clic en la onda = controles de música (también Super + M), clic c
 
 ## Personalizar
 
-`~/.config/hyprfrijol/local.lua` se carga al final y puede cambiarlo todo:
+`~/.config/hyprq/local.lua` se carga al final y puede cambiarlo todo:
 
 ```lua
 HF.terminal = "foot"
@@ -289,16 +289,16 @@ hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 
 hl.config({ input = { kb_layout = "latam" } })
 ```
 
-Casi todo se cambia desde la aplicación de Ajustes (Super + I; ver `docs/AJUSTES.md`); se guarda en `~/.config/hyprfrijol/settings.json` y `hf-apply` lo aplica. Desde la terminal:
+Casi todo se cambia desde la aplicación de Ajustes (Super + I; ver `docs/AJUSTES.md`); se guarda en `~/.config/hyprq/settings.json` y `hq-apply` lo aplica. Desde la terminal:
 
 ```bash
-hf-apply set palette=nord barPos=arriba themeMode=auto
-qs -p ~/src/hyprfrijol/config/quickshell ipc call shell toggle spotlight
+hq-apply set palette=nord barPos=arriba themeMode=auto
+qs -p ~/src/hyprq/config/quickshell ipc call shell toggle spotlight
 ```
 
 ## Licencia
 
-[MIT](LICENSE) © 2026 hyprfrijol contributors.
+[MIT](LICENSE) © 2026 hyprq contributors.
 
 Los paquetes que instala el instalador (Hyprland, Quickshell, tipografías, iconos…) tienen sus propias licencias.
 Los iconos de archivos, carpetas y lenguajes son de [Catppuccin Icons](https://github.com/catppuccin/vscode-icons)

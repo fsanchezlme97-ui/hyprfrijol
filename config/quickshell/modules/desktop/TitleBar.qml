@@ -96,7 +96,7 @@ PanelWindow {
     visible: !!geo && (geo.w >= 200 && geo.h >= 120)
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "hf-titlebar"
+    WlrLayershell.namespace: "hq-titlebar"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }

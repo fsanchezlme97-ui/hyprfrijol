@@ -21,7 +21,7 @@ pragma Singleton
 // - IPC: qs ipc call winmode cycle · set <modo> · setWs <espacio> <modo> · get <espacio> (0 = general).
 // - Atajos globales: hf:modoventanas (Super + Mayús + Espacio, mosaico → desplazamiento → flotante, con aviso
 //   en el OSD) · hf:minimizar (Super + H) · hf:restaurar (Super + Mayús + H, trae la última minimizada).
-//   Las teclas propias del desplazamiento (columnas) están en config/hypr/frijol/binds.lua (HF.scroll).
+//   Las teclas propias del desplazamiento (columnas) están en config/hypr/hq/binds.lua (HF.scroll).
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -44,7 +44,7 @@ Singleton {
     }
     readonly property string mode: norm(Settings.get("windowMode", "mosaico"), Settings.get("layout", "dwindle"))
     // Espacios con excepción: { "3": "flotante" } (otro modo que el general solo en ese espacio). Se guardan en
-    // ~/.local/state/hyprfrijol/ws-modes.json y vuelven al reiniciar el shell; cambiar el modo general las borra.
+    // ~/.local/state/hyprq/ws-modes.json y vuelven al reiniciar el shell; cambiar el modo general las borra.
     property var overrides: ({})
     property bool overridesLoaded: false
     onOverridesChanged: if (overridesLoaded) wsModesFile.setText(JSON.stringify(overrides))
@@ -63,7 +63,7 @@ Singleton {
         }
         onLoadFailed: root.overridesLoaded = true
     }
-    readonly property bool dry: Quickshell.env("HF_TRY") === "1"
+    readonly property bool dry: Quickshell.env("HQ_TRY") === "1"
 
     // ---------- prioridad de las flotantes (floatOrder) ----------
     // "encima" (por defecto): las flotantes van sobre el mosaico, como siempre.
@@ -454,12 +454,12 @@ Singleton {
         return /^(org\.quickshell|steam_app_.*|steam_proton|.*\.exe|gamescope)$/i.test(c.class ?? "")
             || /^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture|[Pp]antalla[-\s]?en[-\s]?[Pp]antalla)/.test(c.title ?? "");
     }
-    // Apps que flotan siempre al centro (floatApps, reglas hf-float-apps de config/apply/35-windows.py): al salir
+    // Apps que flotan siempre al centro (floatApps, reglas hq-float-apps de config/apply/35-windows.py): al salir
     // del modo flotante (o en un espacio en mosaico) no se vuelven a meter en el mosaico
     readonly property var floatApps: (Settings.get("floatApps", []) ?? []).map(c => String(c).toLowerCase())
     function isFloatApp(cls): bool { return floatApps.includes(String(cls ?? "").toLowerCase()); }
-    // Diálogo (modal: etiqueta hf-dialog de config/apply/35-windows.py) o utilidad pequeña: flota y conserva su tamaño
-    function isDialog(c): bool { return (c.tags ?? []).some(t => String(t).startsWith("hf-dialog")); }
+    // Diálogo (modal: etiqueta hq-dialog de config/apply/35-windows.py) o utilidad pequeña: flota y conserva su tamaño
+    function isDialog(c): bool { return (c.tags ?? []).some(t => String(t).startsWith("hq-dialog")); }
     function small(c): bool { return isDialog(c) || (c.size?.[0] ?? 0) < 560 && (c.size?.[1] ?? 0) < 420; }
     // Modo clásico: las ventanas normales se abren maximizadas; los diálogos (small), el selector de archivos (portal),
     // los de rules.lua y las apps de floatApps flotan con su tamaño.
@@ -588,7 +588,7 @@ Singleton {
     // Por clase de app, la última geometría que tuvo flotando (sin contar diálogos pequeños ni ventanas secundarias) y si
     // estaba maximizada ("max"); al abrirla de nuevo en un espacio flotante vuelve ahí (dentro del área útil; en cascada
     // si ya hay otra igual en ese sitio) y, en el modo clásico, maximizada o no como la dejaste.
-    // Se guarda en ~/.local/state/hyprfrijol/float-geometry.json.
+    // Se guarda en ~/.local/state/hyprq/float-geometry.json.
     readonly property bool remember: Settings.get("floatRemember", true) === true
     property var geom: ({})
     FileView {
@@ -654,9 +654,9 @@ Singleton {
             if (ev.name === "configreloaded") { Qt.callLater(root.reapplyRules); return; }
             if (ev.name !== "openwindow") return;
             const [addr, wsName, cls] = ev.data.split(",");
-            // Juegos y apps de Windows: ajustes de su prefijo de Wine para Hyprland (scripts/hf-wine, una vez por prefijo)
+            // Juegos y apps de Windows: ajustes de su prefijo de Wine para Hyprland (scripts/hq-wine, una vez por prefijo)
             if (Settings.get("wineTweaks", true) !== false && /^(steam_proton|steam_app_\d+|.*\.exe)$/i.test(cls ?? ""))
-                Quickshell.execDetached([Paths.script("hf-wine"), "fix", "0x" + addr]);
+                Quickshell.execDetached([Paths.script("hq-wine"), "fix", "0x" + addr]);
             const ws = parseInt(wsName);
             if (!(ws > 0)) return;
             const want = root.isFloat(ws), base = root.baseFloat(ws, root.mode);
@@ -697,8 +697,8 @@ Singleton {
         function setWs(ws: int, m: string): void { root.setWsMode(ws, m); }
         function get(ws: int): string { return ws > 0 ? root.modeOf(ws) : root.mode; }
     }
-    GlobalShortcut { appid: "hf"; name: "modoventanas"; description: "HyprFrijol: modo de ventanas (mosaico, desplazamiento, flotante)"; onPressed: root.cycle() }
-    GlobalShortcut { appid: "hf"; name: "modoespacio"; description: "HyprFrijol: modo de ventanas solo de este espacio"; onPressed: root.cycleWs(Hyprland.focusedMonitor?.activeWorkspace?.id ?? 0) }
-    GlobalShortcut { appid: "hf"; name: "minimizar"; description: "HyprFrijol: minimizar la ventana activa"; onPressed: if (HyprClients.activeAddress) root.minimize(HyprClients.activeAddress) }
-    GlobalShortcut { appid: "hf"; name: "restaurar"; description: "HyprFrijol: restaurar la última ventana minimizada"; onPressed: root.restoreLast() }
+    GlobalShortcut { appid: "hf"; name: "modoventanas"; description: "hyprQ: modo de ventanas (mosaico, desplazamiento, flotante)"; onPressed: root.cycle() }
+    GlobalShortcut { appid: "hf"; name: "modoespacio"; description: "hyprQ: modo de ventanas solo de este espacio"; onPressed: root.cycleWs(Hyprland.focusedMonitor?.activeWorkspace?.id ?? 0) }
+    GlobalShortcut { appid: "hf"; name: "minimizar"; description: "hyprQ: minimizar la ventana activa"; onPressed: if (HyprClients.activeAddress) root.minimize(HyprClients.activeAddress) }
+    GlobalShortcut { appid: "hf"; name: "restaurar"; description: "hyprQ: restaurar la última ventana minimizada"; onPressed: root.restoreLast() }
 }

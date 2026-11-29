@@ -1,13 +1,13 @@
 // Captura y grabación de pantalla (vista "captura"; Impr Pant), como Captura del diseño y el selector de
 // illogical-impulse:
-//   · Al abrir se CONGELA la pantalla (hf-capture freeze) y se elige sobre esa imagen: lo de fuera se oscurece,
+//   · Al abrir se CONGELA la pantalla (hq-capture freeze) y se elige sobre esa imagen: lo de fuera se oscurece,
 //     cruz y lupa de píxeles junto al cursor, medida en vivo. Al pasar por una ventana se resalta (hyprctl clients):
 //     clic = esa ventana; arrastrar = una zona. Pantalla = la pantalla entera.
 //   · Con la zona elegida (se puede mover y ajustar con los tiradores, o con las flechas) aparece la barra de
 //     acciones: Copiar · Guardar (~/Imágenes/Capturas) · Anotar · Editar (satty/swappy) · Fijar (imagen flotante)
 //     · Copiar texto (OCR spa+eng con las palabras resaltadas: clic = palabra, doble clic = línea, arrastrar = varias)
 //     · Google Lens · Preguntar a la IA.
-//   · Grabar: wf-recorder (scripts/hf-capture) con indicador «REC 00:12 · Detener» fuera de la zona grabada.
+//   · Grabar: wf-recorder (scripts/hq-capture) con indicador «REC 00:12 · Detener» fuera de la zona grabada.
 // Argumentos (Shell.open("captura", arg)): "region" | "ventana" | "pantalla" | "grabar".
 //   Si se está grabando, abrir la vista (o Super + Shift + R) detiene la grabación.
 // Teclas: Intro copiar (o grabar) · flechas mover (Ctrl ×10) · Mayús + flechas tamaño · Tab foto/vídeo · R/V/P modo
@@ -75,7 +75,7 @@ Scope {
     property bool ready: false      // ver components/Overlay (carga diferida)
     Component.onCompleted: Qt.callLater(() => root.ready = true)
     readonly property bool shown: ready && Shell.view === "captura"
-    readonly property string hc: Paths.script("hf-capture")
+    readonly property string hc: Paths.script("hq-capture")
     readonly property real dpr: capWin.width > 0 && bg.implicitWidth > 0 ? bg.implicitWidth / capWin.width : 1
     readonly property var inks: [["Naranja", "#E0603F"], ["Amarillo", "#D9A400"], ["Verde", "#3E9D6E"], ["Azul", "#4A7BD0"]]
     readonly property var tools: [["flecha", "↗ Flecha"], ["caja", "▭ Recuadro"], ["texto", "T Texto"], ["resaltar", "▬ Resaltar"], ["difuminar", "▒ Difuminar"], ["recortar", "⌗ Recortar"]]
@@ -387,7 +387,7 @@ Scope {
                 const f = text.trim();
                 root.hiding = false;
                 if (f) { root.recFile = f; root.recStart = Date.now(); root.recording = true; }
-                else Quickshell.execDetached(["notify-send", "-a", "Captura", "No se pudo empezar a grabar", "Mira $XDG_RUNTIME_DIR/hyprfrijol/record.log"]);
+                else Quickshell.execDetached(["notify-send", "-a", "Captura", "No se pudo empezar a grabar", "Mira $XDG_RUNTIME_DIR/hyprq/record.log"]);
                 Shell.close();
             }
         }
@@ -445,7 +445,7 @@ Scope {
         visible: root.shown && !root.hiding && root.frozen !== "" && root.stage !== "off"
         color: "black"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hfx-captura"      // sin el blur de las capas "hf-…"
+        WlrLayershell.namespace: "hqx-captura"      // sin el blur de las capas "hq-…"
         WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
@@ -1164,7 +1164,7 @@ Scope {
         visible: root.shown && root.countdown > 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hfx-cuenta"
+        WlrLayershell.namespace: "hqx-cuenta"
         exclusionMode: ExclusionMode.Ignore
         implicitWidth: 64; implicitHeight: 64
         mask: Region {}
@@ -1201,7 +1201,7 @@ Scope {
             screen: modelData.scr
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "hfx-fijada"
+            WlrLayershell.namespace: "hqx-fijada"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             anchors { top: true; left: true }
@@ -1277,7 +1277,7 @@ Scope {
         visible: root.recording
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hfx-grabando"
+        WlrLayershell.namespace: "hqx-grabando"
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
         mask: Region { item: pill }

@@ -1,15 +1,15 @@
 # El tema del shell en las apps (Ajustes › Apariencia › «Aplicar el tema a las apps» = themeApps, con un interruptor
 # por app) y los iconos Papirus con carpetas del color de acento (themeIcons, independiente). No devuelve Lua.
 #
-#  · kitty  (themeKitty)  include de ~/.local/state/hyprfrijol/kitty-colors.conf (esquema completo: 16 colores
+#  · kitty  (themeKitty)  include de ~/.local/state/hyprq/kitty-colors.conf (esquema completo: 16 colores
 #                         ANSI de la paleta, pestañas, selección) en un bloque al final de ~/.config/kitty/kitty.conf;
 #                         en el mismo bloque, font_size de «Texto de la terminal» (termFontPx, aunque el tema esté apagado)
 #  · Qt (themeQt)         paleta e iconos de qt6ct (~/.config/qt6ct; env.lua fija QT_QPA_PLATFORMTHEME=qt6ct).
-#                         Solo si está el tema de Plasma (alternativa, plasma-integration): esquema «HyprFrijol»
-#                         (~/.local/share/color-schemes/HyprFrijol.colors) y sus [Colors:*] en ~/.config/kdeglobals.
-#                         La primera vez se guarda kdeglobals en ~/.local/state/hyprfrijol/kdeglobals.orig y al
+#                         Solo si está el tema de Plasma (alternativa, plasma-integration): esquema «hyprQ»
+#                         (~/.local/share/color-schemes/hyprQ.colors) y sus [Colors:*] en ~/.config/kdeglobals.
+#                         La primera vez se guarda kdeglobals en ~/.local/state/hyprq/kdeglobals.orig y al
 #                         desactivarlo se restauran sus colores.
-#  · btop   (themeBtop)   ~/.config/btop/themes/hyprfrijol.theme + color_theme en btop.conf (se recuerda el anterior)
+#  · btop   (themeBtop)   ~/.config/btop/themes/hyprq.theme + color_theme en btop.conf (se recuerda el anterior)
 #  · iconos (themeIcons, iconFolders = "acento" | "papirus" | color de papirus-folders)
 #           papirus-folders necesita root (cambia /usr/share/icons); en su lugar se crea un tema de usuario
 #           ~/.local/share/icons/Papirus-Frijol-{Dark,Light}-<color> que hereda de Papirus-Dark/-Light y solo contiene
@@ -21,9 +21,9 @@
 import colorsys, hashlib, json, os, pathlib, pwd, shutil, subprocess
 
 HOME = pathlib.Path.home()
-STATE = HOME / ".local/state/hyprfrijol"
-MARK = "hyprfrijol (Ajustes › Apariencia)"
-SCHEME = "HyprFrijol"
+STATE = HOME / ".local/state/hyprq"
+MARK = "hyprq (Ajustes › Apariencia)"
+SCHEME = "hyprQ"
 KDE_SECTIONS = ("Colors:Button", "Colors:Complementary", "Colors:Header", "Colors:Header][Inactive",
                 "Colors:Selection", "Colors:Tooltip", "Colors:View", "Colors:Window")
 PAPIRUS_SIZES = ("22x22", "24x24", "32x32", "48x48", "64x64")
@@ -60,7 +60,7 @@ def _write(path, text):
         if path.exists() and path.read_text() == text:
             return False
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".hf-tmp")
+        tmp = path.with_name(path.name + ".hq-tmp")
         tmp.write_text(text)
         tmp.replace(path)
         return True
@@ -76,9 +76,9 @@ def _real_home():
 
 
 def _gsettings_allowed():
-    if os.environ.get("HF_GSETTINGS") == "1":
+    if os.environ.get("HQ_GSETTINGS") == "1":
         return True
-    if os.environ.get("HF_TRY") or os.environ.get("HF_NESTED"):
+    if os.environ.get("HQ_TRY") or os.environ.get("HQ_NESTED"):
         return False
     return _real_home()
 
@@ -92,17 +92,17 @@ def _quiet(cmd):
 
 # ---------- kitty ----------
 # Bloque al final de ~/.config/kitty/kitty.conf (lo último gana sobre lo que el usuario tenga antes):
-#   # >>> hyprfrijol (Ajustes › Apariencia) …
-#   include ~/.local/state/hyprfrijol/kitty-colors.conf     (themeApps + themeKitty)
+#   # >>> hyprq (Ajustes › Apariencia) …
+#   include ~/.local/state/hyprq/kitty-colors.conf     (themeApps + themeKitty)
 #   font_size 9.75                                         (termFontPx: «Texto de la terminal», px × 0,75)
-#   # <<< hyprfrijol (Ajustes › Apariencia)
-# kitty no admite comentarios al final de una línea: el antiguo «include …  # hyprfrijol (…)» hacía que kitty
+#   # <<< hyprq (Ajustes › Apariencia)
+# kitty no admite comentarios al final de una línea: el antiguo «include …  # hyprq (…)» hacía que kitty
 # buscara un archivo con ese nombre entero y no cargara los colores. Se sustituye por el bloque.
 # Con el tema activo, un «include» del tema de illogical-impulse (…/quickshell/user/generated/terminal/…) se
-# comenta (con copia en ~/.local/state/hyprfrijol/kitty.conf.orig) y se vuelve a activar al apagarlo.
-KITTY_BEGIN = "# >>> " + MARK + " · lo escribe hf-apply; no edites estas líneas"
+# comenta (con copia en ~/.local/state/hyprq/kitty.conf.orig) y se vuelve a activar al apagarlo.
+KITTY_BEGIN = "# >>> " + MARK + " · lo escribe hq-apply; no edites estas líneas"
 KITTY_END = "# <<< " + MARK
-KITTY_OFF = "# [hyprfrijol: desactivado] "
+KITTY_OFF = "# [hyprq: desactivado] "
 KITTY_FOREIGN = ("quickshell/user/generated/terminal/kitty-theme.conf",)
 
 
@@ -283,7 +283,7 @@ def apply_kde(c, on):
     secs = _ini_read(path)
     if on:
         cols = kde_colors(c)
-        scheme = [["General", ["ColorScheme=%s" % SCHEME, "Name=HyprFrijol"]]]
+        scheme = [["General", ["ColorScheme=%s" % SCHEME, "Name=hyprQ"]]]
         for head, kv in cols.items():
             scheme.append([head, ["%s=%s" % (k, _kde(v)) for k, v in kv.items()]])
         scheme.append(["WM", ["%s=%s" % (k, _kde(v)) for k, v in kde_wm(c).items()]])
@@ -335,7 +335,7 @@ def apply_qt6ct(c, on, icon_theme):
         dis = [c["o"] if i in (0, 6, 8, 19) else r for i, r in enumerate(roles)]
         line = lambda l: ", ".join("#ff" + x.lstrip("#").lower() for x in l)
         scheme = "[ColorScheme]\nactive_colors=%s\ndisabled_colors=%s\ninactive_colors=%s\n" % (line(roles), line(dis), line(roles))
-        path = HOME / ".config/qt6ct/colors/hyprfrijol.conf"
+        path = HOME / ".config/qt6ct/colors/hyprq.conf"
         changed |= _write(path, scheme)
         secs = _ini_read(conf)
         _ini_set(secs, "Appearance", "custom_palette", "true")
@@ -345,7 +345,7 @@ def apply_qt6ct(c, on, icon_theme):
         changed |= _write(conf, _ini_text(secs))
     elif conf.exists():
         secs = _ini_read(conf)
-        if "hyprfrijol" in (_ini_get(secs, "Appearance", "color_scheme_path") or ""):
+        if "hyprq" in (_ini_get(secs, "Appearance", "color_scheme_path") or ""):
             _ini_set(secs, "Appearance", "custom_palette", "false")
             changed |= _write(conf, _ini_text(secs))
     return changed
@@ -369,11 +369,11 @@ def btop_theme(c):
         "upload_start": _mix(c["ter"], c["s1"], .5), "upload_mid": c["ter"], "upload_end": a[13],
         "process_start": c["p"], "process_mid": c["ter"], "process_end": a[1],
     }
-    return "# GENERADO por hyprfrijol (config/apply/17-theme-apps.py)\n" + \
+    return "# GENERADO por hyprq (config/apply/17-theme-apps.py)\n" + \
         "".join('theme[%s]="%s"\n' % (k, v) for k, v in t.items())
 
 
-DOLPHIN_DESKTOP = """# HyprFrijol
+DOLPHIN_DESKTOP = """# hyprQ
 [Desktop Entry]
 Name=Dolphin
 Exec=env QT_QPA_PLATFORMTHEME=kde /usr/bin/dolphin %u
@@ -390,7 +390,7 @@ def apply_dolphin_desktop(on):
     path = HOME / ".local/share/applications/org.kde.dolphin.desktop"
     if not on:
         try:
-            if path.exists() and "HyprFrijol" in path.read_text():
+            if path.exists() and "hyprQ" in path.read_text():
                 path.unlink()
                 return True
         except Exception:
@@ -418,20 +418,20 @@ def apply_btop(c, on):
     lines = text.splitlines()
     cur = next((l.split("=", 1)[1].strip().strip('"') for l in lines if l.split("=", 1)[0].strip() == "color_theme"), None)
     if on:
-        changed = _write(HOME / ".config/btop/themes/hyprfrijol.theme", btop_theme(c))
-        if cur != "hyprfrijol":
+        changed = _write(HOME / ".config/btop/themes/hyprq.theme", btop_theme(c))
+        if cur != "hyprq":
             try:
                 STATE.mkdir(parents=True, exist_ok=True)
                 memo.write_text(cur or "Default")
             except Exception:
                 pass
-            want = 'color_theme = "hyprfrijol"'
+            want = 'color_theme = "hyprq"'
             lines = [want if l.split("=", 1)[0].strip() == "color_theme" else l for l in lines]
             if want not in lines:
                 lines.append(want)
             changed |= _write(conf, "\n".join(lines) + "\n")
         return changed
-    if cur == "hyprfrijol":
+    if cur == "hyprq":
         try:
             prev = memo.read_text().strip() or "Default"
         except Exception:
@@ -497,7 +497,7 @@ def build_icon_theme(name, base_name, base_dir, color):
     out = HOME / ".local/share/icons" / name
     stamp = "%s %s %s v2" % (base_name, base_dir, color)
     try:
-        if (out / ".hf-stamp").read_text() == stamp:
+        if (out / ".hq-stamp").read_text() == stamp:
             return False
     except Exception:
         pass
@@ -540,13 +540,13 @@ def build_icon_theme(name, base_name, base_dir, color):
         dirs.append((size + "/places", n, 1))
         (out / (size + "@2x")).symlink_to(size)
         dirs.append((size + "@2x/places", n, 2))
-    idx = ["[Icon Theme]", "Name=%s" % name, "Comment=Papirus con carpetas %s (hyprfrijol)" % color,
+    idx = ["[Icon Theme]", "Name=%s" % name, "Comment=Papirus con carpetas %s (hyprq)" % color,
            "Inherits=%s,breeze-dark,hicolor" % base_name if "Dark" in base_name else "Inherits=%s,breeze,hicolor" % base_name,
            "Example=folder", "FollowsColorScheme=true", "Directories=" + ",".join(d[0] for d in dirs), ""]
     for d, n, sc in dirs:
         idx += ["[%s]" % d, "Context=Places", "Size=%d" % n] + (["Scale=2"] if sc == 2 else []) + ["Type=Fixed", ""]
     (out / "index.theme").write_text("\n".join(idx))
-    (out / ".hf-stamp").write_text(stamp)
+    (out / ".hq-stamp").write_text(stamp)
     return True
 
 
@@ -573,7 +573,7 @@ def apply_icons(s, c):
         build_icon_theme(name, base_name, base_dir, color)
         icons = HOME / ".local/share/icons"
         for old in icons.glob("Papirus-Frijol-*"):
-            if old.name != name and (old / ".hf-stamp").exists():
+            if old.name != name and (old / ".hq-stamp").exists():
                 shutil.rmtree(old, ignore_errors=True)
     except Exception:
         return base_name
@@ -659,7 +659,7 @@ def hypr_lua(s, c):
         pass
 
     # Recargas en vivo, solo en la sesión real
-    if _real_home() and not os.environ.get("HF_TRY"):
+    if _real_home() and not os.environ.get("HQ_TRY"):
         if kitty_changed or now["kitty"] != memo.get("kitty"):
             # SIGUSR1: cada kitty vuelve a leer kitty.conf (colores, fuente…). Solo los procesos del usuario.
             _quiet(["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"])

@@ -1,7 +1,7 @@
-// Ajustes › Almacenamiento — unidades extraíbles (memorias USB, tarjetas SD: services/Devices ← scripts/hf-devices),
-// discos internos con su espacio (hf-devices list --all), qué pasa al conectar una (devicesAutomount,
+// Ajustes › Almacenamiento — unidades extraíbles (memorias USB, tarjetas SD: services/Devices ← scripts/hq-devices),
+// discos internos con su espacio (hq-devices list --all), qué pasa al conectar una (devicesAutomount,
 // devicesOpenOnPlug, devicesNotify), icono de la barra (devicesBarIcon), GNOME Discos, y las descargas
-// (scripts/hf-download): carpeta por tipo (downloadsVideoPath/AudioPath/ImagePath/FilePath; vacía = la de XDG),
+// (scripts/hq-download): carpeta por tipo (downloadsVideoPath/AudioPath/ImagePath/FilePath; vacía = la de XDG),
 // formatos (downloadsVideoFormat, downloadsAudioFormat), a la vez (downloadsParallel), aviso (downloadsNotify), reanudar al iniciar sesión (downloadsResume),
 // historial (downloadsHistory) e indicador de la barra (downloadsBarIcon).
 import QtQuick
@@ -16,8 +16,8 @@ import "../ui"
 RowLayout {
     id: root
     spacing: 12
-    property var internal: []          // discos internos montados (hf-devices list --json --all)
-    property var tools: ({})           // hf-download tools
+    property var internal: []          // discos internos montados (hq-devices list --json --all)
+    property var tools: ({})           // hq-download tools
     property bool hasDisks: false
 
     function refresh(): void { disks.running = false; disks.running = true; }
@@ -25,7 +25,7 @@ RowLayout {
     Process {
         id: disks
         running: true
-        command: [Paths.script("hf-devices"), "list", "--json", "--all"]
+        command: [Paths.script("hq-devices"), "list", "--json", "--all"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -40,7 +40,7 @@ RowLayout {
     Process {
         id: tl
         running: true
-        command: ["sh", "-c", Paths.script("hf-download") + " tools; { command -v partitionmanager || command -v gparted || command -v gnome-disks; } >/dev/null && echo disks"]
+        command: ["sh", "-c", Paths.script("hq-download") + " tools; { command -v partitionmanager || command -v gparted || command -v gnome-disks; } >/dev/null && echo disks"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n");
@@ -244,7 +244,7 @@ RowLayout {
                 spacing: 8
                 Txt {
                     Layout.fillWidth: true
-                    text: "Las direcciones solo se guardan en tu equipo (~/.local/state/hyprfrijol/downloads): cada descarga habla solo con su web, y la IA las ve solo si la dejas consultar el escritorio (Ajustes › IA)."
+                    text: "Las direcciones solo se guardan en tu equipo (~/.local/state/hyprq/downloads): cada descarga habla solo con su web, y la IA las ve solo si la dejas consultar el escritorio (Ajustes › IA)."
                     muted: true; size: 11; wrapMode: Text.WordWrap; elide: Text.ElideNone
                 }
                 Button { text: "Borrar historial"; h: 26; onClicked: Downloads.clear() }

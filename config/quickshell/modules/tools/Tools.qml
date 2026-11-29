@@ -8,7 +8,7 @@
 // La insignia dice de dónde se instala («Repos oficiales», «AUR», «Flatpak», «AppImage»…) y los chips «Fuente» filtran.
 // La categoría «Apps de KDE» (StoreGnome) junta las apps principales de KDE y sus alternativas de GNOME.
 // «Instaladas» (cat:instaladas) es todo lo que tiene lanzador en este equipo, con «Desinstalar» (settings/ui/InstalledApps,
-// hf-apps installed): antes estaba en Ajustes › Aplicaciones; se carga solo al abrirla.
+// hq-apps installed): antes estaba en Ajustes › Aplicaciones; se carga solo al abrirla.
 // Vista "herramientas": Shell.open("herramientas", "<id de app>") la deja preseleccionada; "cat:<clave>" abre
 // esa categoría; "q:<texto>" busca; "app:<id>" abre su ficha. También por IPC, Ajustes › Aplicaciones y Spotlight:
 //   qs -p <repo>/config/quickshell ipc call tools open        · … tools detail <id>
@@ -26,8 +26,8 @@ Scope {
     id: root
     property bool open: false
     property string cat: "top"
-    // «Instaladas» y «Apps de HyprFrijol» (los niveles de install/apps.json, con instalar/quitar) son listas propias, no la cuadrícula
-    readonly property bool instView: (cat === "instaladas" || cat === "hyprfrijol") && query.trim() === "" && !detail
+    // «Instaladas» y «Apps de hyprQ» (los niveles de install/apps.json, con instalar/quitar) son listas propias, no la cuadrícula
+    readonly property bool instView: (cat === "instaladas" || cat === "hyprq") && query.trim() === "" && !detail
     property var sel: ({ btrfsa: true, pika: true, bazaar: true })
     property var extra: ({})            // resultados de la búsqueda en vivo elegidos: id → resultado
     property bool onlyWayland: false
@@ -162,12 +162,12 @@ Scope {
                             width: parent.width
                             spacing: 2
                           Repeater {
-                            model: root.catalog.categories.concat([{ key: "hyprfrijol", label: "Apps de HyprFrijol", glyph: "◆" }, { key: "instaladas", label: "Instaladas", glyph: "✓" }])
+                            model: root.catalog.categories.concat([{ key: "hyprq", label: "Apps de hyprQ", glyph: "◆" }, { key: "instaladas", label: "Instaladas", glyph: "✓" }])
                             Rectangle {
                                 id: ci
                                 required property var modelData
                                 readonly property bool on: root.cat === modelData.key && root.query === "" && !root.detail
-                                readonly property int n: modelData.key === "instaladas" || modelData.key === "hyprfrijol" ? -1 : root.all.filter(t => root.inCat(t, modelData.key) && root.pass(t)).length + (modelData.key === "sel" ? Object.keys(root.extra).length : 0)
+                                readonly property int n: modelData.key === "instaladas" || modelData.key === "hyprq" ? -1 : root.all.filter(t => root.inCat(t, modelData.key) && root.pass(t)).length + (modelData.key === "sel" ? Object.keys(root.extra).length : 0)
                                 Layout.fillWidth: true
                                 implicitHeight: 33
                                 radius: Theme.r(5)
@@ -233,7 +233,7 @@ Scope {
                             spacing: 12
                             Txt {
                                 Layout.fillWidth: true
-                                text: root.query.trim() ? "Resultados para «" + root.query.trim() + "»" : (root.cat === "instaladas" ? "Instaladas en este equipo" : root.cat === "hyprfrijol" ? "Apps de HyprFrijol" : root.catalog.categories.find(c => c.key === root.cat)?.label ?? "")
+                                text: root.query.trim() ? "Resultados para «" + root.query.trim() + "»" : (root.cat === "instaladas" ? "Instaladas en este equipo" : root.cat === "hyprq" ? "Apps de hyprQ" : root.catalog.categories.find(c => c.key === root.cat)?.label ?? "")
                                 size: 20; weight: Font.DemiBold
                             }
                             Field {
@@ -341,7 +341,7 @@ Scope {
                             id: instLoader
                             width: parent.width
                             active: root.instView || item !== null
-                            sourceComponent: root.cat === "hyprfrijol" ? tiersComp : instComp
+                            sourceComponent: root.cat === "hyprq" ? tiersComp : instComp
                             Component { id: instComp; InstalledApps {} }
                             Component { id: tiersComp; AppTiers {} }
                         }

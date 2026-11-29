@@ -1,6 +1,6 @@
 pragma Singleton
 // Gato bongo (módulo «bongo» de barModules): da golpecitos con la pata izquierda o derecha cada vez que escribes.
-// scripts/hf-bongo lee el teclado y solo dice con qué mano tocaría (L/R), nunca qué tecla: no guarda nada.
+// scripts/hq-bongo lee el teclado y solo dice con qué mano tocaría (L/R), nunca qué tecla: no guarda nada.
 //   Bongo.users++ / -- al mostrarse u ocultarse el chip (el lector solo corre mientras hay alguno y no duerme)
 //   Bongo.left / Bongo.right (pata abajo) · Bongo.count (golpes desde que arrancó el shell) · Bongo.kpm (por minuto)
 //   Bongo.asleep (Settings «bongoSleep»: clic en el chip) · Bongo.problem ("" | "noperm" | "nokbd")
@@ -35,7 +35,7 @@ Singleton {
     Process {
         id: proc
         running: root.users > 0 && !root.asleep
-        command: [Paths.script("hf-bongo")]
+        command: [Paths.script("hq-bongo")]
         stdout: SplitParser {
             onRead: l => {
                 const s = l.trim();

@@ -1,4 +1,4 @@
-// Sonda de fotogramas del selector de fondos (solo con HF_PROBE_OPEN=1; si no, no hace nada).
+// Sonda de fotogramas del selector de fondos (solo con HQ_PROBE_OPEN=1; si no, no hace nada).
 // Mientras mide, fuerza un fotograma por ciclo (FrameAnimation) para que cada salto sea un atasco de verdad y no
 // una pantalla quieta. Escribe en `qs log`:
 //   [probe] fondos:nav frames=118 maxGap=18ms p95=17ms slow20=0 slow33=0
@@ -13,7 +13,7 @@ Item {
     id: p
     property var target                 // el selector (step(d))
     property bool shown
-    readonly property bool on: Quickshell.env("HF_PROBE_OPEN") === "1"
+    readonly property bool on: Quickshell.env("HQ_PROBE_OPEN") === "1"
     property string tag: ""
     property real last: 0
     property int frames: 0

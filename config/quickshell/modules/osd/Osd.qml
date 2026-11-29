@@ -28,7 +28,7 @@ PanelWindow {
     visible: shown || fadeAnim.running
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "hf-osd"
+    WlrLayershell.namespace: "hq-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // Posición (Ajustes › Notificaciones y avisos → osdPos): abajo · arriba · centro · izquierda · derecha ·

@@ -1,6 +1,6 @@
 # Pendientes
 
-Lista de trabajo de HyprFrijol. Al terminar algo, se quita de aquí y va al CHANGELOG. Lo ya hecho está en el
+Lista de trabajo de hyprQ. Al terminar algo, se quita de aquí y va al CHANGELOG. Lo ya hecho está en el
 CHANGELOG.
 
 ## Pendiente
@@ -36,16 +36,16 @@ anterior); `lint`, `check` y documentación. Listón de reposo (2026-11-27, 0.23
 
 Se deja de seguir; si vuelve a hacer falta, entra arriba como tarea nueva.
 
-- Un solo motor de paquetes (`hf-pkg`).
+- Un solo motor de paquetes (`hq-pkg`).
 - Plugins propios con permisos y registro.
 - Más compositores (niri, Sway).
 - Desbloqueo facial (Howdy).
 - Que la IA asigne los papeles de los colores de un tema.
-- Pruebas con uso real que quedaban abiertas: RustDesk entrante, `hf-perfil` en una máquina virtual, IA local y
+- Pruebas con uso real que quedaban abiertas: RustDesk entrante, `hq-perfil` en una máquina virtual, IA local y
   dictado con la voz del autor, interrumpir a Emma hablando, micrófono de tres modos, gesto de 3 dedos en un
   touchpad, iconos en hardware real, renumerar espacios al quitar una pantalla, animaciones en la VGA y login tras
   reiniciar.
-- Avisos que no tienen arreglo desde HyprFrijol: `eglCreateSyncKHR … EGL_BAD_ATTRIBUTE` (aquamarine copiando a la
+- Avisos que no tienen arreglo desde hyprQ: `eglCreateSyncKHR … EGL_BAD_ATTRIBUTE` (aquamarine copiando a la
   GT 710 con nouveau) y los TRAP de nouveau al regenerar la caché de `gst-plugin-scan` (complemento `va`).
 
 ## Descartado (2026-11-26)

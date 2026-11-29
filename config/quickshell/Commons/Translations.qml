@@ -1,6 +1,6 @@
 // Compatibilidad con Omarchy · Commons.Translations: catálogos JSON del plugin en su carpeta i18n/.
 //   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }   strings.t("clave") · strings.tn("clave", n)
-// hyprfrijol pide es.json y, si falta una cadena, en.json (como Omarchy: idioma → idioma base → inglés → clave).
+// hyprq pide es.json y, si falta una cadena, en.json (como Omarchy: idioma → idioma base → inglés → clave).
 import QtQuick
 import Quickshell.Io
 

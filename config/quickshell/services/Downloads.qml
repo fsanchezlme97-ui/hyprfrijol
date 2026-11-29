@@ -1,6 +1,6 @@
 pragma Singleton
-// Cola de descargas. La lleva scripts/hf-download (yt-dlp, gallery-dl, aria2c); este servicio solo vigila
-// ~/.local/state/hyprfrijol/downloads/queue.json y llama al script para añadir, pausar, reanudar, cancelar…
+// Cola de descargas. La lleva scripts/hq-download (yt-dlp, gallery-dl, aria2c); este servicio solo vigila
+// ~/.local/state/hyprq/downloads/queue.json y llama al script para añadir, pausar, reanudar, cancelar…
 //   Downloads.items · active (en cola o descargando) · running · progress (0–1 de las activas; -1 si no se sabe)
 //   add(urls, type, format) · pause(id) · resume(id) · cancel(id) · retry(id) · remove(id) · clear() · open(id)
 // IPC: qs … ipc call downloads add <url> · list
@@ -43,7 +43,7 @@ Singleton {
     }
     function typeIcon(t): string { return { video: "camera", audio: "music", image: "image", file: "file" }[t] ?? "download"; }
 
-    function cmd(args: var): void { Quickshell.execDetached([Paths.script("hf-download")].concat(args)); }
+    function cmd(args: var): void { Quickshell.execDetached([Paths.script("hq-download")].concat(args)); }
     function add(urls: var, type: string, format: string): void {
         const u = (Array.isArray(urls) ? urls : String(urls).split(/\s+/)).filter(x => /^https?:\/\//.test(x));
         if (!u.length) return;

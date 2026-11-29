@@ -26,5 +26,5 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: shownLayer
     WlrLayershell.keyboardFocus: shown ? shownKeyboardFocus : WlrKeyboardFocus.None
-    WlrLayershell.namespace: "hf-omarchy-overlay"
+    WlrLayershell.namespace: "hq-omarchy-overlay"
 }

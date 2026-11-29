@@ -1,9 +1,9 @@
-// Ajustes › Dictado — voz a texto local y comandos de voz (scripts/hf-dictate + scripts/hf-voice + modules/dictado):
-// motor (whisper.cpp, Vosk, híbrido o faster-whisper), modelos descargables a ~/.local/share/hyprfrijol/whisper con
+// Ajustes › Dictado — voz a texto local y comandos de voz (scripts/hq-dictate + scripts/hq-voice + modules/dictado):
+// motor (whisper.cpp, Vosk, híbrido o faster-whisper), modelos descargables a ~/.local/share/hyprq/whisper con
 // progreso (o en la terminal con «Gestionar modelos»), idioma, modo del atajo (mantener / pulsar / continuo), cómo se
 // entrega el texto, puntuación, órdenes por voz (atajo propio o palabra de activación «Distro»), órdenes propias
 // (voiceCommands: frase → comando, app, web u otra orden), sinónimos (voiceAliases) y zonas de prueba.
-// El dictado NUNCA usa IA; solo una orden que hf-voice no entienda va al asistente (voiceAiFallback).
+// El dictado NUNCA usa IA; solo una orden que hq-voice no entienda va al asistente (voiceAiFallback).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -17,7 +17,7 @@ ColumnLayout {
     id: root
     spacing: 12
     AiTabs { current: "dictado" }   // Asistente | Privacidad | Dictado | Panel (una sola entrada en la lista)
-    readonly property string cmd: Paths.script("hf-dictate")
+    readonly property string cmd: Paths.script("hq-dictate")
     property var st: ({ models: [], voskModels: [], ready: false, gpu: [] })
     property var dl: ({})            // modelo → { pct, mb, total } mientras se descarga
     property string dlError: ""
@@ -27,7 +27,7 @@ ColumnLayout {
     readonly property string eng: Settings.get("dictationEngine", "auto")
     readonly property bool arch: Pkg.family === "arch"
     readonly property var qs: ["qs", "-p", Paths.root + "/config/quickshell", "ipc", "call", "dictado"]
-    readonly property string voice: Paths.script("hf-voice")
+    readonly property string voice: Paths.script("hq-voice")
     readonly property string wake: String(Settings.get("dictationWakeWord", "Distro")).trim() || "Distro"
     readonly property var cmds: Settings.get("voiceCommands", []) ?? []
     readonly property var aliasMap: Settings.get("voiceAliases", ({})) ?? ({})
@@ -114,7 +114,7 @@ ColumnLayout {
     }
     Process {
         running: true
-        command: [Paths.script("hf-voice"), "intents"]
+        command: [Paths.script("hq-voice"), "intents"]
         stdout: StdioCollector { onStreamFinished: { try { root.intents = JSON.parse(text); } catch (e) {} } }
     }
     // tras instalar en la terminal, volver a mirar un rato
@@ -277,7 +277,7 @@ ColumnLayout {
                                 visible: !!mrow.prog
                                 Layout.fillWidth: true
                                 value: (mrow.prog?.pct ?? 0) / 100
-                                period: 700            // hf-dictate avisa a cada 1 %
+                                period: 700            // hq-dictate avisa a cada 1 %
                                 track: Theme.fill2
                             }
                             Txt { visible: !!mrow.prog; text: "Descargando… " + (mrow.prog?.pct ?? 0) + " % · " + (mrow.prog?.mb ?? 0) + " de " + (mrow.prog?.total || mrow.modelData.mb) + " MB"; muted: true; size: 11; tabular: true }
@@ -376,7 +376,7 @@ ColumnLayout {
             Txt {
                 Layout.fillWidth: true; muted: true; size: 11; wrapMode: Text.WordWrap
                 text: (root.eng === "vosk" || root.eng === "hibrido") && !root.st.vosk
-                    ? "Vosk necesita su módulo de Python: paquetes python-vosk y vosk-api (Arch) o «hf-dictate install-vosk»."
+                    ? "Vosk necesita su módulo de Python: paquetes python-vosk y vosk-api (Arch) o «hq-dictate install-vosk»."
                     : root.st.engine === "nemotron" ? "Dictas con Nemotron 3.5 (NVIDIA, ~750 MB en …/whisper/nemotron): reconoce mientras hablas, en el idioma elegido abajo (con «Español + inglés» lo detecta él), con puntuación, y escribe cada frase al hacer una pausa, sin borrar ni reescribir. Los demás motores quedan como alternativa (Motor)."
                     : root.st.engine === "parakeet" ? "Dictas con Parakeet v3 (NVIDIA, ~670 MB en …/whisper/parakeet): español, inglés y 23 idiomas más sin tener que elegir, con puntuación y ~0,3 s por frase en CPU. Los modelos de whisper de arriba quedan como alternativa (Motor › whisper)."
                     : root.st.engine === "vosk" ? "Modelos de Vosk (alphacephei.com). El pequeño (39 MB, ~300 MB de RAM) escribe palabra a palabra al instante; el grande (1,4 GB, varios GB de RAM) acierta más."
@@ -550,7 +550,7 @@ ColumnLayout {
             Layout.fillWidth: true; muted: true; size: 11; wrapMode: Text.WordWrap
             text: "Para «pon <canción>» sin decir dónde. YouTube abre el primer resultado y empieza solo" + (root.st.ytdlp ? " (lo busca yt-dlp)." : "; con yt-dlp instalado la búsqueda es más fiable.")
         }
-        // Capa de IA local de hf-voice (local_ai): siempre Ollama de este equipo; solo elige entre las órdenes conocidas
+        // Capa de IA local de hq-voice (local_ai): siempre Ollama de este equipo; solo elige entre las órdenes conocidas
         SwRow {
             label: "Entender con la IA local"
             sub: "lo que las reglas no entienden («ponme algo tranquilo», «quiero ver mis notas») lo traduce a una de estas órdenes un modelo de Ollama de este equipo; nunca escribe comandos ni sale a internet"

@@ -9,7 +9,7 @@
 import json, os, pathlib, sys
 
 def _root():
-    for p in (pathlib.Path(os.environ.get("HF_ROOT", "/nonexistent")),
+    for p in (pathlib.Path(os.environ.get("HQ_ROOT", "/nonexistent")),
               pathlib.Path(sys.argv[0]).resolve().parent.parent):
         if (p / "config/tools/plugins.json").is_file():
             return p
@@ -97,7 +97,7 @@ def hypr_lua(s, c):
         "    end",
         "    local function run(name, fn)",
         "        local ok, err = pcall(fn)",
-        '        if not ok then hl.notification.create({ text = "hyprfrijol: error al configurar el plugin " .. name .. ": " .. tostring(err), timeout = 8000 }) end',
+        '        if not ok then hl.notification.create({ text = "hyprq: error al configurar el plugin " .. name .. ": " .. tostring(err), timeout = 8000 }) end',
         "    end",
     ]
     light = bool(c.get("light"))

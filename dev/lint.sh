@@ -9,12 +9,12 @@
 # Sale con 0 si todo bien, 1 si algo falla. Complemento: dev/check.sh (abre todas las vistas en una sesión anidada).
 #
 # Para tener shellcheck y pyflakes sin tocar el sistema:
-#   python3 -m venv ~/.cache/hf-lint && ~/.cache/hf-lint/bin/pip install shellcheck-py pyflakes
+#   python3 -m venv ~/.cache/hq-lint && ~/.cache/hq-lint/bin/pip install shellcheck-py pyflakes
 # (dev/lint.sh los busca también ahí)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 cd "$ROOT" || exit 1
-PATH="$PATH:$HOME/.cache/hf-lint/bin"
+PATH="$PATH:$HOME/.cache/hq-lint/bin"
 fail=0
 bad() { printf '\033[1;31m✗\033[0m %s\n' "$*"; fail=1; }
 ok()  { printf '\033[1;32m✓\033[0m %s\n' "$*"; }
@@ -57,9 +57,9 @@ if command -v shellcheck >/dev/null; then
 else note "sin shellcheck (ver la cabecera para instalarlo)"; fi
 
 # ── pyflakes ──
-# hf-sign importa Poppler y cairo solo para saber si están (se marcan con noqa, que pyflakes no entiende)
+# hq-sign importa Poppler y cairo solo para saber si están (se marcan con noqa, que pyflakes no entiende)
 if command -v pyflakes >/dev/null; then
-  out="$(pyflakes "${PY[@]}" 2>&1 | grep -vE "^scripts/hf-sign:[0-9]+:[0-9]+:? '(gi\.repository\.Poppler|cairo)' imported but unused")"
+  out="$(pyflakes "${PY[@]}" 2>&1 | grep -vE "^scripts/hq-sign:[0-9]+:[0-9]+:? '(gi\.repository\.Poppler|cairo)' imported but unused")"
   if [ -n "$out" ]; then bad "pyflakes:"; printf '%s\n' "$out" | sed 's|^|  |'; else ok "pyflakes"; fi
 else note "sin pyflakes (ver la cabecera para instalarlo)"; fi
 

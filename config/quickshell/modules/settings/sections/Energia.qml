@@ -1,8 +1,8 @@
 // Ajustes › Energía y rendimiento — perfil (power-profiles-daemon), suspensión por inactividad (hypridle, 85-idle.py),
 // GPU (supergfxctl/envycontrol), límite de carga 80/90/100 (chargeLimit: charge_control_end_threshold con pkexec
-// y regla udev /etc/udev/rules.d/99-hyprfrijol-charge.rules para que dure tras reiniciar), brillo automático,
+// y regla udev /etc/udev/rules.d/99-hyprq-charge.rules para que dure tras reiniciar), brillo automático,
 // ahorro con poca batería, calidad del desenfoque del cristal (config/apply/10-look.py) y salud de la batería con su
-// historial (modules/settings/BatteryLog.qml → battery-history.json). $HF_POWER_SUPPLY sustituye a
+// historial (modules/settings/BatteryLog.qml → battery-history.json). $HQ_POWER_SUPPLY sustituye a
 // /sys/class/power_supply para probar con datos falsos.
 import QtQuick
 import QtQuick.Layouts
@@ -30,8 +30,8 @@ RowLayout {
         const dev = battery.split("/").slice(-2)[0];
         const rule = n < 100 ? 'SUBSYSTEM=="power_supply", KERNEL=="' + dev + '", ATTR{charge_control_end_threshold}="' + n + '"' : "";
         const cmd = 's="${2%end_threshold}start_threshold"; [ -f "$s" ] && [ "$(cat "$s")" -ge "$1" ] && echo $(($1 - 5)) > "$s"; '
-            + 'echo "$1" > "$2" && r=/etc/udev/rules.d/99-hyprfrijol-charge.rules && '
-            + 'if [ -n "$3" ]; then printf "# hyprfrijol · Ajustes › Energía (límite de carga)\n%s\n" "$3" > "$r"; else rm -f "$r"; fi';
+            + 'echo "$1" > "$2" && r=/etc/udev/rules.d/99-hyprq-charge.rules && '
+            + 'if [ -n "$3" ]; then printf "# hyprq · Ajustes › Energía (límite de carga)\n%s\n" "$3" > "$r"; else rm -f "$r"; fi';
         if (hasPkexec) Quickshell.execDetached(["pkexec", "sh", "-c", cmd, "sh", String(n), battery, rule]);
         else Pkg.runInTerminal("sudo sh -c '" + cmd.split("'").join("'\\''") + "' sh " + n + " '" + battery + "' '" + rule.split("'").join("'\\''") + "'", "Límite de carga");
         threshold = n;
@@ -42,7 +42,7 @@ RowLayout {
         id: detect
         running: true
         command: ["sh", "-c", "command -v supergfxctl >/dev/null && echo gfx:supergfxctl || { command -v envycontrol >/dev/null && echo gfx:envycontrol; }; "
-            + "for f in ${HF_POWER_SUPPLY:-/sys/class/power_supply}/BAT*/charge_control_end_threshold; do [ -f \"$f\" ] && echo \"bat:$f:$(cat $f)\" && break; done; "
+            + "for f in ${HQ_POWER_SUPPLY:-/sys/class/power_supply}/BAT*/charge_control_end_threshold; do [ -f \"$f\" ] && echo \"bat:$f:$(cat $f)\" && break; done; "
             + "command -v pkexec >/dev/null || echo nopkexec; "
             + "ls /sys/bus/iio/devices/*/in_illuminance_raw >/dev/null 2>&1 && echo light"]
         stdout: StdioCollector {
@@ -87,7 +87,7 @@ RowLayout {
             + "echo hib:$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate 2>/dev/null | sed 's/^s //; s/\"//g'); "
             + "swapon --show=NAME --noheadings 2>/dev/null | grep -q zram && echo zram; "
             + "{ ls /proc/acpi/button/lid/*/state >/dev/null 2>&1 || grep -qi 'SW_LID\\|Lid Switch' /proc/bus/input/devices 2>/dev/null; } && echo haslid; "
-            + "b=$(ls -d ${HF_POWER_SUPPLY:-/sys/class/power_supply}/BAT* 2>/dev/null | head -1); [ -n \"$b\" ] && { echo bat:$(basename $b); "
+            + "b=$(ls -d ${HQ_POWER_SUPPLY:-/sys/class/power_supply}/BAT* 2>/dev/null | head -1); [ -n \"$b\" ] && { echo bat:$(basename $b); "
             + "if [ -f $b/energy_full ]; then echo unit:energy; echo full:$(cat $b/energy_full); echo design:$(cat $b/energy_full_design 2>/dev/null); "
             + "else echo unit:charge; echo full:$(cat $b/charge_full 2>/dev/null); echo design:$(cat $b/charge_full_design 2>/dev/null); fi; "
             + "echo cycles:$(cat $b/cycle_count 2>/dev/null); echo vendor:$(cat $b/manufacturer 2>/dev/null); echo model:$(cat $b/model_name 2>/dev/null); }"]
@@ -107,8 +107,8 @@ RowLayout {
     Timer { id: loginLater; interval: 2500; onTriggered: root.loadLogin() }
     function setLogin(patch) {
         const c = Object.assign({}, login, patch);
-        Quickshell.execDetached(["pkexec", "sh", "-c", "mkdir -p /etc/systemd/logind.conf.d && printf '# hyprfrijol · Ajustes › Energía\\n[Login]\\nHandleLidSwitch=%s\\nHandlePowerKey=%s\\n' \"$1\" \"$3\" > /etc/systemd/logind.conf.d/hyprfrijol.conf && "
-            + "{ [ -z \"$2\" ] || printf 'HandleLidSwitchExternalPower=%s\\n' \"$2\" >> /etc/systemd/logind.conf.d/hyprfrijol.conf; } && systemctl kill -s HUP systemd-logind",
+        Quickshell.execDetached(["pkexec", "sh", "-c", "mkdir -p /etc/systemd/logind.conf.d && printf '# hyprq · Ajustes › Energía\\n[Login]\\nHandleLidSwitch=%s\\nHandlePowerKey=%s\\n' \"$1\" \"$3\" > /etc/systemd/logind.conf.d/hyprq.conf && "
+            + "{ [ -z \"$2\" ] || printf 'HandleLidSwitchExternalPower=%s\\n' \"$2\" >> /etc/systemd/logind.conf.d/hyprq.conf; } && systemctl kill -s HUP systemd-logind",
             "sh", c.lid || "suspend", c.lidAC ?? "", c.power || "poweroff"]);
         login = c;
         loginLater.restart();
@@ -252,7 +252,7 @@ RowLayout {
         }
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-            text: root.healthHist.length > 1 ? "Un dato al día · ~/.local/state/hyprfrijol/battery-history.json"
+            text: root.healthHist.length > 1 ? "Un dato al día · ~/.local/state/hyprq/battery-history.json"
                 : "El historial se irá llenando: se guarda un dato al día mientras el shell está abierto."
         }
     }
@@ -296,7 +296,7 @@ RowLayout {
         }
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-            text: "Se guarda en /etc/systemd/logind.conf.d/hyprfrijol.conf (pide tu contraseña). Con un monitor externo conectado, cerrar la tapa no suspende."
+            text: "Se guarda en /etc/systemd/logind.conf.d/hyprq.conf (pide tu contraseña). Con un monitor externo conectado, cerrar la tapa no suspende."
         }
     }
     Section {

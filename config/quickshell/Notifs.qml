@@ -2,20 +2,20 @@ pragma Singleton
 // Servidor de notificaciones propio (sustituye a mako/dunst).
 // - list:    historial (centro de notificaciones y ajustes rápidos); list.values = Notification[]
 // - popups:  las que se ven ahora como avisos emergentes
-// - dnd:     «no molestar»; se guarda en ~/.local/state/hyprfrijol/dnd.
+// - dnd:     «no molestar»; se guarda en ~/.local/state/hyprq/dnd.
 //            El archivo vacío = hasta que lo desactives; con un número = hora de fin (epoch en ms).
 //            dndUntil (ms, 0 = sin fin) · dndPreset("1h" | "noche" | "manana" | "siempre") · dndLeft ("quedan 52 min")
 // - timeOf(n) / ago(n) / agoT(ms): hora de llegada relativa ("ahora", "hace 3 min", "hace 2 h", "ayer", "lun")
 // - reply(n, texto): respuesta en línea (WhatsApp, Telegram, Valent…)
 // - groupsOf(lista): [{ key, app, items }] agrupados por app (más reciente primero; las urgentes delante)
 // - popupGroups: los avisos emergentes agrupados (la pila muestra el último y cuántos más hay)
-// - history: historial persistente (~/.local/state/hyprfrijol/notify-history.json, notifyHistory, máx. 300)
+// - history: historial persistente (~/.local/state/hyprq/notify-history.json, notifyHistory, máx. 300)
 //            [{ uid, app, key, icon, image, summary, body, urgency, t }] · clearHistory() · forget(uid)
 // - repeats[id]: el mismo aviso repetido (app, título y texto iguales) se queda en uno con «×N»
 // - Las apps que reemplazan su aviso (replace-id: volumen, descargas…) vuelven a mostrarlo y reinician su tiempo.
 // - Reglas por app (notifyApps: allow/popups) se miran aquí al llegar, para que no parpadee el emergente.
 // IPC:  qs -p <repo>/config/quickshell ipc call notifs toggleDnd | setDnd true | dndFor 60 | dndPreset noche | clear
-//       | recent 20 (JSON: avisos actuales + historial, lo usa hf-ai) | clearHistory
+//       | recent 20 (JSON: avisos actuales + historial, lo usa hq-ai) | clearHistory
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -277,7 +277,7 @@ Singleton {
         const text = [n.summary, n.body].filter(Boolean).join(". ");
         if (!text.trim() || (text === lastSpoken && Date.now() - lastSpokenT < 60000)) return;
         lastSpoken = text; lastSpokenT = Date.now();
-        Quickshell.execDetached([Paths.script("hf-ai"), "announce", text]);
+        Quickshell.execDetached([Paths.script("hq-ai"), "announce", text]);
     }
 
     // Estado inicial de «no molestar» (y su hora de fin, si la tiene)
@@ -315,7 +315,7 @@ Singleton {
         function clear(): void { root.clearAll(); }
         function count(): int { return root.count; }
         function clearHistory(): void { root.clearHistory(); }
-        // Para la IA (hf-ai): avisos sin leer + últimos del historial, en JSON
+        // Para la IA (hq-ai): avisos sin leer + últimos del historial, en JSON
         function recent(max: int): string {
             const m = max > 0 ? max : 20;
             return JSON.stringify({

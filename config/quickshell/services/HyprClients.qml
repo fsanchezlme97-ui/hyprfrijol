@@ -81,7 +81,7 @@ Singleton {
         const a = norm(address);
         return Hyprland.toplevels.values.find(t => norm(t.address) === a) ?? null;
     }
-    // Apps que no se ven al compartir pantalla (ajuste hiddenFromCapture → regla hf-private de 35-windows.py)
+    // Apps que no se ven al compartir pantalla (ajuste hiddenFromCapture → regla hq-private de 35-windows.py)
     function capturePrivate(cls): bool {
         const v = Settings.get("hiddenFromCapture", []), k = String(cls ?? "").toLowerCase();
         return Array.isArray(v) && v.some(c => String(c).toLowerCase() === k);
@@ -162,7 +162,7 @@ Singleton {
             if (n === "windowtitle") return;   // siempre llega junto con windowtitlev2
             if (n === "activewindowv2") { root.setActive(ev.data); return; }
             if (n === "activewindow") return;  // siempre llega junto con activewindowv2
-            // Un espacio cambia de número (frijol/workspaces.lua lo renumera al cambiar las pantallas): Quickshell no
+            // Un espacio cambia de número (hq/workspaces.lua lo renumera al cambiar las pantallas): Quickshell no
             // atiende este evento y su lista se quedaría con el número viejo
             if (n === "changeworkspaceid") { Hyprland.refreshWorkspaces(); Hyprland.refreshMonitors(); Hyprland.refreshToplevels(); root.refresh(); return; }
             if (["openwindow", "closewindow", "movewindow", "movewindowv2", "workspace", "workspacev2", "changefloatingmode", "focusedmon", "focusedmonv2",

@@ -1,5 +1,5 @@
 #version 300 es
-// hyprfrijol · filtro de color: corrección para tritanopia (daltonización) · Ajustes › Accesibilidad
+// hyprq · filtro de color: corrección para tritanopia (daltonización) · Ajustes › Accesibilidad
 precision highp float;
 in vec2 v_texcoord;
 uniform sampler2D tex;

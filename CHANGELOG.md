@@ -1,7 +1,28 @@
-# Cambios de HyprFrijol
+# Cambios de hyprQ
 
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
+
+## [0.43.0] — 2026-11-29
+
+### El proyecto pasa a llamarse hyprQ
+HyprFrijol es ahora **hyprQ**, con logo y mascota nuevos (el planeta con cara, en `assets/brand/`).
+
+- **Comandos**: los scripts `hf-*` son `hq-*` (`hq-ai`, `hq-apply`, `hq-voice`, `hq-update`…), las variables `HF_*` son `HQ_*`
+  y las capas del shell `hf-*` son `hq-*`. Todo lo que se llamaba «HyprFrijol» en textos, ventanas, avisos y documentación
+  dice «hyprQ».
+- **Nada se rompe al actualizar**: los `hf-*` siguen existiendo como alias de los `hq-*` (tus atajos, los lanzadores y la
+  entrada de sesión del sistema los usan) y se quitarán en una versión futura. `hq-migrate` (que `hq-update` y `hq-apply`
+  lanzan solos) mueve `~/.config`, `~/.local/state`, `~/.local/share` y `~/.cache` de `hyprfrijol` a `hyprq`, dejando un
+  enlace con el nombre de antes; renombra el estado `hf-*`, pasa los lanzadores `hf-*.desktop` a `hq-*` y crea los enlaces
+  `hq-*` (y los `hf-*` como alias) en `~/.local/bin`. No pisa nada y se puede repetir.
+- **Instalación**: el instalador crea las entradas de sesión «Hyprland (hyprQ)» y «hyprQ (modo seguro)» y quita las de antes
+  si arrancan tu sesión; el login (greetd) entiende las dos. El paquete del AUR es `hyprq-git` (`replaces`, `provides` y
+  `conflicts` con `hyprfrijol-git`). El repositorio de GitHub pasa a `…/hyprq` (el enlace de antes redirige).
+- **Se queda con el nombre de antes, a propósito** (están guardados o son internos): los atajos globales `hf:<nombre>`, la tabla
+  Lua `HF`, claves de ajustes como `hfUpdateCheck`, las marcas `hf-actions`/`hf-query`/`hf-chart`/`hf-diagram` del chat de la
+  IA, los ids de VPN directas y la paleta de color «Frijol». Las entradas de esta lista que mencionan HyprFrijol son
+  históricas y no se tocan.
 
 ## [0.42.1] — 2026-11-29
 

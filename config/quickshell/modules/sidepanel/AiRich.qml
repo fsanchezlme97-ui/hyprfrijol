@@ -3,9 +3,9 @@
 //   ```bash … ```   bloque de código o de comandos: fondo propio, letra monoespaciada, colores por lenguaje
 //                   (highlight.js: SQL, terminal, JSON, Python, diff, yaml/toml, HTML, Lua y estilo C), botón «Copiar»
 //   ```hf-chart {…}```  gráfico: {"type":"bar"|"line"|"pie", "title", "labels":[…], "series":[{"name","values":[…]}],
-//                   "unit"} (hf-ai explica el formato al modelo; si el JSON no vale, se ve como código)
+//                   "unit"} (hq-ai explica el formato al modelo; si el JSON no vale, se ve como código)
 //   ![alt](url)     imagen (http(s) o ruta local) en una línea propia; clic → se abre fuera
-//   ```svg …```     esquema de Emma (hf-ai clean_svg: limpio y con estilo, con marcadores __P__… que aquí pasan a los
+//   ```svg …```     esquema de Emma (hq-ai clean_svg: limpio y con estilo, con marcadores __P__… que aquí pasan a los
 //                   colores del tema); Guardar / Copiar / Abrir en grande. Un SVG sin ese estilo se ve como código
 //   AiRich { text: "…"; color: Theme.t; width: … }
 import QtQuick
@@ -54,7 +54,7 @@ ColumnLayout {
                     continue;
                 }
             }
-            if (lang === "svg" && body.indexOf('id="hf-g"') > 0) {   // solo los que limpió hf-ai
+            if (lang === "svg" && body.indexOf('id="hq-g"') > 0) {   // solo los que limpió hq-ai
                 out.push({ kind: "svg", text: body });
                 continue;
             }
@@ -159,7 +159,7 @@ ColumnLayout {
         }
     }
 
-    // ---------- esquema (```svg``` de hf-ai)
+    // ---------- esquema (```svg``` de hq-ai)
     function hex(c) { const h = v => ("0" + Math.round(v * 255).toString(16)).slice(-2); return "#" + h(c.r) + h(c.g) + h(c.b); }
     Component {
         id: svgC
@@ -199,7 +199,7 @@ ColumnLayout {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached([Paths.script("hf-ai"), "open-svg", sv.raw, JSON.stringify(sv.colors)])
+                        onClicked: Quickshell.execDetached([Paths.script("hq-ai"), "open-svg", sv.raw, JSON.stringify(sv.colors)])
                     }
                 }
                 Row {
@@ -215,7 +215,7 @@ ColumnLayout {
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     Quickshell.execDetached(modelData[1] === "" ? ["wl-copy", "--", sv.themed]
-                                                                               : [Paths.script("hf-ai"), modelData[1], sv.raw, JSON.stringify(sv.colors)]);
+                                                                               : [Paths.script("hq-ai"), modelData[1], sv.raw, JSON.stringify(sv.colors)]);
                                     sv.done = modelData[1] === "open-svg" ? "" : modelData[0];
                                     doneT.restart();
                                 }

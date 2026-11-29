@@ -1,5 +1,5 @@
 // Reglas de Ajustes › Notificaciones sobre el servidor de avisos (Notifs), sin tocarlo:
-//  · apps que han avisado → ~/.local/state/hyprfrijol/notify-apps.json (la lista por aplicación de Ajustes)
+//  · apps que han avisado → ~/.local/state/hyprq/notify-apps.json (la lista por aplicación de Ajustes)
 //  · por app (notifyApps: { "<app>": { allow, popups, sound } }): descartar el aviso, no mostrarlo emergente o callar
 //  · sonido al llegar un aviso (notifySound, notifySoundName) con canberra-gtk-play / pw-play
 //  · «no molestar» programado (notifyDndSchedule, notifyDndFrom, notifyDndTo, notifyDndDays)

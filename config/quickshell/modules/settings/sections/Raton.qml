@@ -45,7 +45,7 @@ RowLayout {
         }
     }
 
-    // los deslizadores guardan al soltar (cada cambio relanza hf-apply)
+    // los deslizadores guardan al soltar (cada cambio relanza hq-apply)
     property real mouseSpeed: Number(Settings.get("mouseSpeed", 0))
     property real tpSpeed: Number(Settings.get("touchpadSpeed", 0))
     Timer { id: saveMouse; interval: 450; onTriggered: Settings.set("mouseSpeed", Math.round(root.mouseSpeed * 100) / 100) }

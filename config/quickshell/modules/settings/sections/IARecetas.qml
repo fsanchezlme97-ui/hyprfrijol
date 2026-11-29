@@ -1,6 +1,6 @@
 // Ajustes › Asistente de IA › Recetas (pestaña de ui/AiTabs.qml; under: "ia" en SettingsApp): instrucciones
-// guardadas que se aplican a la selección, el portapapeles, la pantalla o una imagen (scripts/hf-ai recipes ·
-// recipe <id> · recipe-save · recipe-remove; las propias en ~/.local/share/hyprfrijol/ai-recetas.json).
+// guardadas que se aplican a la selección, el portapapeles, la pantalla o una imagen (scripts/hq-ai recipes ·
+// recipe <id> · recipe-save · recipe-remove; las propias en ~/.local/share/hyprq/ai-recetas.json).
 // Salen en Spotlight por su nombre (grupo «recetas» de Ajustes › Productividad › Spotlight).
 import QtQuick
 import QtQuick.Layouts
@@ -24,11 +24,11 @@ ColumnLayout {
     property string newIn: "seleccion"
     property string newOut: "copiar"
     function reload(): void { lister.running = false; lister.running = true; }
-    function run(args): void { job.command = [Paths.script("hf-ai")].concat(args); job.running = true; }
+    function run(args): void { job.command = [Paths.script("hq-ai")].concat(args); job.running = true; }
     Process {
         id: lister
         running: true
-        command: [Paths.script("hf-ai"), "recipes"]
+        command: [Paths.script("hq-ai"), "recipes"]
         stdout: StdioCollector { onStreamFinished: { try { root.list = JSON.parse(text); } catch (e) { root.list = []; } } }
     }
     Process {
@@ -69,7 +69,7 @@ ColumnLayout {
                         muted: true; size: 11; elide: Text.ElideRight
                     }
                 }
-                Button { text: "Probar"; h: 26; onClicked: Quickshell.execDetached([Paths.script("hf-ai"), "recipe", rr.modelData.id]) }
+                Button { text: "Probar"; h: 26; onClicked: Quickshell.execDetached([Paths.script("hq-ai"), "recipe", rr.modelData.id]) }
                 Button {
                     visible: rr.modelData.own === true
                     kind: "link"; text: "Borrar"

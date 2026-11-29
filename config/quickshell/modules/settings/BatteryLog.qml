@@ -1,7 +1,7 @@
 // Historial de la salud de la batería: una vez al día guarda la capacidad máxima actual frente a la de fábrica
-// en ~/.local/state/hyprfrijol/battery-history.json → [{ d: "AAAA-MM-DD", health: 91.4, full: 52.1, cycles: 210 }]
+// en ~/.local/state/hyprq/battery-history.json → [{ d: "AAAA-MM-DD", health: 91.4, full: 52.1, cycles: 210 }]
 // (máx. 400 días). Lo dibuja Ajustes › Energía › Estado de la batería (ui/Sparkline.qml).
-// Lee /sys/class/power_supply/BAT* (o $HF_POWER_SUPPLY, para pruebas con datos falsos). Sin batería no hace nada.
+// Lee /sys/class/power_supply/BAT* (o $HQ_POWER_SUPPLY, para pruebas con datos falsos). Sin batería no hace nada.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -33,7 +33,7 @@ Scope {
     }
     Process {
         id: reader
-        command: ["sh", "-c", 'ps="${HF_POWER_SUPPLY:-/sys/class/power_supply}"; b=$(ls -d "$ps"/BAT* 2>/dev/null | head -1); [ -n "$b" ] || exit 0; '
+        command: ["sh", "-c", 'ps="${HQ_POWER_SUPPLY:-/sys/class/power_supply}"; b=$(ls -d "$ps"/BAT* 2>/dev/null | head -1); [ -n "$b" ] || exit 0; '
             + 'if [ -f "$b/energy_full" ]; then f=$(cat "$b/energy_full"); d=$(cat "$b/energy_full_design" 2>/dev/null); '
             + 'else f=$(cat "$b/charge_full" 2>/dev/null); d=$(cat "$b/charge_full_design" 2>/dev/null); fi; '
             + 'mkdir -p "$1"; echo "$f $d $(cat "$b/cycle_count" 2>/dev/null || echo 0)"', "sh", Paths.state]

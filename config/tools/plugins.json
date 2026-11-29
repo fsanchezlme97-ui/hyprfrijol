@@ -96,7 +96,7 @@
    "url": "https://github.com/micha4w/Hypr-DarkWindow",
    "repo": "https://github.com/micha4w/Hypr-DarkWindow", "repoName": "Hypr-DarkWindow", "plugin": "Hypr-DarkWindow", "loaded": "Hypr-DarkWindow", "ns": "darkwindow",
    "install": "hyprpm", "compat": "ok",
-   "compatNote": "Pin para 0.57.0 y config Lua (hl.plugin.darkwindow). Las reglas por app van en ~/.config/hyprfrijol/local.lua.",
+   "compatNote": "Pin para 0.57.0 y config Lua (hl.plugin.darkwindow). Las reglas por app van en ~/.config/hyprq/local.lua.",
    "options": []
   },
   {

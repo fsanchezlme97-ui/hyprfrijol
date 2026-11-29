@@ -1,0 +1,479 @@
+#!/usr/bin/env bash
+# hq-migrate — limpia lo que dejaron las funciones y los nombres retirados de hyprq. Se puede repetir sin miedo:
+# hq-update lo ejecuta tras cada actualización y hq-apply lo lanza solo (--retired-only) si queda algo.
+#
+#   hq-migrate                 limpia lo retirado en tu usuario
+#   hq-migrate --dry-run       solo muestra lo que haría
+#   hq-migrate --quiet         sin mensajes (salvo errores)
+#   hq-migrate --retired-only  igual que sin opciones (lo usa hq-apply)
+#
+# Qué hace (solo en tu $HOME; nunca usa sudo):
+#   Cambio de nombre hyprfrijol → hyprq: mueve ~/.config, ~/.local/state, ~/.local/share y ~/.cache a hyprq (con un
+#      enlace del nombre de antes), renombra el estado y los lanzadores hf-* y enlaza hq-* (y hf-* como alias) en ~/.local/bin.
+#   Funciones retiradas — perfiles de actividad (hq-profile): borra ~/.local/state/hyprq/{profile,
+#      profile-bar,profile.lua,notify-policy}; si el perfil había puesto «no molestar» (avisos favoritos/silencio)
+#      lo quita; quita profiles, profileRules y notifyFavorites de settings.json (copia antes en
+#      settings.json.antes-sin-perfiles) y el enlace ~/.local/bin/hq-profile. No toca el modo de energía.
+#      Dictado sin IA: quita dictationAI y cambia dictationWakeWord «Frijol» (la de antes) por «Distro»
+#      (copia en settings.json.antes-sin-ia-dictado).
+#      Web apps (0.8.28): borra sus lanzadores, el enlace hq-webapp y sus claves de settings.json (copia en
+#      settings.json.antes-sin-webapps); sus sesiones guardadas se quedan.
+#      Asistente «Samantha» → «Helpert» (0.8.20), y su personalidad si era la de fábrica (copia en
+#      settings.json.antes-de-helpert).
+#      «Helpert» → «Harper» (0.10.28), igual (copia en settings.json.antes-de-harper).
+#      «Harper» → «Emma» (0.29.0), igual (copia en settings.json.antes-de-emma).
+#      Estos cambios de nombre por valor (y «Frijol» → «Distro») se hacen UNA sola vez: luego queda la marca
+#      ~/.local/state/hyprq/migrated-nombres y, si vuelves a escribir uno de esos nombres, se respeta.
+#      Barra simplificada (0.28.0): barMode fija/flotante + barLayout, barHeight 32/34/36, «inteligente» → «retraer»,
+#      waveStyle barras/onda/agujas y fuera island* (copia en settings.json.antes-barra-simple).
+#      Estilo único Math (0.9.0): «estilo» pasa a «math» y SkySoul a «transparencia: true» (copia en
+#      settings.json.antes-de-math); borra el enlace roto a la fuente Doto de Chroma.
+#      hq-apply lo lanza solo (--retired-only) si queda algo de esto.
+set -euo pipefail
+
+NEW=hyprq
+DRY=0 QUIET=0 BIN="$HOME/.local/bin"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run)   DRY=1 ;;
+    --quiet)     QUIET=1 ;;
+    --retired-only) ;;
+    -h|--help)   sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Opción desconocida: $1 (usa --help)" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+say()  { [ "$QUIET" = 1 ] || printf '\033[1;36m▸\033[0m %s\n' "$*"; }
+run()  { if [ "$DRY" = 1 ]; then [ "$QUIET" = 1 ] || { printf '  [dry-run]'; printf ' %q' "$@"; echo; }; else "$@"; fi; }
+
+# ---------- Funciones retiradas ----------
+retire_features() {
+  local st="$HOME/.local/state/$NEW" cfg="$HOME/.config/$NEW/settings.json" root names=0
+  root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+  [ -e "$st/migrated-nombres" ] || names=1   # 1 = aún toca cambiar los nombres de antes (solo una vez)
+  # Perfiles de actividad (hq-profile): estado
+  local pol=""; [ -f "$st/notify-policy" ] && pol="$(tr -d '[:space:]' < "$st/notify-policy")"
+  if { [ "$pol" = favoritos ] || [ "$pol" = silencio ]; } && [ -e "$st/dnd" ] && [ ! -s "$st/dnd" ]; then
+    # «no molestar» sin hora de fin junto a la política de un perfil = lo puso el perfil: se quita (también en el
+    # shell en marcha). Un «no molestar» con hora de fin, o sin política de perfil, es tuyo y se queda.
+    say "Perfiles retirados: quito el «no molestar» que puso el perfil (avisos: $pol)"
+    if [ "$DRY" = 0 ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v qs >/dev/null; then
+      qs -p "$root/config/quickshell" ipc call notifs setDnd false >/dev/null 2>&1 || true
+    fi
+    run rm -f "$st/dnd"
+  fi
+  if [ -n "$pol" ] && [ "$pol" != normales ]; then
+    say "Perfiles retirados: avisos normales (notify-policy era «$pol»)"
+    [ "$DRY" = 1 ] || printf 'normales\n' > "$st/notify-policy"   # por si aún corre el shell antiguo
+  fi
+  local reload=0 f
+  grep -qs 'hl.config' "$st/profile.lua" && reload=1
+  for f in profile profile-bar profile.lua notify-policy; do
+    [ -e "$st/$f" ] || [ -L "$st/$f" ] || continue
+    say "Perfiles retirados: borro $st/$f"
+    run rm -f "$st/$f"
+  done
+  # profile.lua quitaba efectos (perfil Juego): recargar para recuperarlos
+  if [ "$reload" = 1 ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null; then
+    say "Perfiles retirados: recargo Hyprland (profile.lua cambiaba efectos)"
+    run hyprctl reload config-only >/dev/null 2>&1 || true
+  fi
+  # Ajustes
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and any(k in d for k in ("profiles","profileRules","notifyFavorites")) else 1)' "$cfg" 2>/dev/null; then
+    local bak="$cfg.antes-sin-perfiles"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
+    say "Perfiles retirados: quito profiles, profileRules y notifyFavorites de $cfg (copia: $bak)"
+    run cp -p "$cfg" "$bak"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])   # si settings.json es un enlace (dotfiles), se escribe su destino
+d = json.load(open(p))
+for k in ("profiles", "profileRules", "notifyFavorites"):
+    d.pop(k, None)
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Dictado sin IA (dictationAI retirada) y palabra de órdenes «Frijol» → «Distro» (solo si era la de antes y una vez)
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and ("dictationAI" in d or (sys.argv[2]=="1" and str(d.get("dictationWakeWord","")).strip().lower()=="frijol")) else 1)' "$cfg" "$names" 2>/dev/null; then
+    local bak="$cfg.antes-sin-ia-dictado"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
+    say "Dictado: quito dictationAI (el dictado ya no usa IA) y la palabra «Frijol» pasa a «Distro» en $cfg (copia: $bak)"
+    run cp -p "$cfg" "$bak"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$names" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+d.pop("dictationAI", None)
+if sys.argv[2] == "1" and str(d.get("dictationWakeWord", "")).strip().lower() == "frijol":
+    d["dictationWakeWord"] = "Distro"
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Barra simplificada (0.28.0): forma fija/flotante + disposición (completa · archipiélago · isla), tres tamaños,
+  # «inteligente» → «retraer», tres estilos de onda y sin isla dinámica ni formas muesca/marco
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and (d.get("barMode","flotante") not in ("fija","flotante") or d.get("barBehavior")=="inteligente" or d.get("barHeight",34) not in (32,34,36) or d.get("waveStyle","barras") not in ("barras","onda","agujas") or any(k in d for k in ("island","islandAlways","islandShow"))) else 1)' "$cfg" 2>/dev/null; then
+    local bak="$cfg.antes-barra-simple"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
+    say "Barra: forma y disposición nuevas, tres tamaños y sin isla dinámica en $cfg (copia: $bak)"
+    run cp -p "$cfg" "$bak"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+m = d.get("barMode")
+if m not in (None, "fija", "flotante"):
+    d.setdefault("barLayout", "archipielago" if m == "archipielago" else "isla" if m in ("isla", "media", "muesca", "integrada") else "completa")
+    d["barMode"] = "fija" if m in ("muesca", "marco") else "flotante"
+if d.get("barBehavior") == "inteligente":
+    d["barBehavior"] = "retraer"
+if "barHeight" in d:
+    try:
+        h = round(float(d["barHeight"]))
+    except (TypeError, ValueError):
+        h = 34
+    d["barHeight"] = 32 if h <= 32 else 36 if h >= 36 else 34
+if d.get("waveStyle", "barras") not in ("barras", "onda", "agujas"):
+    d["waveStyle"] = "barras"
+for k in ("island", "islandAlways", "islandShow"):
+    d.pop(k, None)
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Asistente «Samantha» (0.8.13) → «Helpert» (0.8.20); la personalidad solo si era la de fábrica (huella sha256)
+  if [ "$names" = 1 ] && [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Samantha" else 1)' "$cfg" 2>/dev/null; then
+    local bak="$cfg.antes-de-helpert"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
+    say "Asistente: «Samantha» pasa a llamarse «Helpert» en $cfg (copia: $bak)"
+    run cp -p "$cfg" "$bak"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$root/config/defaults/settings.json" <<'PY'
+import hashlib, json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+new = json.load(open(sys.argv[2]))
+d["aiName"] = new["aiName"]
+if hashlib.sha256(str(d.get("aiPersona", "")).encode()).hexdigest() == "4f3f37d99edaa9aaf0eb7e2ef2441e9b32049714bbe810e1c75ab60516a18bbd":
+    d["aiPersona"] = new["aiPersona"]
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Asistente «Helpert» (0.8.20) → «Harper» (0.10.28); la personalidad solo si era la de fábrica (huella sha256)
+  if [ "$names" = 1 ] && [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Helpert" else 1)' "$cfg" 2>/dev/null; then
+    local bak="$cfg.antes-de-harper"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
+    say "Asistente: «Helpert» pasa a llamarse «Harper» en $cfg (copia: $bak)"
+    run cp -p "$cfg" "$bak"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$root/config/defaults/settings.json" <<'PY'
+import hashlib, json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+new = json.load(open(sys.argv[2]))
+d["aiName"] = new["aiName"]
+if hashlib.sha256(str(d.get("aiPersona", "")).encode()).hexdigest() == "6e1875ceac777e8354284e96980251112c042d90fbcee9e7c1ae559fca078588":
+    d["aiPersona"] = new["aiPersona"]
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Asistente «Harper» (0.10.28) → «Emma» (0.29.0); la personalidad solo si era la de fábrica (huella sha256)
+  if [ "$names" = 1 ] && [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("aiName")=="Harper" else 1)' "$cfg" 2>/dev/null; then
+    local bak="$cfg.antes-de-emma"; [ -e "$bak" ] && bak="$bak-$(date +%Y%m%d-%H%M%S)"
+    say "Asistente: «Harper» pasa a llamarse «Emma» en $cfg (copia: $bak)"
+    run cp -p "$cfg" "$bak"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$root/config/defaults/settings.json" <<'PY'
+import hashlib, json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+new = json.load(open(sys.argv[2]))
+d["aiName"] = new["aiName"]
+if hashlib.sha256(str(d.get("aiPersona", "")).encode()).hexdigest() == "4096bf403cb70c9496e7ee3b13132661dc48b86c3f9c16c36677b5c43227516a":
+    d["aiPersona"] = new["aiPersona"]
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Marca: los cambios de nombre por valor de arriba ya no se repiten (hq-apply la mira para no lanzarnos por ellos)
+  [ "$DRY" = 1 ] || { mkdir -p "$st"; : > "$st/migrated-nombres"; }
+  # Web apps (retiradas en 0.8.28): cierra las que sigan abiertas, borra sus lanzadores y el enlace de hq-webapp y
+  # quita sus claves de settings.json (copia en settings.json.antes-sin-webapps). Sus sesiones guardadas
+  # (~/.local/share/hyprq/webapps) no se tocan: se pueden borrar a mano.
+  local apps="$HOME/.local/share/applications" auto="$HOME/.config/autostart" f
+  for f in "$apps"/hq-webapp-*.desktop "$auto"/hq-webapp-*.desktop; do
+    [ -e "$f" ] || continue
+    say "Web apps retiradas: borro el lanzador $f"
+    run rm -f "$f"
+  done
+  if [ -L "$BIN/hq-webapp" ] && [ ! -e "$BIN/hq-webapp" ]; then
+    say "Web apps retiradas: borro el enlace roto $BIN/hq-webapp"
+    run rm -f "$BIN/hq-webapp"
+  fi
+  [ "$DRY" = 1 ] || pkill -f 'modules/sidepanel/webapp/host.qml' 2>/dev/null || true
+  if [ -f "$cfg" ] && grep -qE '"(webapps|webappEngine|webappPreload)"' "$cfg"; then
+    say "Web apps retiradas: quito webapps, webappEngine y webappPreload de $cfg"
+    run cp -n "$cfg" "$cfg.antes-sin-webapps"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+for k in ("webapps", "webappEngine", "webappPreload"):
+    d.pop(k, None)
+if isinstance(d.get("sidePanelApps"), list):
+    d["sidePanelApps"] = ["ia"]
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # MQTT / Home Assistant (retirado en 0.11.x): las claves ya no se usan.
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); k=("mqttBroker","mqttUser","mqttPasswd","mqttEnabled","mqttHaTopic","mqttServers","mqttImageDir","mqttNewsUrl","mqttNotesFile"); sys.exit(0 if isinstance(d,dict) and any(x in d for x in k) else 1)' "$cfg" 2>/dev/null; then
+    say "MQTT retirado: quito sus claves de $cfg (copia: $cfg.antes-sin-mqtt)"
+    run cp -n "$cfg" "$cfg.antes-sin-mqtt"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+for k in ("mqttBroker", "mqttUser", "mqttPasswd", "mqttEnabled", "mqttHaTopic", "mqttServers", "mqttImageDir", "mqttNewsUrl", "mqttNotesFile"):
+    d.pop(k, None)
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Estilo único Math (0.9.0): SkySoul (y sus nombres de antes) → transparencia; Material y Chroma → sin ella.
+  # Se repite sin miedo: solo actúa si «estilo» aún no es «math».
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and d.get("estilo","math")!="math" else 1)' "$cfg" 2>/dev/null; then
+    say "Estilo: pasa a Math (Chroma y SkySoul se retiraron; SkySoul queda como «Transparencia») en $cfg"
+    run cp -n "$cfg" "$cfg.antes-de-math"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+old = d.get("estilo")
+if "transparencia" not in d:
+    d["transparencia"] = old in ("skysoul", "aurora", "liquid", "tonal")
+d["estilo"] = "math"
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Atajo «Comando de voz» (0.31.0) → «Conversación por voz»: la reasignación de Ajustes › Teclado sigue valiendo
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and "Comando de voz" in (d.get("keybinds") or {}) else 1)' "$cfg" 2>/dev/null; then
+    say "Atajo: «Comando de voz» pasa a «Conversación por voz» en $cfg"
+    run cp -n "$cfg" "$cfg.antes-de-conversacion"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+k = d["keybinds"]
+k.setdefault("Conversación por voz", k["Comando de voz"]); k.pop("Comando de voz")
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Voz sin conversación (0.11.0): fuera el modo del micrófono, la conversación, el compañero y las respuestas
+  # habladas; «asistente» en dictationAiFix pasa a «nunca». La voz de Harper queda solo como lectora (aiVoice).
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); k=("micMode","aiTalkMode","aiConvSilence","aiConvInterrupt","aiCompanion","aiCompanionFreq","aiCompanionLook","aiMuted","aiVoiceLocal","aiScreenAsk"); sys.exit(0 if isinstance(d,dict) and (any(x in d for x in k) or d.get("dictationAiFix")=="asistente") else 1)' "$cfg" 2>/dev/null; then
+    say "Ajustes retirados (modo del micrófono, conversación por voz, compañero, preguntar antes de mirar la pantalla) en $cfg"
+    run cp -n "$cfg" "$cfg.antes-de-voz-sin-ia"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+for k in ("micMode", "aiTalkMode", "aiConvSilence", "aiConvInterrupt", "aiCompanion", "aiCompanionFreq",
+          "aiCompanionLook", "aiMuted", "aiVoiceLocal", "aiScreenAsk"):
+    d.pop(k, None)
+if d.get("dictationAiFix") == "asistente":
+    d["dictationAiFix"] = "nunca"
+if d.get("aiAnnounceUrgent") or d.get("aiAnnounceGreet"):   # leer avisos ahora depende de «Leer en voz alta»
+    d["aiVoice"] = True
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Personalidad de Harper (0.11.1): la de fábrica de antes (mayordomo de tú) pasa a la nueva (formal, de usted,
+  # concisa y con algún sarcasmo). Solo si no la habías cambiado (huella sha256).
+  if [ -f "$cfg" ] && python3 -I -c 'import hashlib,json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and hashlib.sha256(str(d.get("aiPersona","")).encode()).hexdigest()=="48a0582337e7ebe8e8c7f8399d5300d2d5a8b3e4a0b3e5ff919f3ec915034077" else 1)' "$cfg" 2>/dev/null; then
+    say "Asistente: personalidad nueva de Harper en $cfg (copia: $cfg.antes-de-persona-formal)"
+    run cp -n "$cfg" "$cfg.antes-de-persona-formal"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$root/config/defaults/settings.json" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+d["aiPersona"] = json.load(open(sys.argv[2]))["aiPersona"]
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Personalidad de Emma (0.37.0): la de fábrica de antes (con la magnolia y los personajes) pasa a la cercana y cariñosa de
+  # hija a padre, sin frases sueltas. Solo si no la habías cambiado (huella sha256).
+  if [ -f "$cfg" ] && python3 -I -c 'import hashlib,json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d,dict) and hashlib.sha256(str(d.get("aiPersona","")).encode()).hexdigest()=="541921df88bb657f9ff28496cb18e82caac06795db4d789d7a9309c200b7658b" else 1)' "$cfg" 2>/dev/null; then
+    say "Asistente: personalidad nueva y más cercana de Emma en $cfg (copia: $cfg.antes-de-persona-cercana)"
+    run cp -n "$cfg" "$cfg.antes-de-persona-cercana"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" "$root/config/defaults/settings.json" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+d["aiPersona"] = json.load(open(sys.argv[2]))["aiPersona"]
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Barra (0.12.0): un solo botón de Harper (fuera «voz» y «dictado»), sin «Barra viva» ni resumen de avisos
+  if [ -f "$cfg" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); m=d.get("barModules") if isinstance(d,dict) else None; sys.exit(0 if isinstance(d,dict) and ("barLive" in d or "notifDigestAuto" in d or (isinstance(m,list) and ("voz" in m or "dictado" in m))) else 1)' "$cfg" 2>/dev/null; then
+    say "Barra: dictado y órdenes de voz quedan en el botón de Harper; quito barLive y notifDigestAuto de $cfg"
+    run cp -n "$cfg" "$cfg.antes-de-boton-unico"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+d.pop("barLive", None)
+d.pop("notifDigestAuto", None)
+m = d.get("barModules")
+if isinstance(m, list) and ("voz" in m or "dictado" in m):
+    if "ia" not in m:
+        m = ["ia" if x in ("voz", "dictado") else x for x in m]
+    d["barModules"] = list(dict.fromkeys(x for x in m if x not in ("voz", "dictado")))
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Paletas retiradas (0.9.2: 12 temas en pares oscuro y claro): la que tengas pasa a la más parecida.
+  # Solo si ya no existe en el repo ni en palettes-user.json (los temas importados no se tocan).
+  if [ -f "$cfg" ] && python3 -I - "$cfg" "$root/config/themes/palettes.json" "$HOME/.config/$NEW/palettes-user.json" <<'PY' 2>/dev/null
+import json, os, sys
+d = json.load(open(sys.argv[1]))
+k = d.get("palette") if isinstance(d, dict) else None
+have = set(json.load(open(sys.argv[2])))
+if os.path.exists(sys.argv[3]):
+    have |= set(json.load(open(sys.argv[3])) or {})
+sys.exit(0 if k and k not in have else 1)
+PY
+  then
+    say "Paleta retirada: la cambio por la más parecida de las 12 de ahora en $cfg"
+    run cp -n "$cfg" "$cfg.antes-de-temas"
+    [ "$DRY" = 1 ] || python3 -I - "$cfg" <<'PY'
+import json, os, sys
+# shortcut: tabla fija de 0.9.2; si se retiran más paletas, se añaden aquí
+NEAR = {"pizarra": "grafito", "lavanda": "lila", "verde": "everforest", "ambar": "gruvbox", "azul": "nord",
+        "menta": "everforest", "menta-claro": "everforest-claro", "melocoton": "rosa", "melocoton-claro": "rosa-claro",
+        "cielo": "nord", "cielo-claro": "nord-claro", "catppuccin-macchiato": "catppuccin-mocha",
+        "catppuccin-frappe": "catppuccin-mocha", "tokyo-night-storm": "tokyo-night", "rose-pine-moon": "rose-pine",
+        "kanagawa-dragon": "kanagawa", "dracula": "tokyo-night", "alucard": "tokyo-night-dia", "solarized": "nord",
+        "solarized-claro": "gruvbox-claro", "one-dark": "tokyo-night", "one-light": "tokyo-night-dia", "ayu": "gruvbox",
+        "ayu-claro": "gruvbox-claro", "ayu-mirage": "tokyo-night", "github": "grafito", "github-claro": "claro",
+        "flexoki": "gruvbox", "flexoki-claro": "gruvbox-claro", "monokai-pro": "grafito", "nightfox": "tokyo-night",
+        "medianoche": "nord", "carbon": "oxocarbon", "bosque": "everforest", "vino": "ciruela", "oceano": "nord",
+        "cobre": "gruvbox", "neon": "tokyo-night", "hielo": "nord-claro", "papel": "claro", "arena": "gruvbox-claro",
+        "salvia": "everforest-claro"}
+p = os.path.realpath(sys.argv[1])
+d = json.load(open(p))
+d["palette"] = NEAR.get(d.get("palette"), "grafito")
+tmp = p + ".tmp"
+with open(tmp, "w") as f:
+    f.write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+os.replace(tmp, p)
+PY
+  fi
+  # Fuente Doto de Chroma (retirada en 0.9.0): el enlace en ~/.local/share/fonts ya no lleva a nada
+  if [ -L "$HOME/.local/share/fonts/hyprq/Doto.ttf" ] && [ ! -e "$HOME/.local/share/fonts/hyprq/Doto.ttf" ]; then
+    say "Chroma retirado: borro el enlace roto a la fuente Doto"
+    run rm -f "$HOME/.local/share/fonts/hyprq/Doto.ttf"
+  fi
+  # Enlace ~/.local/bin/hq-profile que ya no lleva a nada
+  if [ -L "$BIN/hq-profile" ] && [ ! -e "$BIN/hq-profile" ]; then
+    say "Perfiles retirados: borro el enlace roto $BIN/hq-profile"
+    run rm -f "$BIN/hq-profile"
+  fi
+  return 0
+}
+# ---------- Cambio de nombre: hyprfrijol → hyprq ----------
+# Mueve tus carpetas (ajustes, estado, datos y caché) al nombre nuevo y deja un enlace con el nombre de antes para lo que
+# aún lo use; renombra los archivos de estado y los lanzadores hf-*, y pone los enlaces hq-* (y los hf-* como alias) en
+# ~/.local/bin. Nunca pisa nada: si la carpeta nueva ya tiene cosas, no toca la de antes. Se puede repetir.
+rename_from_hyprfrijol() {
+  local OLD=hyprfrijol base o n root f t moved=0 cfg="$HOME/.config/$NEW" st="$HOME/.local/state/$NEW"
+  root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+  for base in "$HOME/.config" "$HOME/.local/state" "$HOME/.local/share" "$HOME/.cache"; do
+    o="$base/$OLD"; n="$base/$NEW"
+    [ -d "$o" ] && [ ! -L "$o" ] || continue
+    if [ -L "$n" ] || { [ -e "$n" ] && [ -n "$(ls -A "$n" 2>/dev/null)" ]; }; then
+      say "Cambio de nombre: $n ya existe y no está vacío; dejo $o como está (únelos a mano si hace falta)"; continue
+    fi
+    say "Cambio de nombre: $o → $n (con un enlace $OLD → $NEW para lo que aún lo use)"
+    [ -d "$n" ] && run rmdir "$n"
+    run mv "$o" "$n" && run ln -s "$NEW" "$o"; moved=1
+  done
+  # Rutas absolutas de antes en tus archivos de ajustes (solo las de datos; copia antes)
+  for f in "$cfg"/settings.json "$cfg"/local.lua "$cfg"/perfil.json "$cfg"/palettes-user.json; do
+    [ -f "$f" ] && grep -qsE "(\.config|\.local/(state|share)|\.cache)/$OLD" "$f" || continue
+    say "Cambio de nombre: rutas de antes en $f (copia: $f.antes-de-hyprq)"
+    run cp -n "$f" "$f.antes-de-hyprq"
+    run sed -i -E "s#(\.config|\.local/(state|share)|\.cache)/$OLD#\1/$NEW#g" "$f"
+  done
+  # Archivos de estado con el prefijo de antes (hf-update-history, hf-session-started…)
+  for f in "$st"/hf-*; do
+    [ -e "$f" ] || continue
+    [ -e "$st/hq-${f##*/hf-}" ] || { say "Cambio de nombre: ${f##*/} → hq-${f##*/hf-}"; run mv "$f" "$st/hq-${f##*/hf-}"; }
+  done
+  # Archivos de la sesión en marcha (candados del shell, sockets y pids del fondo animado…): el shell y el fondo que ya
+  # corren los siguen reconociendo con el nombre nuevo
+  if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ]; then
+    for f in "$XDG_RUNTIME_DIR"/hf-*; do
+      [ -e "$f" ] || [ -L "$f" ] || continue
+      [ -e "$XDG_RUNTIME_DIR/hq-${f##*/hf-}" ] || run mv "$f" "$XDG_RUNTIME_DIR/hq-${f##*/hf-}"
+    done
+  fi
+  # Lanzadores y entradas de inicio que creó el shell (hf-*.desktop) y otros .desktop tuyos que llaman a hf-*/hyprfrijol
+  for f in "$HOME"/.local/share/applications/hf-*.desktop "$HOME"/.config/autostart/hf-*.desktop; do
+    [ -f "$f" ] || continue
+    n="${f%/*}/hq-${f##*/hf-}"
+    say "Cambio de nombre: lanzador ${f##*/} → ${n##*/}"
+    [ "$DRY" = 1 ] || { sed -E -e 's#\bhf-([a-z])#hq-\1#g' -e "s#$OLD#$NEW#g" -e 's#HyprFrijol#hyprQ#g' "$f" > "$n" && rm -f "$f"; }
+  done
+  for f in "$HOME"/.local/share/applications/*.desktop "$HOME"/.config/autostart/*.desktop; do
+    [ -f "$f" ] && grep -qsE "\bhf-[a-z]|$OLD|HyprFrijol" "$f" || continue
+    say "Cambio de nombre: ${f##*/} llamaba a hf-*"
+    run sed -i -E -e 's#\bhf-([a-z])#hq-\1#g' -e "s#$OLD#$NEW#g" -e 's#HyprFrijol#hyprQ#g' "$f"
+  done
+  # Enlaces de ~/.local/bin: hq-* nuevos; los hf-* (aunque apunten a un script que ya no existe) pasan a ser alias
+  for f in "$root"/scripts/hq-*; do
+    [ -f "$f" ] || continue
+    t="$(basename "$f")"
+    for n in "$BIN/$t" "$BIN/hf-${t#hq-}"; do
+      if [ -L "$n" ] || [ ! -e "$n" ]; then
+        [ "$(readlink "$n" 2>/dev/null)" = "$f" ] || { run ln -sfn "$f" "$n"; moved=1; }
+      fi
+    done
+  done
+  [ "$moved" = 1 ] && say "Cambio de nombre hyprfrijol → hyprq: listo (los comandos hf-* siguen valiendo como alias)"
+  return 0
+}
+
+rename_from_hyprfrijol
+retire_features
+say "Limpieza lista$([ "$DRY" = 1 ] && echo ' (dry-run: no se ha cambiado nada)')."

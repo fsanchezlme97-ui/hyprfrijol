@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# dev/try.sh — prueba hyprfrijol en un Hyprland anidado y saca una captura a 1440×900 (tamaño del diseño).
+# dev/try.sh — prueba hyprq en un Hyprland anidado y saca una captura a 1440×900 (tamaño del diseño).
 #
 #   dev/try.sh [opciones] [vista …]
 #     vista            se abre con Shell.open(<vista>) antes de la captura (spotlight, ajustes, ia…)
-#     -o FILE          captura (por defecto /tmp/hf-try/<vista|escritorio>.png)
+#     -o FILE          captura (por defecto /tmp/hq-try/<vista|escritorio>.png)
 #     -w SEG           espera antes de la captura (por defecto 9)
 #     -c 'CMD'         comando extra dentro de la sesión antes de la captura (p. ej. notify-send …)
 #     -k               no cerrar la sesión al terminar (imprime cómo conectarse)
 #     -r WxH           resolución de la pantalla virtual (por defecto 1440x900, la del diseño)
 #     -x 'CMD'         sonda: comando que corre en la sesión anidada (hyprctl, $QS ipc …) antes de la captura
-#     -s 'k=v …'       ajustes temporales (hf-apply set) solo para esta prueba; se restauran al acabar
-#     -S               modo seguro: arranca hf-session --safe (config/hypr/safe.lua, sin Quickshell)
+#     -s 'k=v …'       ajustes temporales (hq-apply set) solo para esta prueba; se restauran al acabar
+#     -S               modo seguro: arranca hq-session --safe (config/hypr/safe.lua, sin Quickshell)
 #
 # Para probar un módulo que aún no está en modules/Modules.qml:
-#   HF_DEV_MODULES="modules/spotlight/Spotlight.qml,modules/x/Otro.qml" dev/try.sh spotlight
+#   HQ_DEV_MODULES="modules/spotlight/Spotlight.qml,modules/x/Otro.qml" dev/try.sh spotlight
 #
 # Imprime los avisos/errores de Quickshell; deben salir vacíos.
 set -uo pipefail
@@ -23,25 +23,25 @@ while getopts "o:w:c:ks:x:r:S" o; do case $o in S) SAFE=--safe;; r) RES=$OPTARG;
 shift $((OPTIND-1))
 VIEWS=("$@")
 NAME="${VIEWS[0]:-escritorio}"
-mkdir -p /tmp/hf-try
-OUT="${OUT:-/tmp/hf-try/$NAME.png}"
-LOG=$(mktemp /tmp/hf-try/log.XXXX)
+mkdir -p /tmp/hq-try
+OUT="${OUT:-/tmp/hq-try/$NAME.png}"
+LOG=$(mktemp /tmp/hq-try/log.XXXX)
 
-SETTINGS="$HOME/.config/hyprfrijol/settings.json"
+SETTINGS="$HOME/.config/hyprq/settings.json"
 if [ -n "$SETS" ]; then
-  BAK=$(mktemp /tmp/hf-try/settings.bak.XXXX); cp "$SETTINGS" "$BAK" 2>/dev/null || echo '{}' > "$BAK"
+  BAK=$(mktemp /tmp/hq-try/settings.bak.XXXX); cp "$SETTINGS" "$BAK" 2>/dev/null || echo '{}' > "$BAK"
   # shellcheck disable=SC2086
-  "$ROOT/scripts/hf-apply" set $SETS --no-reload >/dev/null
+  "$ROOT/scripts/hq-apply" set $SETS --no-reload >/dev/null
 fi
 
-export HF_TRY=1
+export HQ_TRY=1
 # En TU sesión: la ventana anidada (clase aquamarine) va a un espacio especial oculto y sin robar el foco,
 # para no interrumpir lo que estés haciendo. Verla:  hyprctl dispatch 'hl.dsp.workspace.toggle_special("hftry")'
-hyprctl eval 'hl.window_rule({ name = "hf-try-hidden", match = { class = "^aquamarine$" }, workspace = "special:hftry silent", no_initial_focus = true })' >/dev/null 2>&1 || true
+hyprctl eval 'hl.window_rule({ name = "hq-try-hidden", match = { class = "^aquamarine$" }, workspace = "special:hftry silent", no_initial_focus = true })' >/dev/null 2>&1 || true
 # Bus de sesión propio: notificaciones, polkit y bandeja van a la sesión de prueba, no a la tuya.
 # Sin portal de documentos propio: su punto de montaje ($XDG_RUNTIME_DIR/doc) es el de tu sesión y, al cerrarse la
 # prueba, lo desmontaba y tumbaba el tuyo (xdg-document-portal.service fallido con código 21). El primer servicedir gana.
-BUSDIR=$(mktemp -d /tmp/hf-try/bus.XXXX)
+BUSDIR=$(mktemp -d /tmp/hq-try/bus.XXXX)
 mkdir -p "$BUSDIR/services"
 printf '[D-BUS Service]\nName=org.freedesktop.portal.Documents\nExec=/bin/false\n' > "$BUSDIR/services/org.freedesktop.portal.Documents.service"
 # Ni portal de escritorio propio: el servicio de RustDesk saca el bus de tu sesión del environ del xdg-desktop-portal
@@ -49,7 +49,7 @@ printf '[D-BUS Service]\nName=org.freedesktop.portal.Documents\nExec=/bin/false\
 # le falta una función…», RemoteDesktop.CreateSession: «El objeto no existe en la ruta /org/freedesktop/portal/desktop»).
 printf '[D-BUS Service]\nName=org.freedesktop.portal.Desktop\nExec=/bin/false\n' > "$BUSDIR/services/org.freedesktop.portal.Desktop.service"
 printf '<busconfig>\n  <servicedir>%s/services</servicedir>\n  <include>/usr/share/dbus-1/session.conf</include>\n</busconfig>\n' "$BUSDIR" > "$BUSDIR/session.conf"
-dbus-run-session --config-file="$BUSDIR/session.conf" -- "$ROOT/scripts/hf-session" --nested $SAFE >"$LOG" 2>&1 &
+dbus-run-session --config-file="$BUSDIR/session.conf" -- "$ROOT/scripts/hq-session" --nested $SAFE >"$LOG" 2>&1 &
 PID=$!
 cleanup() {
   if [ "$KEEP" = 0 ]; then
@@ -73,7 +73,7 @@ cleanup() {
     fi
   fi
   rm -rf "$BUSDIR"
-  if [ -n "$SETS" ]; then cp "$BAK" "$SETTINGS"; rm -f "$BAK"; "$ROOT/scripts/hf-apply" --no-reload >/dev/null; fi
+  if [ -n "$SETS" ]; then cp "$BAK" "$SETTINGS"; rm -f "$BAK"; "$ROOT/scripts/hq-apply" --no-reload >/dev/null; fi
 }
 trap cleanup EXIT
 
@@ -121,5 +121,5 @@ fi
 if [ "$KEEP" = 1 ]; then
   echo "Sesión abierta: HYPRLAND_INSTANCE_SIGNATURE=$SIG WAYLAND_DISPLAY=$SOCK  (pid $PID)"
   trap - EXIT
-  [ -z "$SETS" ] || echo "Aviso: -k deja puestos los ajustes de -s. Para volver a los tuyos: cp $BAK $SETTINGS && hf-apply"
+  [ -z "$SETS" ] || echo "Aviso: -k deja puestos los ajustes de -s. Para volver a los tuyos: cp $BAK $SETTINGS && hq-apply"
 fi

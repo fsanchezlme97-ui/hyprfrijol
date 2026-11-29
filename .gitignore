@@ -1,5 +1,5 @@
 # Todo lo generado (colores, fondo, estado) vive fuera del repo:
-#   ~/.local/state/hyprfrijol/   y los ajustes personales en ~/.config/hyprfrijol/
+#   ~/.local/state/hyprq/   y los ajustes personales en ~/.config/hyprq/
 *.qslog
 
 # Python
@@ -19,7 +19,7 @@ venv/
 # Nix (nix-build)
 result
 result-*
-respaldo-hyprfrijol-*.tar.gz
+respaldo-hyprq-*.tar.gz
 
 # Entornos y herramientas externas (no son parte del proyecto)
 .opencode/

@@ -41,7 +41,7 @@ PanelWindow {
     visible: shown || fade.running || morph.busy
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "hf-" + view
+    WlrLayershell.namespace: "hq-" + view
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }

@@ -1,8 +1,8 @@
 {
- "_doc": "Catálogo de apps de hyprfrijol por nivel (lo usan scripts/hf-apps, install.sh --apps=… y Ajustes › Aplicaciones). Cada app: id, tier (nivel), task (tarea), name, desc, alt_of (es la alternativa de otra app), status (estable|beta|experimental|sin verificar), license, url, desktop (lanzadores .desktop posibles, el primero el nativo), bin (ejecutable), roles (tipos de archivo que hace suyos con «hf-apps defaults»: los de scripts/hf-defaults), src (fuentes). src: arch/fedora/debian/ubuntu/suse = paquetes nativos separados por espacio («aur:x» = AUR; «-» = no hay); vendor = repositorio del fabricante (clave de «vendors»); flatpak = id de Flathub (o del remoto «flatpakRemote», clave de «remotes»); appimage = {repo, asset (regex del archivo de la última versión en GitHub), pre (acepta versiones previas)}; build = {repo, cmd, deps: {familia: paquetes}}. prefer: fuente preferida antes que el orden normal (nativo → AUR → fabricante → Flatpak → AppImage → compilar). Comprobado en la web (Flathub API, AUR RPC, archlinux.org, mdapi de Fedora 44, madison de Debian forky, Launchpad para Ubuntu 26.04, listado de download.opensuse.org para Tumbleweed, releases de GitHub) el día de «verified».",
+ "_doc": "Catálogo de apps de hyprq por nivel (lo usan scripts/hq-apps, install.sh --apps=… y Ajustes › Aplicaciones). Cada app: id, tier (nivel), task (tarea), name, desc, alt_of (es la alternativa de otra app), status (estable|beta|experimental|sin verificar), license, url, desktop (lanzadores .desktop posibles, el primero el nativo), bin (ejecutable), roles (tipos de archivo que hace suyos con «hq-apps defaults»: los de scripts/hq-defaults), src (fuentes). src: arch/fedora/debian/ubuntu/suse = paquetes nativos separados por espacio («aur:x» = AUR; «-» = no hay); vendor = repositorio del fabricante (clave de «vendors»); flatpak = id de Flathub (o del remoto «flatpakRemote», clave de «remotes»); appimage = {repo, asset (regex del archivo de la última versión en GitHub), pre (acepta versiones previas)}; build = {repo, cmd, deps: {familia: paquetes}}. prefer: fuente preferida antes que el orden normal (nativo → AUR → fabricante → Flatpak → AppImage → compilar). Comprobado en la web (Flathub API, AUR RPC, archlinux.org, mdapi de Fedora 44, madison de Debian forky, Launchpad para Ubuntu 26.04, listado de download.opensuse.org para Tumbleweed, releases de GitHub) el día de «verified».",
  "verified": "2026-11-22",
  "tiers": [
-  { "key": "serie", "label": "De serie", "desc": "Lo que trae hyprfrijol instalado: archivos, navegador, visores, copias de seguridad y tienda." },
+  { "key": "serie", "label": "De serie", "desc": "Lo que trae hyprq instalado: archivos, navegador, visores, copias de seguridad y tienda." },
   { "key": "productividad", "label": "Productividad", "desc": "Oficina, correo, contraseñas, compartir con el móvil, descargas y código." },
   { "key": "destacada", "label": "Destacadas", "desc": "Apps nuevas y cuidadas que nos gustan: notas, música y juegos." },
   { "key": "creativa", "label": "Creativa", "desc": "Fotografía, imagen, vector y vídeo; las *Craft como opción experimental." },
@@ -45,7 +45,7 @@
   "artcraft-oci": { "label": "Flatpak de ArtCraft (oficial)", "url": "https://getartcraft.com/artcraft-oci.flatpakrepo" }
  },
  "apps": [
-  { "id": "nautilus", "tier": "optional", "task": "Archivos", "alt_of": "dolphin", "name": "Archivos (Nautilus)", "desc": "Gestor de archivos, con el menú «HyprFrijol» (IA, firmar, OCR, convertir, fondo).",
+  { "id": "nautilus", "tier": "optional", "task": "Archivos", "alt_of": "dolphin", "name": "Archivos (Nautilus)", "desc": "Gestor de archivos, con el menú «hyprQ» (IA, firmar, OCR, convertir, fondo).",
     "status": "estable", "license": "GPL-3.0", "url": "https://apps.gnome.org/Nautilus/", "desktop": ["org.gnome.Nautilus.desktop"], "bin": "nautilus", "roles": ["archivos"],
     "src": { "arch": "nautilus nautilus-python", "fedora": "nautilus nautilus-python", "debian": "nautilus python3-nautilus", "ubuntu": "nautilus python3-nautilus", "suse": "nautilus python3-nautilus" },
     "extension": "nautilus", "note": "Sin Flatpak: Nautilus no está en Flathub. La extensión necesita nautilus-python (python3-nautilus en Debian/Ubuntu/openSUSE)." },
@@ -62,7 +62,7 @@
   { "id": "loupe", "tier": "optional", "task": "Imágenes", "alt_of": "gwenview", "name": "Loupe", "desc": "Visor de imágenes de GNOME: rápido, con gestos y edición básica.",
     "status": "estable", "license": "GPL-3.0", "url": "https://apps.gnome.org/Loupe/", "desktop": ["org.gnome.Loupe.desktop"], "bin": "loupe", "roles": ["fotos"],
     "src": { "arch": "loupe", "fedora": "loupe", "debian": "loupe", "ubuntu": "loupe", "suse": "loupe", "flatpak": "org.gnome.Loupe" } },
-  { "id": "papers", "tier": "optional", "task": "PDF", "alt_of": "okular", "name": "Papers", "desc": "Lee, anota y firma PDF (con hf-sign desde Nautilus).",
+  { "id": "papers", "tier": "optional", "task": "PDF", "alt_of": "okular", "name": "Papers", "desc": "Lee, anota y firma PDF (con hq-sign desde Nautilus).",
     "status": "estable", "license": "GPL-2.0", "url": "https://apps.gnome.org/Papers/", "desktop": ["org.gnome.Papers.desktop"], "bin": "papers", "roles": ["pdf"],
     "src": { "arch": "papers", "fedora": "papers", "debian": "papers", "ubuntu": "papers", "suse": "papers", "flatpak": "org.gnome.Papers" } },
   { "id": "showtime", "tier": "optional", "task": "Vídeo", "alt_of": "haruna", "name": "Showtime", "desc": "Reproductor de vídeo de GNOME.",
@@ -126,7 +126,7 @@
     "src": { "arch": "zed", "flatpak": "dev.zed.Zed" }, "note": "El «zed» de Debian es otro programa: allí se usa Flathub." },
 
   { "id": "morrow", "tier": "destacada", "task": "Notas", "name": "Morrow", "desc": "Notas en Markdown local; abre tus bóvedas de Obsidian. Electron.",
-    "status": "beta", "license": "Apache-2.0", "url": "https://github.com/Aarav2709/Morrow", "desktop": ["hf-app-morrow.desktop", "morrow.desktop"], "bin": "morrow",
+    "status": "beta", "license": "Apache-2.0", "url": "https://github.com/Aarav2709/Morrow", "desktop": ["hq-app-morrow.desktop", "morrow.desktop"], "bin": "morrow",
     "src": { "appimage": { "repo": "Aarav2709/Morrow", "asset": "^Morrow-[0-9.]+\\.AppImage$" } },
     "note": "Sin paquetes de distro ni Flathub: AppImage de GitHub (v1.4.0 el 2026-11-07); también hay .deb." },
   { "id": "sung", "tier": "destacada", "task": "Música", "name": "Sung", "desc": "Reproductor Material 3 (Qt Quick): YouTube Music, archivos locales y letras sincronizadas.",
@@ -135,11 +135,11 @@
                         "deps": { "arch": "git base-devel cmake ninja python nodejs ffmpeg qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland qt6-imageformats" } } },
     "note": "No hay paquetes: se compila en ~/.local/src/sung y se instala en ~/.local (su scripts/install.sh, sin sudo). En otras distros: Qt ≥ 6.8, CMake ≥ 3.24, Ninja, Node 20+, Python con venv y FFmpeg." },
   { "id": "orchard", "tier": "destacada", "task": "Apple Music", "name": "Orchard", "desc": "Cliente no oficial de Apple Music y YouTube Music.",
-    "status": "beta", "license": "AGPL-3.0", "url": "https://github.com/SFG5453/Orchard", "desktop": ["hf-app-orchard.desktop"], "bin": "",
+    "status": "beta", "license": "AGPL-3.0", "url": "https://github.com/SFG5453/Orchard", "desktop": ["hq-app-orchard.desktop"], "bin": "",
     "src": { "flatpakBundle": { "repo": "SFG5453/Orchard", "asset": "^orchard-packages-[0-9.]+-linux-x64\\.flatpak$", "pre": true } },
     "note": "Beta (5.0.0-beta.9): paquete .flatpak de GitHub, instalado con flatpak --user; también .deb, .rpm y .pkg.tar.zst. No oficial: no está afiliado a Apple." },
   { "id": "heronite", "tier": "destacada", "task": "Juegos", "name": "Heronite", "desc": "Lanzador de juegos nativo en Rust: Steam, Epic, GOG y emuladores.",
-    "status": "beta", "license": "GPL-3.0", "url": "https://heronite.app", "desktop": ["hf-app-heronite.desktop", "heronite.desktop"], "bin": "heronite",
+    "status": "beta", "license": "GPL-3.0", "url": "https://heronite.app", "desktop": ["hq-app-heronite.desktop", "heronite.desktop"], "bin": "heronite",
     "src": { "appimage": { "repo": "RafaelGoulartB/Heronite", "asset": "^Heronite-x86_64\\.AppImage$" } },
     "note": "AppImage de GitHub (v1.3.0, firmado con minisign); también .pkg.tar.zst, .rpm y .deb." },
   { "id": "heroic", "tier": "destacada", "task": "Juegos", "alt_of": "heronite", "name": "Heroic", "desc": "Lanzador de Epic, GOG y Amazon: la opción estable.",

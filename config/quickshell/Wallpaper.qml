@@ -1,5 +1,5 @@
 // Fondo de pantalla dibujado por el propio shell (sustituye a swww).
-// hf-wallpaper escribe ~/.local/state/hyprfrijol/wallpaper.json y aquí se hace el fundido:
+// hq-wallpaper escribe ~/.local/state/hyprq/wallpaper.json y aquí se hace el fundido:
 //   { image, video, fadeMs, monitors: { "DP-1": "/ruta.jpg" } }   (monitors = fondo propio por pantalla)
 //   motions: { "DP-1": "/vídeo.mp4" } + motionOn: { "DP-1": true } = esa pantalla tiene vídeo propio y ya pinta
 // - Rotación: wallpaperRotateMin > 0 cambia el fondo cada N minutos (wallpaperRandom = al azar);
@@ -7,7 +7,7 @@
 // Si el fondo es un vídeo que reproduce mpvpaper, esta capa se oculta.
 // Ajustes › Fondos: wallpaperTransition ("fundido" | "ninguna"), wallpaperNoFullscreen (la rotación espera a que no
 // haya nada en pantalla completa), wallpaperPauseOn (pausa el fondo en movimiento: fullscreen | bateria | maximizada |
-// cubierto (las ventanas tapan ≥ 85 % de cada pantalla, en mosaico o flotantes) | juego | foco). wallpaperMotion / wallpaperMotionKind / wallpaperFps los aplica hf-wallpaper.
+// cubierto (las ventanas tapan ≥ 85 % de cada pantalla, en mosaico o flotantes) | juego | foco). wallpaperMotion / wallpaperMotionKind / wallpaperFps los aplica hq-wallpaper.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -17,7 +17,7 @@ import "services"
 PanelWindow {
     id: win
     WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.namespace: "hf-wallpaper"
+    WlrLayershell.namespace: "hq-wallpaper"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     // Con vídeo (mpvpaper, también en la capa Background) esta ventana debe ser transparente: al reiniciar el shell
@@ -204,12 +204,12 @@ PanelWindow {
     function syncPause() {
         if (paused === sentPause) return;
         sentPause = paused;
-        // Solo los reproductores de esta sesión (hf-wallpaper guarda sus pids: el global y los propios de cada
+        // Solo los reproductores de esta sesión (hq-wallpaper guarda sus pids: el global y los propios de cada
         // pantalla): ni otras sesiones ni otros usuarios
-        // La marca «paused» es para los reproductores que hf-wallpaper relance mientras tanto: nacen parados
+        // La marca «paused» es para los reproductores que hq-wallpaper relance mientras tanto: nacen parados
         Quickshell.execDetached(["sh", "-c", 'if [ "$2" = -STOP ]; then : > "$1/paused"; else rm -f "$1/paused"; fi 2>/dev/null
 for p in $(cat "$1"/motion*.pid 2>/dev/null); do kill "$2" "$p" 2>/dev/null; done',
-                                 "sh", Quickshell.env("XDG_RUNTIME_DIR") + "/hf-motion-" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"),
+                                 "sh", Quickshell.env("XDG_RUNTIME_DIR") + "/hq-motion-" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"),
                                  paused ? "-STOP" : "-CONT"]);
     }
     // Un fondo nuevo arranca otro reproductor: volver a aplicar la pausa
@@ -223,8 +223,8 @@ for p in $(cat "$1"/motion*.pid 2>/dev/null); do kill "$2" "$p" 2>/dev/null; don
     function rotate(cmd) {
         if (holdRotation) { pendingCmd = cmd; return; }
         pendingCmd = "";
-        Quickshell.execDetached(cmd === "hora" ? [Paths.script("hf-wallpaper"), "hora"]
-                                               : ["env", "HF_QUIET=1", Paths.script("hf-wallpaper"), cmd]);
+        Quickshell.execDetached(cmd === "hora" ? [Paths.script("hq-wallpaper"), "hora"]
+                                               : ["env", "HQ_QUIET=1", Paths.script("hq-wallpaper"), cmd]);
     }
     onHoldRotationChanged: if (!holdRotation && pendingCmd !== "") rotate(pendingCmd)
     readonly property int rotateMin: Number(Settings.get("wallpaperRotateMin", 0)) || 0

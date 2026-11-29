@@ -80,10 +80,10 @@ Overlay {
         }
     }
 
-    GlobalShortcut { appid: "hf"; name: "altnext"; description: "HyprFrijol: Alt + Tab (siguiente)"; onPressed: win.begin(1, "") }
-    GlobalShortcut { appid: "hf"; name: "altprev"; description: "HyprFrijol: Alt + Shift + Tab (anterior)"; onPressed: win.begin(-1, "") }
+    GlobalShortcut { appid: "hf"; name: "altnext"; description: "hyprQ: Alt + Tab (siguiente)"; onPressed: win.begin(1, "") }
+    GlobalShortcut { appid: "hf"; name: "altprev"; description: "hyprQ: Alt + Shift + Tab (anterior)"; onPressed: win.begin(-1, "") }
     GlobalShortcut {
-        appid: "hf"; name: "altapp"; description: "HyprFrijol: Alt + ` (misma app)"
+        appid: "hf"; name: "altapp"; description: "hyprQ: Alt + ` (misma app)"
         onPressed: {
             const cur = HyprClients.client(HyprClients.activeAddress) ?? HyprClients.byRecent[0];
             win.begin(1, cur?.class ?? "");

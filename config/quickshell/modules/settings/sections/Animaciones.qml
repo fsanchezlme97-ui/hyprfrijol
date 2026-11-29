@@ -1,7 +1,7 @@
 // Ajustes › Animaciones y efectos — movimiento (preset, velocidad, cambio de espacio), ventanas (sombras, resaltado,
 // atenuado de las inactivas) y desenfoque y rendimiento de los efectos (antes en Apariencia y en Energía).
 // Ajustes: animPreset, animado, animSpeed, workspaceAnim, shadows, activeBorder, dimInactive, blurQuality,
-// blurOnBattery, gameNoFx, blurAuto. Lo aplica scripts/hf-apply (y config/apply/10-look.py el desenfoque y las sombras).
+// blurOnBattery, gameNoFx, blurAuto. Lo aplica scripts/hq-apply (y config/apply/10-look.py el desenfoque y las sombras).
 // El modo juego (Super + Mayús + G) es Shell.setGameMode.
 import QtQuick
 import QtQuick.Layouts
@@ -129,7 +129,7 @@ ColumnLayout {
         }
     }
 
-    // Apps que no se transparentan sin foco (inactiveOpacityExclude → hf-apply: regla hf-opaque-apps)
+    // Apps que no se transparentan sin foco (inactiveOpacityExclude → hq-apply: regla hq-opaque-apps)
     Section {
         Layout.fillWidth: true
         visible: Settings.get("inactiveOpacity", 0) !== 1

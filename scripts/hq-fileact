@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""hq-fileact — acciones sobre archivos (las usa el menú «hyprQ» de Nautilus, config/nautilus/hyprq.py;
+sirven también en la terminal y para la IA).
+
+  hq-fileact actions <archivo…>          JSON: qué acciones valen para esos archivos y sus formatos de conversión
+  hq-fileact ai <archivo>                abre el asistente con el archivo: imagen adjunta; PDF → su 1.ª página como
+                                         imagen; texto → su contenido en la pregunta
+  hq-fileact sign <archivo>              «Firmar documentos» con ese PDF o imagen (hq-firmar)
+  hq-fileact ocr <archivo…>              texto de imágenes o PDF escaneados (tesseract, español + inglés) →
+                                         portapapeles + notificación
+  hq-fileact convert <formato> <archivo…>  imagen → png|jpg|webp|avif|pdf (ImageMagick) · vídeo → mp4|webm|gif|mp3
+                                         (ffmpeg) · audio → mp3|ogg|opus|flac|wav · PDF → png (una por página).
+                                         Deja el resultado al lado («foto.webp», «foto (1).webp» si ya existe)
+  hq-fileact wallpaper <archivo>         lo pone de fondo (hq-wallpaper <archivo>)
+  hq-fileact preview <archivo|carpeta>   JSON para la vista previa de Spotlight: {kind, image (miniatura), text (el
+                                         principio: texto, código, CSV, Word, Excel, LibreOffice), mono, rows [[clave,
+                                         valor]], actions}. Miniaturas en ~/.cache/hyprq/preview
+
+  --print   no ejecuta: imprime los comandos que usaría (pruebas)
+"""
+import hashlib, json, mimetypes, os, pathlib, re, shlex, shutil, subprocess, sys, tempfile, time, zipfile
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(os.environ.get("HQ_ROOT") or pathlib.Path(__file__).resolve().parent.parent)
+SCRIPTS = ROOT / "scripts"
+QS = ["qs", "-p", str(ROOT / "config/quickshell")]
+CACHE = pathlib.Path.home() / ".cache/hyprq"
+PRINT = "--print" in sys.argv
+ARGV = [a for a in sys.argv[1:] if a != "--print"]
+
+IMG = {"png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "avif", "heic", "heif", "jxl", "svg", "ico"}
+VID = {"mp4", "mkv", "webm", "mov", "avi", "m4v", "wmv", "flv", "mpg", "mpeg", "ogv"}
+AUD = {"mp3", "flac", "ogg", "oga", "opus", "wav", "m4a", "aac", "wma"}
+TXT = {"txt", "md", "markdown", "csv", "json", "log", "py", "sh", "lua", "qml", "js", "ts", "html", "css", "xml", "yaml", "yml", "toml", "ini", "conf", "rs", "c", "h", "cpp", "go"}
+TARGETS = {"image": ["png", "jpg", "webp", "avif", "pdf"], "video": ["mp4", "webm", "gif", "mp3"],
+           "audio": ["mp3", "ogg", "opus", "flac", "wav"], "pdf": ["png"]}
+LABELS = {"png": "PNG", "jpg": "JPG", "webp": "WebP", "avif": "AVIF", "pdf": "PDF", "mp4": "MP4 (H.264)", "webm": "WebM (VP9)",
+          "gif": "GIF animado", "mp3": "MP3 (solo audio)", "ogg": "OGG Vorbis", "opus": "Opus", "flac": "FLAC", "wav": "WAV"}
+WALL = IMG - {"svg", "ico", "heic", "heif"} | {"mp4", "webm", "mkv", "mov"}
+
+
+def kind(p):
+    ext = pathlib.Path(p).suffix.lower().lstrip(".")
+    if ext == "pdf": return "pdf"
+    if ext in IMG: return "image"
+    if ext in VID: return "video"
+    if ext in AUD: return "audio"
+    if ext in TXT: return "text"
+    m = mimetypes.guess_type(str(p))[0] or ""
+    return "text" if m.startswith("text/") else "image" if m.startswith("image/") else "video" if m.startswith("video/") \
+        else "audio" if m.startswith("audio/") else "other"
+
+
+def run(cmd, detach=False):
+    if PRINT:
+        print(" ".join(shlex.quote(str(c)) for c in cmd)); return 0
+    if detach:
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); return 0
+    return subprocess.run(cmd, stdin=subprocess.DEVNULL).returncode
+
+
+def notify(title, body="", icon="dialog-information"):
+    if PRINT:
+        print(f"# notificación: {title} — {body}"); return
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "hyprQ", "-i", icon, title, body], capture_output=True)
+
+
+def free_name(src, ext):
+    src = pathlib.Path(src)
+    out = src.with_suffix("." + ext)
+    i = 1
+    while out.exists() or out == src:
+        out = src.with_name(f"{src.stem} ({i}).{ext}"); i += 1
+    return out
+
+
+# ---------------------------------------------------------------- acciones
+def actions(files):
+    ks = [kind(f) for f in files]
+    one = len(files) == 1
+    conv = sorted(set.intersection(*[set(TARGETS.get(k, [])) for k in ks]) if ks else set(), key=lambda x: list(LABELS).index(x))
+    conv = [c for c in conv if not all(pathlib.Path(f).suffix.lower().lstrip(".") in (c, "jpeg" if c == "jpg" else c) for f in files)]
+    return {"ai": one,
+            "sign": one and ks[0] in ("pdf", "image"),
+            "ocr": all(k in ("image", "pdf") for k in ks),
+            "convert": [{"fmt": c, "label": LABELS[c]} for c in conv],
+            "wallpaper": one and pathlib.Path(files[0]).suffix.lower().lstrip(".") in WALL,
+            "kinds": ks}
+
+
+def do_ai(f):
+    f = pathlib.Path(f).resolve()
+    k = kind(f)
+    if k == "image":
+        arg = {"image": str(f)}
+    elif k == "pdf":
+        png = CACHE / "fileact" / (f.stem + "-p1.png")
+        if not PRINT: png.parent.mkdir(parents=True, exist_ok=True)
+        run([str(SCRIPTS / "hq-sign"), "render", str(f), "0", str(png), "--width", "1400"])
+        arg = {"image": str(png), "ask": f"Esta es la primera página del PDF «{f.name}». ¿De qué trata?"}
+    elif k == "text":
+        try: txt = f.read_text(errors="replace")[:6000]
+        except Exception: txt = ""
+        arg = {"ask": f"Explícame este archivo «{f.name}»:\n\n```\n{txt}\n```"}
+    elif f.suffix.lower().lstrip(".") in OFFICE and (txt := office_text(f, f.suffix.lower().lstrip("."))[:6000]):
+        arg = {"ask": f"Resúmeme este documento «{f.name}»:\n\n```\n{txt}\n```"}
+    else:
+        size = f.stat().st_size if f.exists() else 0
+        arg = {"ask": f"¿Qué es el archivo «{f.name}» ({mimetypes.guess_type(str(f))[0] or 'tipo desconocido'}, {size // 1024} KB) y con qué lo abro en Linux?"}
+    return run(QS + ["ipc", "call", "shell", "openWith", "ia", json.dumps(arg, ensure_ascii=False)])
+
+
+def do_sign(f):
+    return run([str(SCRIPTS / "hq-firmar"), str(pathlib.Path(f).resolve())], detach=True)
+
+
+def ocr_langs():
+    if PRINT: return "spa+eng"
+    try:
+        have = set(subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True, timeout=10).stdout.split())
+    except Exception:
+        have = set()
+    langs = [l for l in ("spa", "eng") if l in have]
+    return "+".join(langs) or "eng"
+
+
+def do_ocr(files):
+    if not shutil.which("tesseract") and not PRINT:
+        notify("Falta tesseract", "Instálalo para extraer texto (paquete tesseract y sus idiomas)", "dialog-error"); return 1
+    langs, parts = ocr_langs(), []
+    for f in files:
+        f = pathlib.Path(f).resolve()
+        if kind(f) != "pdf":
+            if PRINT:
+                run(["tesseract", str(f), "-", "-l", langs]); continue
+            r = subprocess.run(["tesseract", str(f), "-", "-l", langs], capture_output=True, text=True, timeout=180)
+            parts.append(r.stdout.strip()); continue
+        # PDF: una página cada vez en ~/.cache (un PDF grande a 300 ppp no cabe en /tmp, que suele ser RAM)
+        if PRINT:
+            run(["pdftoppm", "-r", "300", "-png", "-f", "N", "-l", "N", "-singlefile", str(f), "~/.cache/…/p"])
+            run(["tesseract", "p.png", "-", "-l", langs]); continue
+        CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="hq-ocr-", dir=CACHE))
+        try:
+            for n in range(1, 5000):
+                ok = subprocess.run(["pdftoppm", "-r", "300", "-png", "-f", str(n), "-l", str(n), "-singlefile", str(f), str(tmp / "p")],
+                                    capture_output=True, timeout=120).returncode == 0
+                if not ok or not (tmp / "p.png").exists():
+                    break                                    # pasada la última página
+                r = subprocess.run(["tesseract", str(tmp / "p.png"), "-", "-l", langs], capture_output=True, text=True, timeout=180)
+                parts.append(r.stdout.strip())
+                (tmp / "p.png").unlink(missing_ok=True)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    text = "\n\n".join(p for p in parts if p)
+    if PRINT:
+        print("wl-copy  # ← el texto"); notify("Texto copiado", "…"); return 0
+    if not text:
+        notify("No encontré texto", ", ".join(pathlib.Path(f).name for f in files), "dialog-warning"); return 1
+    subprocess.run(["wl-copy"], input=text, text=True)
+    notify(f"Texto copiado ({len(text)} caracteres)", text[:200] + ("…" if len(text) > 200 else ""), "edit-paste")
+    return 0
+
+
+def glob_escape(s):
+    return "".join(f"[{c}]" if c in "*?[" else c for c in s)
+
+
+def magick():
+    return ["magick"] if shutil.which("magick") or PRINT else ["convert"]
+
+
+def convert_cmd(src, fmt):
+    k, out = kind(src), free_name(src, fmt)
+    if k == "image":
+        if fmt == "jpg": return magick() + [f"{src}[0]" if pathlib.Path(src).suffix.lower() == ".gif" else str(src), "-background", "white", "-flatten", "-quality", "92", str(out)], out
+        return magick() + [str(src), str(out)], out
+    if k == "pdf" and fmt == "png":
+        src, i = pathlib.Path(src), 1
+        out = src.with_suffix("")
+        while list(out.parent.glob(glob_escape(out.name) + "-*.png")):   # no pisar las páginas de otra conversión
+            out = src.with_name(f"{src.stem} ({i})"); i += 1
+        return ["pdftoppm", "-r", "150", "-png", str(src), str(out)], pathlib.Path(str(out) + "-1.png")
+    ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(src)]
+    if fmt == "mp4": return ff + ["-c:v", "libx264", "-crf", "23", "-preset", "medium", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)], out
+    if fmt == "webm": return ff + ["-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-c:a", "libopus", str(out)], out
+    if fmt == "gif": return ff + ["-vf", "fps=12,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", "-loop", "0", str(out)], out
+    if fmt == "mp3": return ff + ["-vn", "-c:a", "libmp3lame", "-q:a", "2", str(out)], out
+    if fmt == "ogg": return ff + ["-vn", "-c:a", "libvorbis", "-q:a", "5", str(out)], out
+    if fmt == "opus": return ff + ["-vn", "-c:a", "libopus", "-b:a", "128k", str(out)], out
+    if fmt == "flac": return ff + ["-vn", "-c:a", "flac", str(out)], out
+    if fmt == "wav": return ff + ["-vn", "-c:a", "pcm_s16le", str(out)], out
+    raise SystemExit(f"hq-fileact: no sé convertir {pathlib.Path(src).name} a {fmt}")
+
+
+def do_convert(fmt, files):
+    fmt = fmt.lower().lstrip(".").replace("jpeg", "jpg")
+    done, bad = [], []
+    for f in files:
+        f = pathlib.Path(f).resolve()
+        if fmt not in TARGETS.get(kind(f), []):
+            bad.append(f.name); continue
+        if f.suffix.lower().lstrip(".").replace("jpeg", "jpg") == fmt:
+            continue   # ya está en ese formato (selección mixta)
+        cmd, out = convert_cmd(f, fmt)
+        if run(cmd) == 0: done.append(out.name)
+        else: bad.append(f.name)
+    if done: notify("Convertido a " + LABELS.get(fmt, fmt), ", ".join(done[:5]) + ("…" if len(done) > 5 else ""), "emblem-ok-symbolic")
+    if bad: notify("No se pudo convertir", ", ".join(bad[:5]), "dialog-error")
+    return 0 if not bad else 1
+
+
+def do_wallpaper(f):
+    return run([str(SCRIPTS / "hq-wallpaper"), str(pathlib.Path(f).resolve())], detach=True)
+
+
+# ---------------------------------------------------------------- vista previa (Spotlight)
+OFFICE = {"docx", "odt", "odp", "pptx", "xlsx", "ods"}
+DIRECT = {"png", "jpg", "jpeg", "webp", "gif", "bmp", "svg"}     # Qt los pinta tal cual
+# La vista previa se hace sola al elegir el archivo: ImageMagick solo con el decodificador de su extensión (un .png que
+# en realidad es PostScript o MVG no llega a Ghostscript ni a los delegados); con otra extensión, sin ImageMagick
+CODER = {"png": "PNG", "jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP", "gif": "GIF", "bmp": "BMP", "tif": "TIFF", "tiff": "TIFF",
+         "avif": "AVIF", "heic": "HEIC", "heif": "HEIC", "jxl": "JXL", "ico": "ICO"}
+
+
+def human(n):
+    for u in ("B", "KB", "MB", "GB"):
+        if n < 1024 or u == "GB":
+            return f"{n:.0f} {u}" if u == "B" else f"{n:.1f} {u}".replace(".", ",")
+        n /= 1024
+
+
+def out_of(cmd, timeout=6):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def zip_xml(z, name, limit=4 << 20):
+    """Un XML de dentro del zip, como mucho «limit» bytes (un zip bomba no se descomprime entero)."""
+    try:
+        with z.open(name) as fh:
+            return fh.read(limit).decode("utf-8", "replace")
+    except (KeyError, OSError, zipfile.BadZipFile):
+        return ""
+
+
+def xml_ends(x, want):
+    """Los elementos «want» (nombres sin espacio de nombres) ya cerrados, en orden, como (nombre, elemento). Solo los de
+    fuera: uno metido en otro no se vuelve a sacar (con anidados a propósito, sacar el texto de cada uno era
+    cuadrático), y cada uno se vacía tras usarlo. Lee el XML por trozos, así que parar pronto ahorra el resto; aguanta
+    el XML cortado por el límite de zip_xml. ElementTree no resuelve entidades externas."""
+    p = ET.XMLPullParser(("start", "end"))
+    depth = 0
+    try:
+        for i in range(0, len(x), 1 << 16):
+            p.feed(x[i:i + (1 << 16)])
+            for ev, e in p.read_events():
+                tag = e.tag.rsplit("}", 1)[-1]
+                if tag not in want:
+                    continue
+                depth += 1 if ev == "start" else -1
+                if ev == "end" and depth == 0:
+                    yield tag, e
+                    e.clear()
+    except ET.ParseError:
+        return
+
+
+def el_text(e):
+    return re.sub(r"\s+", " ", "".join(e.itertext())).strip()
+
+
+def office_text(p, ext, most=200):
+    """El principio de un documento de oficina, sin LibreOffice: párrafos (Word, Writer, presentaciones) o las primeras
+    filas de la primera hoja (Excel, Calc) separadas por tabuladores."""
+    try:
+        z = zipfile.ZipFile(p)
+    except (OSError, zipfile.BadZipFile):
+        return ""
+    out = []
+    with z:
+        if ext == "pptx":
+            slides = sorted((n for n in z.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", n)), key=lambda n: int(re.sub(r"\D", "", n)))
+            for n in slides[:8]:
+                out.append(" ".join(t for _, e in xml_ends(zip_xml(z, n), {"t"}) if (t := el_text(e))))
+        elif ext == "xlsx":
+            shared = [el_text(e) for _, e in xml_ends(zip_xml(z, "xl/sharedStrings.xml"), {"si"})]
+            for _, row in xml_ends(zip_xml(z, "xl/worksheets/sheet1.xml"), {"row"}):
+                cells = []
+                for c in [c for c in row if c.tag.endswith("}c")][:10]:
+                    v = next((x.text or "" for x in c if x.tag.endswith("}v")), None)
+                    val = el_text(c) if v is None else v.strip()
+                    if c.get("t") == "s" and val.isdigit() and int(val) < len(shared):
+                        val = shared[int(val)]
+                    cells.append(val)
+                out.append("\t".join(cells))
+                if len(out) >= 20: break
+        elif ext == "docx" or ext in ("odt", "odp", "ods"):
+            x = zip_xml(z, "word/document.xml" if ext == "docx" else "content.xml")
+            for tag, e in xml_ends(x, {"table-row"} if ext == "ods" else {"p"} if ext == "docx" else {"p", "h"}):
+                if ext == "ods":
+                    cells = [el_text(c) for c in e if c.tag.endswith("}table-cell")][:10]
+                    if any(cells): out.append("\t".join(cells))
+                    if len(out) >= 20: break
+                elif t := el_text(e):
+                    out.append(t)
+                    if len(out) >= most: break
+    return "\n".join(out)
+
+
+def prune(d, days=30):
+    """Borra las miniaturas que nadie ha mirado en `days` días; como mucho una vez al día (marca .pruned)."""
+    mark, now = d / ".pruned", time.time()
+    try:
+        if now - mark.stat().st_mtime < 86400:
+            return
+    except OSError:
+        pass
+    mark.touch()
+    for f in d.glob("*.png"):
+        try:
+            st = f.stat()
+            if now - max(st.st_atime, st.st_mtime) > days * 86400:
+                f.unlink()
+        except OSError:
+            pass
+
+
+def thumb_path(p, st):
+    d = CACHE / "preview"
+    d.mkdir(parents=True, exist_ok=True)
+    prune(d)
+    key = hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()[:20]
+    return d / f"{key}.png"
+
+
+def preview(f):
+    p = pathlib.Path(f).expanduser()
+    try:
+        st = p.stat()
+    except OSError:
+        return {"kind": "missing", "image": "", "text": "", "mono": False, "rows": [["Estado", "Ya no existe"]], "actions": {}}
+    when = time.strftime("%d/%m/%Y %H:%M", time.localtime(st.st_mtime))
+    if p.is_dir():
+        try:
+            names = sorted((e.name + ("/" if e.is_dir() else "") for e in os.scandir(p) if not e.name.startswith(".")), key=str.lower)
+        except OSError:
+            names = []
+        return {"kind": "dir", "image": "", "text": "\n".join(names[:14]) + ("\n…" if len(names) > 14 else ""), "mono": False,
+                "rows": [["Contiene", f"{len(names)} elementos"], ["Modificada", when]], "actions": {}}
+    ext = p.suffix.lower().lstrip(".")
+    k = "office" if ext in OFFICE else kind(p)
+    rows = [["Tamaño", human(st.st_size)], ["Modificado", when]]
+    res = {"kind": k, "image": "", "text": "", "mono": False, "rows": rows, "actions": actions([str(p)])}
+    th = thumb_path(p, st)
+    if k == "image":
+        ident = ["magick", "identify"] if magick() == ["magick"] else ["identify"]
+        src = f"{CODER[ext]}:{p}[0]" if ext in CODER else ""
+        dims = out_of(ident + ["-ping", "-format", "%w × %h", src]) if src else ""
+        if dims: rows.insert(0, ["Medidas", dims + " px"])
+        if ext in DIRECT:
+            res["image"] = str(p)
+        elif src:
+            if not th.exists():
+                out_of([*magick(), src, "-thumbnail", "640x640>", "PNG:" + str(th)], 10)
+            if th.exists(): res["image"] = str(th)
+    elif k == "pdf":
+        pages = re.search(r"^Pages:\s+(\d+)", out_of(["pdfinfo", str(p)]), re.M)
+        if pages: rows.insert(0, ["Páginas", pages.group(1)])
+        if not th.exists() and shutil.which("pdftoppm"):
+            out_of(["pdftoppm", "-png", "-singlefile", "-f", "1", "-l", "1", "-scale-to", "640", str(p), str(th.with_suffix(""))], 10)
+        if th.exists(): res["image"] = str(th)
+        else: res["text"] = out_of(["pdftotext", "-l", "1", str(p), "-"])[:3000]
+    elif k == "video":
+        dur = out_of(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)])
+        if dur: rows.insert(0, ["Duración", time.strftime("%H:%M:%S" if float(dur) >= 3600 else "%M:%S", time.gmtime(float(dur)))])
+        if not th.exists():
+            if shutil.which("ffmpegthumbnailer"):
+                out_of(["ffmpegthumbnailer", "-s", "640", "-i", str(p), "-o", str(th)], 10)
+            else:
+                out_of(["ffmpeg", "-v", "error", "-ss", "2", "-i", str(p), "-frames:v", "1", "-vf", "scale=640:-2", "-y", str(th)], 10)
+        if th.exists(): res["image"] = str(th)
+    elif k == "audio":
+        tags = out_of(["ffprobe", "-v", "error", "-show_entries", "format=duration:format_tags=title,artist,album", "-of", "json", str(p)])
+        try:
+            fm = json.loads(tags).get("format", {})
+            tg = {k2.lower(): v for k2, v in (fm.get("tags") or {}).items()}
+            if fm.get("duration"): rows.insert(0, ["Duración", time.strftime("%M:%S", time.gmtime(float(fm["duration"])))])
+            res["text"] = "\n".join(x for x in (tg.get("title"), tg.get("artist"), tg.get("album")) if x)
+        except (ValueError, AttributeError):
+            pass
+    elif k == "office":
+        res["text"] = office_text(p, ext)[:3000]
+        res["mono"] = ext in ("xlsx", "ods")
+    elif k == "text":
+        try:
+            with open(p, "rb") as fh:
+                raw = fh.read(16384)
+            if b"\0" in raw[:4096]:
+                res["kind"] = "other"
+            else:
+                t = raw.decode("utf-8", "replace")
+                res["text"] = "\n".join(t.splitlines()[:60])[:4000]
+                res["mono"] = ext not in ("txt", "md", "markdown")
+                rows.insert(0, ["Líneas", str(t.count("\n") + (not t.endswith("\n"))) + ("+" if len(raw) == 16384 else "")])
+        except OSError:
+            pass
+    if not res["image"] and not res["text"]:
+        rows.insert(0, ["Tipo", mimetypes.guess_type(str(p))[0] or "desconocido"])
+    return res
+
+
+def main():
+    if not ARGV or ARGV[0] in ("-h", "--help"):
+        print(__doc__); return 0
+    c, rest = ARGV[0], ARGV[1:]
+    if c == "actions" and rest: print(json.dumps(actions(rest), ensure_ascii=False)); return 0
+    if c == "ai" and len(rest) == 1: return do_ai(rest[0])
+    if c == "sign" and len(rest) == 1: return do_sign(rest[0])
+    if c == "ocr" and rest: return do_ocr(rest)
+    if c == "convert" and len(rest) >= 2: return do_convert(rest[0], rest[1:])
+    if c == "wallpaper" and len(rest) == 1: return do_wallpaper(rest[0])
+    if c == "preview" and len(rest) == 1: print(json.dumps(preview(rest[0]), ensure_ascii=False)); return 0
+    print(f"hq-fileact: orden no válida: {' '.join(ARGV)} (hq-fileact --help)", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

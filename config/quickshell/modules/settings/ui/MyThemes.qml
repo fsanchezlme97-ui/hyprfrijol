@@ -1,9 +1,9 @@
-// Ajustes › Apariencia › Mis temas: los temas propios (scripts/hf-theme; pares oscuro + claro con group "propio"
-// en ~/.config/hyprfrijol/palettes-user.json, que Apariencia ya lee como userPals) y el creador: códigos hex o una
+// Ajustes › Apariencia › Mis temas: los temas propios (scripts/hq-theme; pares oscuro + claro con group "propio"
+// en ~/.config/hyprq/palettes-user.json, que Apariencia ya lee como userPals) y el creador: códigos hex o una
 // imagen (paleta con los códigos escritos → tesseract; foto → matugen) → vista previa oscura y clara con el
 // contraste ya corregido → Guardar o Descartar. Cada tema se exporta a Descargas y se importa desde un .json.
 // La vista previa es la barra y el centro de control con esos colores (ThemeMockup), en oscuro y en claro.
-// «Editar colores» cambia cada papel (fondo, acento, texto…) a mano; cada cambio pasa por `hf-theme check` (contraste
+// «Editar colores» cambia cada papel (fondo, acento, texto…) a mano; cada cambio pasa por `hq-theme check` (contraste
 // corregido y sus notas) y lo que se ve es lo que se guarda. «Editar» en un tema guardado lo abre aquí; si se guarda
 // con otro nombre, sustituye al anterior ("replace").
 //   MyThemes { pals: root.pals; current: root.paletteKey; themeMode: root.themeMode; onPicked: (k, mode) => … }
@@ -23,7 +23,7 @@ Section {
     signal picked(string key, string mode)
     readonly property var own: Object.keys(pals).filter(k => pals[k].group === "propio" && !pals[k].variant)
 
-    property var preview: null       // salida de «hf-theme make»
+    property var preview: null       // salida de «hq-theme make»
     property string msg: ""
     property bool msgErr: false
     property string image: ""
@@ -36,7 +36,7 @@ Section {
         ["sc", "Selección"], ["onSc", "Texto de la selección"], ["ter", "Terciario"],
         ["t", "Texto"], ["tv", "Texto secundario"], ["o", "Bordes"], ["ov", "Separadores"]
     ]
-    // Un color cambiado a mano: se pinta ya y, medio segundo después, `hf-theme check` corrige el contraste
+    // Un color cambiado a mano: se pinta ya y, medio segundo después, `hq-theme check` corrige el contraste
     function setRole(side, k, hex) {
         if (!preview || !/^#[0-9A-Fa-f]{6}$/.test(hex)) return;
         const p = Object.assign({}, preview);
@@ -48,7 +48,7 @@ Section {
         id: checkT
         interval: 500
         onTriggered: {
-            checker.command = ["sh", "-c", 'printf "%s" "$1" | "$2" check -', "sh", JSON.stringify(root.preview), Paths.script("hf-theme")];
+            checker.command = ["sh", "-c", 'printf "%s" "$1" | "$2" check -', "sh", JSON.stringify(root.preview), Paths.script("hq-theme")];
             checker.running = true;
         }
     }
@@ -77,7 +77,7 @@ Section {
         checkT.restart();
     }
 
-    function run(args, onDone) { job.onDone = onDone; job.command = [Paths.script("hf-theme")].concat(args); job.running = true; }
+    function run(args, onDone) { job.onDone = onDone; job.command = [Paths.script("hq-theme")].concat(args); job.running = true; }
     function say(t, err) { msg = t; msgErr = !!err; }
     Process {
         id: job
@@ -85,7 +85,7 @@ Section {
         stdout: StdioCollector {
             onStreamFinished: {
                 let j = null;
-                try { j = JSON.parse(text); } catch (e) { root.say("No se pudo leer la respuesta de hf-theme.", true); return; }
+                try { j = JSON.parse(text); } catch (e) { root.say("No se pudo leer la respuesta de hq-theme.", true); return; }
                 if (j && j.error) { root.say(j.error, true); return; }
                 if (job.onDone) job.onDone(j);
             }
@@ -94,7 +94,7 @@ Section {
     Process {
         id: picker
         property string mode: "image"
-        command: [Paths.script("hf-pickfile"), "--title", mode === "image" ? "Imagen para el tema" : "Tema de HyprFrijol",
+        command: [Paths.script("hq-pickfile"), "--title", mode === "image" ? "Imagen para el tema" : "Tema de hyprQ",
                   "--filter", mode === "image" ? "Imágenes|*.png *.jpg *.jpeg *.webp" : "Temas|*.json"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -269,7 +269,7 @@ Section {
                 onClicked: {
                     const p = Object.assign({}, root.preview, nameField.text.trim() ? { name: nameField.text.trim() } : {},
                                             root.editingKey ? { replace: root.editingKey } : {});
-                    saver.command = ["sh", "-c", 'printf "%s" "$1" | "$2" save -', "sh", JSON.stringify(p), Paths.script("hf-theme")];
+                    saver.command = ["sh", "-c", 'printf "%s" "$1" | "$2" save -', "sh", JSON.stringify(p), Paths.script("hq-theme")];
                     saver.running = true;
                 }
             }

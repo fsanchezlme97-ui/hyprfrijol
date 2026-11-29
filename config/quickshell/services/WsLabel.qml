@@ -42,7 +42,7 @@ Singleton {
         return s === "japonesa" ? japanese(n) : s === "romana" ? roman(n) : s === "puntos" ? "•" : String(n);
     }
     readonly property bool perMonitor: Settings.get("wsPerMonitor", true) !== false
-    // Mismo orden que HF.wsOrder (config/hypr/frijol/workspaces.lua): la principal (la guardada si está conectada; si
+    // Mismo orden que HF.wsOrder (config/hypr/hq/workspaces.lua): la principal (la guardada si está conectada; si
     // no, la más grande conectada), las demás de Ajustes por nombre (no la principal guardada) y las nuevas por id
     readonly property var groups: {
         const mons = Hyprland.monitors.values;

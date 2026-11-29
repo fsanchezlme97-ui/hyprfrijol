@@ -35,8 +35,8 @@ Scope {
         const want = on ? nlTemp : 0;
         if (want === nlApplied) return;
         nlApplied = want; nlOn = on;
-        // hf-sunset: solo el hyprsunset de esta sesión (una prueba anidada no apaga el de la tuya)
-        Quickshell.execDetached(on ? [Paths.script("hf-sunset"), "set", String(nlTemp)] : [Paths.script("hf-sunset"), "off"]);
+        // hq-sunset: solo el hyprsunset de esta sesión (una prueba anidada no apaga el de la tuya)
+        Quickshell.execDetached(on ? [Paths.script("hq-sunset"), "set", String(nlTemp)] : [Paths.script("hq-sunset"), "off"]);
     }
     onNlModeChanged: nightTick()
     onNlTempChanged: { nlApplied = -1; nightTick(); }
@@ -119,15 +119,15 @@ Scope {
 
     // ---------- una vez por sesión: teclado en pantalla, audio mono, EasyEffects y fondo al iniciar ----------
     Timer {
-        running: !Quickshell.env("HF_TRY")
+        running: !Quickshell.env("HQ_TRY")
         interval: 3000
         onTriggered: {
-            const c = ['m="${XDG_RUNTIME_DIR:-/tmp}/hf-session-started"; [ -e "$m" ] && exit 0; touch "$m"'];
+            const c = ['m="${XDG_RUNTIME_DIR:-/tmp}/hq-session-started"; [ -e "$m" ] && exit 0; touch "$m"'];
             if (Settings.get("osk", false)) c.push("(command -v wvkbd-mobintl >/dev/null && setsid wvkbd-mobintl -H 0 >/dev/null 2>&1 &) || (command -v squeekboard >/dev/null && setsid squeekboard >/dev/null 2>&1 &)");
-            if (Settings.get("monoAudio", false)) c.push("pactl list short sinks | grep -q hf-mono || { s=$(pactl get-default-sink); pactl load-module module-remap-sink sink_name=hf-mono sink_properties=device.description=Mono master=$s channels=2 channel_map=mono,mono >/dev/null && pactl set-default-sink hf-mono; }");
+            if (Settings.get("monoAudio", false)) c.push("pactl list short sinks | grep -q hq-mono || { s=$(pactl get-default-sink); pactl load-module module-remap-sink sink_name=hq-mono sink_properties=device.description=Mono master=$s channels=2 channel_map=mono,mono >/dev/null && pactl set-default-sink hq-mono; }");
             if (Settings.get("noiseSuppression", false)) c.push("pgrep -x easyeffects >/dev/null || setsid easyeffects --gapplication-service >/dev/null 2>&1 &");
             if (Settings.get("wallpaperOnStart", false))
-                c.push("sleep 2; HF_QUIET=1 " + Paths.script("hf-wallpaper") + (Settings.get("wallpaperRandom", false) ? " random" : " next"));
+                c.push("sleep 2; HQ_QUIET=1 " + Paths.script("hq-wallpaper") + (Settings.get("wallpaperRandom", false) ? " random" : " next"));
             Quickshell.execDetached(["sh", "-c", c.join("\n")]);
         }
     }
@@ -176,7 +176,7 @@ Scope {
                     implicitHeight: 2
                     exclusionMode: ExclusionMode.Ignore
                     WlrLayershell.layer: WlrLayer.Overlay
-                    WlrLayershell.namespace: "hf-hotcorner"
+                    WlrLayershell.namespace: "hq-hotcorner"
                     anchors {
                         top: corner.modelData[0] === "t"
                         bottom: corner.modelData[0] === "b"

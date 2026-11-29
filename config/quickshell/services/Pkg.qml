@@ -38,7 +38,7 @@ Singleton {
     property var installed: ({})        // paquete o id de Flatpak → true (pacman -Qq / dpkg / rpm + flatpak list)
     property var bins: ({})             // ejecutable → true (apps instaladas con script)
     property var syncDb: null           // paquetes del catálogo que están en los repos (pacman -Slq); null = sin saber
-    property var updates: ({ repo: {}, aur: {}, flatpak: {} })   // nombre → versión nueva (hf-updates cached)
+    property var updates: ({ repo: {}, aur: {}, flatpak: {} })   // nombre → versión nueva (hq-updates cached)
     property var catalog: ({ categories: [], profiles: [], tools: [] })
 
     // ---------- fuentes ----------
@@ -133,7 +133,7 @@ Singleton {
     // Instalar paru (CachyOS lo trae en sus repos; en Arch se compila paru-bin desde AUR)
     function helperCmds(): var {
         return canParu ? ["sudo pacman -S --needed paru"]
-            : ["sudo pacman -S --needed base-devel git", "rm -rf /tmp/hf-paru && git clone https://aur.archlinux.org/paru-bin.git /tmp/hf-paru", "(cd /tmp/hf-paru && makepkg -si)"];
+            : ["sudo pacman -S --needed base-devel git", "rm -rf /tmp/hq-paru && git clone https://aur.archlinux.org/paru-bin.git /tmp/hq-paru", "(cd /tmp/hq-paru && makepkg -si)"];
     }
     function flatpakCmds(): var {
         const pm = { arch: "sudo pacman -S --needed flatpak", debian: "sudo apt install flatpak", fedora: "sudo dnf install flatpak", suse: "sudo zypper install flatpak" }[family];
@@ -146,7 +146,7 @@ Singleton {
         const out = [];
         const repo = by("repo"), aurPk = by("aur"), fl = by("flatpak");
         if (opts.snapshot !== false && root.snapper && (repo.length || aurPk.length))
-            out.push("sudo snapper -c root create -c important -d 'hyprfrijol: antes de instalar aplicaciones'");
+            out.push("sudo snapper -c root create -c important -d 'hyprq: antes de instalar aplicaciones'");
         if (family === "arch") {
             if (aurPk.length) {
                 const h = root.aur || "paru";
@@ -185,11 +185,11 @@ Singleton {
         return "";
     }
     function uninstall(t): void { const c = uninstallCmd(t); if (c) { runInTerminal(c, "Desinstalar " + (t.name ?? "")); refreshSoon.restart(); } }
-    // Actualizar: Arch no admite actualizaciones parciales, así que lo de los repos actualiza todo (hf-updates run)
+    // Actualizar: Arch no admite actualizaciones parciales, así que lo de los repos actualiza todo (hq-updates run)
     function update(t): void {
         const u = updateFor(t);
         if (!u) return;
-        if (u.key === "repo") Quickshell.execDetached([Paths.script("hf-updates"), "run"].concat(Settings.get("updatesSnapshot", true) !== false ? ["--snapshot"] : []));
+        if (u.key === "repo") Quickshell.execDetached([Paths.script("hq-updates"), "run"].concat(Settings.get("updatesSnapshot", true) !== false ? ["--snapshot"] : []));
         else if (u.key === "aur") runInTerminal((root.aur || "paru") + " -S " + u.pkg, "Actualizar " + (t.name ?? ""));
         else if (u.key === "flatpak") runInTerminal("flatpak update " + u.pkg, "Actualizar " + (t.name ?? ""));
         refreshSoon.restart();
@@ -213,18 +213,18 @@ Singleton {
     function runInTerminal(cmd: string, title: string): void {
         // El título va como argumento ($1), no dentro del texto de bash: un nombre de app con $(…) no se ejecuta
         const script = "printf '\\033[1m%s\\033[0m\\n\\n' \"$1\""
-            // «En curso» del centro de notificaciones, con aviso al terminar (hf-jobs: $2; $3 = el título)
+            // «En curso» del centro de notificaciones, con aviso al terminar (hq-jobs: $2; $3 = el título)
             + "; J=$(\"$2\" start \"$3\" $$); set -x; " + cmd + "; c=$?; set +x; \"$2\" done \"$J\" $c; echo; read -n1 -rsp 'Listo. Pulsa una tecla para cerrar…'";
         const t = Settings.get("terminal", "") || root.terminal;   // la de Ajustes › Predeterminadas; si no, la que haya
-        const args = t === "foot" ? ["foot", "-T", title || "HyprFrijol", "bash", "-c", script]
-                   : t === "alacritty" ? ["alacritty", "-T", title || "HyprFrijol", "-e", "bash", "-c", script]
+        const args = t === "foot" ? ["foot", "-T", title || "hyprQ", "bash", "-c", script]
+                   : t === "alacritty" ? ["alacritty", "-T", title || "hyprQ", "-e", "bash", "-c", script]
                    : t === "ghostty" ? ["ghostty", "-e", "bash", "-c", script]
                    : t === "wezterm" ? ["wezterm", "start", "--", "bash", "-c", script]
                    : t === "konsole" ? ["konsole", "-e", "bash", "-c", script]
                    : t === "kgx" || t === "gnome-console" ? ["kgx", "-e", "bash", "-c", script]
                    : t === "ptyxis" ? ["ptyxis", "--", "bash", "-c", script]
-                   : [t, "-T", title || "HyprFrijol", "bash", "-c", script];   // kitty
-        Quickshell.execDetached(args.concat(["hf", "HyprFrijol · " + (title || "Terminal"), Paths.script("hf-jobs"), title || "Terminal"]));
+                   : [t, "-T", title || "hyprQ", "bash", "-c", script];   // kitty
+        Quickshell.execDetached(args.concat(["hf", "hyprQ · " + (title || "Terminal"), Paths.script("hq-jobs"), title || "Terminal"]));
     }
 
     function refresh(): void { probe.running = true; cachedUpd.running = true; }
@@ -243,7 +243,7 @@ Singleton {
         if (!probed || family !== "arch" || !(catalog.tools ?? []).length) return;
         const all = ["paru", "yay", "flatpak"];
         catalog.tools.forEach(t => { const p = t.pkgs ?? {}; all.push(...names(p.pacman), ...names(p.aur)); });
-        sync.command = ["bash", "-c", "pacman -Slq 2>/dev/null | grep -Fx -f <(printf '%s\\n' \"$@\")", "hf-sync"].concat([...new Set(all)]);
+        sync.command = ["bash", "-c", "pacman -Slq 2>/dev/null | grep -Fx -f <(printf '%s\\n' \"$@\")", "hq-sync"].concat([...new Set(all)]);
         sync.running = true;
     }
     Process {
@@ -285,11 +285,11 @@ Singleton {
             }
         }
     }
-    // Actualizaciones pendientes: el último resultado de hf-updates (no comprueba ni usa la red)
+    // Actualizaciones pendientes: el último resultado de hq-updates (no comprueba ni usa la red)
     Process {
         id: cachedUpd
         running: true
-        command: [Paths.script("hf-updates"), "cached"]
+        command: [Paths.script("hq-updates"), "cached"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -314,7 +314,7 @@ Singleton {
     }
     function startSearch(): void {
         srch.ran = query;
-        srch.command = ["bash", "-c", searchScript, "hf-search", query, family, aur, root.flatpak ? "1" : ""];
+        srch.command = ["bash", "-c", searchScript, "hq-search", query, family, aur, root.flatpak ? "1" : ""];
         srch.running = true;
     }
     readonly property string searchScript: "export LC_ALL=C; set -f; q=$1; fam=$2; aur=$3\n"

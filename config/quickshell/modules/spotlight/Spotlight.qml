@@ -47,7 +47,7 @@ Overlay {
     property var usage: ({ counts: {}, pinned: [] })
     property var calc: ({ expr: "", result: "", ok: false, busy: false })
     property var files: []
-    property var recipes: []            // recetas del asistente (hf-ai recipes; se recargan al abrir)
+    property var recipes: []            // recetas del asistente (hq-ai recipes; se recargan al abrir)
     property var aiImages: []           // «?»: imágenes pegadas con Ctrl+V (van al panel de la IA con la pregunta)
     property bool filesBusy: false
     property string mode: "search"      // "search" | "apps" (Todas las apps)
@@ -64,7 +64,7 @@ Overlay {
                                                : items[Math.max(0, Math.min(sel, items.length - 1))] ?? null
     // Solo se calculan con el menú abierto (buscar la app en el catálogo de la tienda cuesta)
     readonly property var moreActions: moreMode && cur ? actionsOf(cur) : []
-    // Vista previa del archivo elegido (hf-fileact preview): miniatura o el principio del texto, datos y acciones
+    // Vista previa del archivo elegido (hq-fileact preview): miniatura o el principio del texto, datos y acciones
     property var prev: ({})
     readonly property bool prevHere: cur?.kind === "file" && prev.path === cur.path
     onCurChanged: if (cur?.kind === "file" && prev.path !== cur.path) prevTimer.restart()
@@ -90,7 +90,7 @@ Overlay {
     }
     Process {
         id: recipeProc
-        command: [Paths.script("hf-ai"), "recipes"]
+        command: [Paths.script("hq-ai"), "recipes"]
         stdout: StdioCollector { onStreamFinished: { try { spot.recipes = JSON.parse(text); } catch (e) { spot.recipes = []; } } }
     }
     function setMode(m) {
@@ -278,7 +278,7 @@ Overlay {
                       sub: (due ? "vence el " + due : "sin fecha") + " · se ve en la agenda", text: text, due: due, hint: "↵",
                       det: [["Fecha", "Añade «mañana» o AAAA-MM-DD al final"], ["Dónde", "Agenda (Super + C)"]] }];
         }
-        // descargar <dirección…> (o pegar una dirección sola): a la cola de descargas (scripts/hf-download)
+        // descargar <dirección…> (o pegar una dirección sola): a la cola de descargas (scripts/hq-download)
         const dlm = /^(descargar|bajar)(\s+|$)(.*)$/i.exec(q);
         const bareUrl = /^https?:\/\/\S+$/.test(q);
         if (dlm || bareUrl) {
@@ -465,7 +465,7 @@ Overlay {
             for (const da of (it.entry.actions ?? [])) a.push({ label: da.name, run: () => { da.execute(); Shell.close(); } });
             const id = String(it.entry.id ?? "");
             a.push({ label: DockPins.isPinned(id) ? "Quitar del dock" : "Fijar en el dock", run: () => { DockPins.toggle(id); moreMode = false; } });
-            a.push({ label: "Mostrar el archivo .desktop", run: () => { Shell.exec([Paths.script("hf-appfile"), "show", id]); Shell.close(); } });
+            a.push({ label: "Mostrar el archivo .desktop", run: () => { Shell.exec([Paths.script("hq-appfile"), "show", id]); Shell.close(); } });
             const tool = storeToolOf(it.entry);
             if (tool) a.push({ label: "Ver en el Centro de aplicaciones", run: () => Shell.open("herramientas", "app:" + tool.id) });
             a.push({ label: "Desinstalar…", run: () => uninstallApp(it.entry, tool) });
@@ -497,7 +497,7 @@ Overlay {
     // Acciones rápidas de un archivo según su tipo (las de la vista previa; también en Ctrl K)
     function fileActs(it) {
         if (!prevHere || it.isDir) return [];
-        const x = prev.actions ?? {}, f = it.path, fa = Paths.script("hf-fileact");
+        const x = prev.actions ?? {}, f = it.path, fa = Paths.script("hq-fileact");
         const go = cmd => () => { Shell.exec(cmd); Shell.close(); };
         const a = [];
         if (x.ai) a.push({ short: "Resumir", icon: "sparkle", label: "Preguntar a la IA por el archivo", run: go([fa, "ai", f]) });
@@ -515,7 +515,7 @@ Overlay {
     function uninstallApp(e, tool) {
         Shell.close();
         if (tool && Pkg.uninstallCmd(tool) !== "") { Pkg.uninstall(tool); return; }
-        Pkg.runInTerminal(Paths.script("hf-appfile") + " uninstall '" + String(e.id).replace(/'/g, "'\\''") + "'", "Desinstalar " + (e.name ?? ""));
+        Pkg.runInTerminal(Paths.script("hq-appfile") + " uninstall '" + String(e.id).replace(/'/g, "'\\''") + "'", "Desinstalar " + (e.name ?? ""));
     }
 
     // ---------- ejecutar ----------
@@ -553,7 +553,7 @@ Overlay {
             break;
         case "snapshot":
             Quickshell.execDetached(["sh", "-c",
-                'd="HyprFrijol · manual"; ' +
+                'd="hyprQ · manual"; ' +
                 'if n=$(snapper -c root create -p -d "$d" 2>&1) || n=$(pkexec snapper -c root create -p -d "$d" 2>&1); then ' +
                 '  notify-send -a "Restauración" -i drive-harddisk "Punto de restauración creado" "Snapshot #$n · snapper"; ' +
                 'else notify-send -u critical -a "Restauración" "No se pudo crear el punto de restauración" "$n"; fi']);
@@ -582,7 +582,7 @@ Overlay {
         case "download": Downloads.add(it.urls, it.dlType, it.dlType === "audio" ? Settings.get("downloadsAudioFormat", "mp3") : ""); Shell.open("w-descargas"); break;
         case "dlqueue": Shell.open("w-descargas"); break;
         case "task": if (it.text) { Tasks.add(it.text, it.due); Shell.close(); } break;
-        case "recipe": Shell.close(); Quickshell.execDetached([Paths.script("hf-ai"), "recipe", it.rid]); break;
+        case "recipe": Shell.close(); Quickshell.execDetached([Paths.script("hq-ai"), "recipe", it.rid]); break;
         }
     }
     function runIndex(i) { sel = i; runItem(items[i]); }
@@ -610,10 +610,10 @@ Overlay {
         if (q.startsWith("/") && q.slice(1).trim()) { filesBusy = true; fileTimer.restart(); }
         else { fileTimer.stop(); fileProc.running = false; filesBusy = false; files = []; }
     }
-    // «?» + Ctrl V: si el portapapeles tiene una imagen se adjunta (hf-ai attach clipboard); si no, se pega el texto
+    // «?» + Ctrl V: si el portapapeles tiene una imagen se adjunta (hq-ai attach clipboard); si no, se pega el texto
     Process {
         id: aiPaste
-        command: [Paths.script("hf-ai"), "attach", "clipboard"]
+        command: [Paths.script("hq-ai"), "attach", "clipboard"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let r = {};
@@ -641,7 +641,7 @@ Overlay {
         onTriggered: if (spot.cur?.kind === "file") {
             prevProc.running = false;
             prevProc.path = spot.cur.path;
-            prevProc.command = ["sh", "-c", 'printf "%s\\n" "$1"; exec timeout 15 "$2" preview "$1"', "sh", spot.cur.path, Paths.script("hf-fileact")];
+            prevProc.command = ["sh", "-c", 'printf "%s\\n" "$1"; exec timeout 15 "$2" preview "$1"', "sh", spot.cur.path, Paths.script("hq-fileact")];
             prevProc.running = true;
         }
     }

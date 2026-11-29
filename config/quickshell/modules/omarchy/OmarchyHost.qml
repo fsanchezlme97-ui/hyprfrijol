@@ -1,10 +1,10 @@
-// Anfitrión de los plugins de Omarchy (capa de compatibilidad; ver services/OmarchyPlugins.qml y scripts/hf-plugin).
+// Anfitrión de los plugins de Omarchy (capa de compatibilidad; ver services/OmarchyPlugins.qml y scripts/hq-plugin).
 //   service                → se carga al arrancar (una vez) y vive mientras esté activado
-//   panel · overlay · menu → vistas de hyprfrijol: Shell.open("omarchy:<id>", payload) / Shell.close()
+//   panel · overlay · menu → vistas de hyprq: Shell.open("omarchy:<id>", payload) / Shell.close()
 //   bar-widget             → bar/OmarchySlot.qml (hueco de la barra, Ajustes › Plugins de Omarchy)
 //   bar (barra completa)   → no soportado
 // IPC (= `omarchy-shell shell summon|hide|toggle <id> [payload]` de Omarchy):
-//   qs -p <repo>/config/quickshell ipc call omarchy summon <id> '<payload>'   (o hf-plugin summon <id>)
+//   qs -p <repo>/config/quickshell ipc call omarchy summon <id> '<payload>'   (o hq-plugin summon <id>)
 //   qs -p <repo>/config/quickshell ipc call shell open omarchy:<id>           (lo mismo, sin payload)
 import QtQuick
 import Quickshell

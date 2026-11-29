@@ -1,6 +1,6 @@
 // Comprobación de actualizaciones en segundo plano (updatesMode, ver Updates.qml): a los 5 min de entrar y cada 6 h
-// ejecuta `hf-updates check` y avisa si hay más que la última vez. Siempre cargado; la vista «actualizaciones»
-// (Updates.qml) se carga al abrirla y lee el resultado con `hf-updates cached`.
+// ejecuta `hq-updates check` y avisa si hay más que la última vez. Siempre cargado; la vista «actualizaciones»
+// (Updates.qml) se carga al abrirla y lee el resultado con `hq-updates cached`.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -9,7 +9,7 @@ import "../.."
 Scope {
     id: root
     readonly property string mode: Settings.get("updatesMode", "avisar")
-    // el último número avisado sobrevive a los reinicios del shell (cada hf-apply): si no, se volvía a avisar
+    // el último número avisado sobrevive a los reinicios del shell (cada hq-apply): si no, se volvía a avisar
     property int lastNotified: -1
     FileView {
         id: notified
@@ -27,12 +27,12 @@ Scope {
     Process {
         id: bgCheck
         // En segundo plano y con la menor prioridad: checkupdates, paru -Qua, flatpak y fwupd a la vez se notaban
-        command: ["nice", "-n", "19", Paths.script("hf-updates"), "check"]
+        command: ["nice", "-n", "19", Paths.script("hq-updates"), "check"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let r = {};
                 try { r = JSON.parse(text) || {}; } catch (e) { return; }
-                if (root.mode === "auto" && (r.flatpak ?? []).length) Quickshell.execDetached([Paths.script("hf-updates"), "flatpak"]);
+                if (root.mode === "auto" && (r.flatpak ?? []).length) Quickshell.execDetached([Paths.script("hq-updates"), "flatpak"]);
                 const n = (r.total ?? 0) - (root.mode === "auto" ? (r.flatpak ?? []).length : 0);
                 if (n > 0 && n > root.lastNotified && Shell.view !== "actualizaciones")
                     // timeout: notify-send -A espera al cierre del aviso, que no llega si el shell se reinicia

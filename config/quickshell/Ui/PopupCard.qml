@@ -1,6 +1,6 @@
 // Compatibilidad con Omarchy · qs.Ui.PopupCard: tarjeta emergente pegada a un elemento de la barra.
 //   PopupCard { anchorItem: boton; bar: root.bar; open: …; contentWidth: …; contentHeight: …; …contenido… }
-// En hyprfrijol es un PopupWindow anclado al elemento (el compositor lo coloca junto a la barra, en el lado que
+// En hyprq es un PopupWindow anclado al elemento (el compositor lo coloca junto a la barra, en el lado que
 // toque según su posición) con el fondo de los paneles del tema. KeyboardPanel es lo mismo con el teclado.
 import QtQuick
 import Quickshell

@@ -1,20 +1,20 @@
-# AGENTS.md — HyprFrijol
+# AGENTS.md — hyprQ
 
 Rice/shell para **Hyprland ≥ 0.57** (config en Lua) + **Quickshell ≥ 0.3**, escrito en español.
 
-Esta guía es para agentes de código (Claude Code, Codex, OpenCode, etc.) que modifiquen HyprFrijol.
+Esta guía es para agentes de código (Claude Code, Codex, OpenCode, etc.) que modifiquen hyprQ.
 
 ## Identidad del proyecto
 
 - Qué entra y qué no: `docs/ALCANCE.md`.
-- HyprFrijol no es una distro: es un rice que corre como sesión aparte sin tocar la configuración normal de Hyprland del usuario.
-- Cada función tiene un script o comando que funciona solo (`hf-*`); Quickshell es solo la cara visual.
-- La fuente de verdad de los ajustes es `~/.config/hyprfrijol/settings.json` mezclado con `config/defaults/settings.json`.
+- hyprQ no es una distro: es un rice que corre como sesión aparte sin tocar la configuración normal de Hyprland del usuario.
+- Cada función tiene un script o comando que funciona solo (`hq-*`); Quickshell es solo la cara visual.
+- La fuente de verdad de los ajustes es `~/.config/hyprq/settings.json` mezclado con `config/defaults/settings.json`.
 
 ## Convenciones importantes
 
-- **No tocar** `~/.config/hypr`, `~/.config/quickshell` ni `~/.config/matugen`. HyprFrijol corre desde la carpeta del repo como sesión aparte.
-- Config generada: `~/.local/state/hyprfrijol/`. Ajustes del usuario: `~/.config/hyprfrijol/local.lua` y `settings.json`.
+- **No tocar** `~/.config/hypr`, `~/.config/quickshell` ni `~/.config/matugen`. hyprQ corre desde la carpeta del repo como sesión aparte.
+- Config generada: `~/.local/state/hyprq/`. Ajustes del usuario: `~/.config/hyprq/local.lua` y `settings.json`.
 - Los archivos en `external-skills/`, `node_modules/`, `.opencode/` y `.superpowers/` **no son parte del proyecto**; no los modifiques salvo que el usuario lo pida.
 - `__pycache__/` en el árbol del proyecto puede borrarse; está en `.gitignore`.
 
@@ -22,15 +22,15 @@ Esta guía es para agentes de código (Claude Code, Codex, OpenCode, etc.) que m
 
 ```
 config/
-  hypr/frijol/        Config Lua de Hyprland (binds, ventanas, monitores...)
+  hypr/hq/        Config Lua de Hyprland (binds, ventanas, monitores...)
   hypr/hyprland.lua   Punto de entrada de Hyprland
   quickshell/         Shell QML: bar/, components/, services/, modules/<vista>/
   quickshell/Theme.qml Tokens de color, tipografía y movimiento
   quickshell/Settings.qml API de lectura/escritura de settings.json
-  themes/             Paletas de colores (palettes.json, temas propios en ~/.config/hyprfrijol)
-  apply/              Python: hf-apply convierte settings.json → settings.lua
+  themes/             Paletas de colores (palettes.json, temas propios en ~/.config/hyprq)
+  apply/              Python: hq-apply convierte settings.json → settings.lua
   defaults/           Valores por defecto de settings.json
-scripts/              ~45 scripts hf-* (Bash/Python)
+scripts/              ~45 scripts hq-* (Bash/Python)
 install/              Paquetes por distro, bootstrap.sh
 install/apps.json     Catálogo de apps por nivel y fuente
 install/packages.tsv  Dependencias por distro
@@ -43,8 +43,8 @@ docs/                 Documentación de usuario
 1. Lee `docs/ARQUITECTURA.md` para entender los módulos y el flujo de datos.
 2. Busca con `grep` o `glob` dónde se usa una clave, función o componente.
 3. Para QML: `Theme.*` para colores, `Settings.get/set/setMany` para preferencias, `Shell.open(...)` para vistas.
-4. Para Hyprland: la config se genera en `~/.local/state/hyprfrijol/settings.lua` vía `config/apply/*.py`.
-5. Para scripts: casi todo tiene un `hf-*`; usa `--help` para ver uso.
+4. Para Hyprland: la config se genera en `~/.local/state/hyprq/settings.lua` vía `config/apply/*.py`.
+5. Para scripts: casi todo tiene un `hq-*`; usa `--help` para ver uso.
 
 ## Flujo de trabajo
 
@@ -62,7 +62,7 @@ docs/                 Documentación de usuario
    ```
 5. **Prueba el shell**:
    ```bash
-   hf-session --nested    # Ventana dentro de tu sesión actual; cierra con Super+Shift+Esc
+   hq-session --nested    # Ventana dentro de tu sesión actual; cierra con Super+Shift+Esc
    ```
 6. **Commitea y pushea** a `main` con prefijo claro: `docs:`, `polish:`, `fix:`, `feat:`.
 
@@ -79,18 +79,18 @@ docs/                 Documentación de usuario
 ### Python (`config/apply/` y scripts)
 
 - Usa el estilo existente (PEP 8 básico, comillas dobles, comentarios en español).
-- Los scripts `hf-*` deben soportar `--help` / `-h`.
+- Los scripts `hq-*` deben soportar `--help` / `-h`.
 - Para settings: lee `config/defaults/settings.json` como fallback.
 
-### Lua (`config/hypr/frijol/`)
+### Lua (`config/hypr/hq/`)
 
 - Configura Hyprland vía `hl.*` (helpers propios; ver otros archivos).
-- `frijol/` se carga desde `hyprland.lua`.
+- `hq/` se carga desde `hyprland.lua`.
 
-### Bash (scripts `hf-*`)
+### Bash (scripts `hq-*`)
 
 - `set -euo pipefail` o `set -u` según el script.
-- Para Quickshell IPC: `qs -p "$HF_ROOT/config/quickshell" ipc call ...`
+- Para Quickshell IPC: `qs -p "$HQ_ROOT/config/quickshell" ipc call ...`
 
 ## Ajustes nuevos
 
@@ -101,12 +101,12 @@ docs/                 Documentación de usuario
 
 ## Atajos y acciones
 
-- Los atajos se definen en `config/hypr/frijol/binds.lua` y acciones en `config/apply/keybind-actions.json`.
+- Los atajos se definen en `config/hypr/hq/binds.lua` y acciones en `config/apply/keybind-actions.json`.
 - La chuleta visual (Super + /) lee `hyprctl binds -j`; `docs/BINDS.md` es la lista para leer.
 
 ## Plugins de Omarchy
 
-- Se cargan vía `scripts/hf-plugin` y `config/quickshell/modules/omarchy/`.
+- Se cargan vía `scripts/hq-plugin` y `config/quickshell/modules/omarchy/`.
 - Son código sin aislar; no los refactorices sin permiso del usuario.
 
 ## Deuda conocida (`shortcut:`)

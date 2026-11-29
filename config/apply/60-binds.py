@@ -2,7 +2,7 @@
 import json, os, pathlib, shutil, sys
 
 def _here():
-    for p in (pathlib.Path(os.environ.get("HF_ROOT", "/nonexistent")) / "config/apply",
+    for p in (pathlib.Path(os.environ.get("HQ_ROOT", "/nonexistent")) / "config/apply",
               pathlib.Path(sys.argv[0]).resolve().parent.parent / "config/apply"):
         if p.is_dir():
             return p
@@ -34,7 +34,7 @@ def hypr_lua(s, c):
         out.append('hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })')
     # lupa: Super + / Super −
     if s.get("magnifier") and here:
-        z = here / "bin" / "hf-zoom"
+        z = here / "bin" / "hq-zoom"
         # binds.lua ya trae una lupa básica (pasos de 0.3 hasta 3×) en las mismas teclas: se quita para que no
         # salten las dos a la vez
         for k in ("EQUAL", "MINUS", "code:21", "code:82", "code:86"):

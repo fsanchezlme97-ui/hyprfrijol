@@ -166,7 +166,7 @@ RowLayout {
                 text: "Cuando una app usa el micrófono o se ve tu pantalla aparece un aviso en la barra. Las apps Flatpak piden permiso para la cámara, la pantalla y la ubicación a través del portal."
             }
         }
-        // hiddenFromCapture → config/apply/35-windows.py (regla hf-private) · también en el menú de cada ventana
+        // hiddenFromCapture → config/apply/35-windows.py (regla hq-private) · también en el menú de cada ventana
         Section {
             Layout.fillWidth: true
             title: "Ocultar al compartir pantalla"

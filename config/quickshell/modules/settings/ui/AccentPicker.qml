@@ -1,6 +1,6 @@
 // Color de acento (Ajustes › Apariencia): automático según la paleta, colores extraídos de la paleta actual,
 // blanco siempre disponible, o un color personalizado. Sustituye al primario (p, pc…) en todo el tema
-// (hf-apply apply_accent; el contraste del texto sobre él se calcula solo).
+// (hq-apply apply_accent; el contraste del texto sobre él se calcula solo).
 //   AccentPicker { }   → Settings "accent" = "" | "#RRGGBB"
 import QtQuick
 import QtQuick.Layouts

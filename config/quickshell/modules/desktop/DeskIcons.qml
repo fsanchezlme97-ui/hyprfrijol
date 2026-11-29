@@ -41,7 +41,7 @@ PanelWindow {
     visible: shown && desk.files.length > 0
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.namespace: "hf-deskicons"
+    WlrLayershell.namespace: "hq-deskicons"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0

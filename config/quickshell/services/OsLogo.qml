@@ -1,6 +1,6 @@
 pragma Singleton
-// Logo de la distribución (LOGO=/ID= de /etc/os-release; HF_OS_LOGO=archlinux|fedora|… para probar) en un solo
-// color, para el botón de Aplicaciones de la barra. Lo resuelve scripts/hf-oslogo (variante simbólica, pixmaps,
+// Logo de la distribución (LOGO=/ID= de /etc/os-release; HQ_OS_LOGO=archlinux|fedora|… para probar) en un solo
+// color, para el botón de Aplicaciones de la barra. Lo resuelve scripts/hq-oslogo (variante simbólica, pixmaps,
 // temas de iconos → distributor-logo → tux). Si no hay nada, svg queda vacío y la barra muestra ⌘.
 //   OsLogo.available · OsLogo.source(color) → data: URL del SVG pintado de ese color
 import QtQuick
@@ -23,7 +23,7 @@ Singleton {
 
     Process {
         running: true
-        command: [Paths.script("hf-oslogo")]
+        command: [Paths.script("hq-oslogo")]
         stdout: StdioCollector { onStreamFinished: root.svg = text.indexOf("<svg") >= 0 ? text : "" }
     }
 }

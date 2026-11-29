@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# hq-tareas — abre la app «Tareas» de hyprq (la usa hq-tareas.desktop). «hq-tareas add <texto> [AAAA-MM-DD]» añade una.
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+case "${1:-}" in -h|--help) sed -n '2,2p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+if [ "${1:-}" = "add" ] && [ -n "${2:-}" ]; then
+  exec qs -p "$ROOT/config/quickshell" ipc call tasks add "$2" "${3:-}"
+fi
+exec qs -p "$ROOT/config/quickshell" ipc call tareas open

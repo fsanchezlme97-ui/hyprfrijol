@@ -1,7 +1,7 @@
 // Miniatura de fondo (imagen, o el primer cuadro si es un vídeo/GIF) con anillo c.p si está elegida.
 //   Thumb { file: "/ruta/fondo.jpg"; label: "fondo"; selected: …; onClicked: … }
-// Los vídeos usan la miniatura de hf-wallpaper (~/.cache/hyprfrijol/thumbs/<md5 de la ruta>.jpg, la generan
-// «hf-wallpaper vthumbs» / Wallpapers.qml); `tick` la vuelve a cargar cuando aparece.
+// Los vídeos usan la miniatura de hq-wallpaper (~/.cache/hyprq/thumbs/<md5 de la ruta>.jpg, la generan
+// «hq-wallpaper vthumbs» / Wallpapers.qml); `tick` la vuelve a cargar cuando aparece.
 // El nombre va abajo, dentro de la tarjeta, sobre un degradado y cortado con «…» si no cabe.
 import QtQuick
 import QtQuick.Effects

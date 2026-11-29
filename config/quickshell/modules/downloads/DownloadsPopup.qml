@@ -1,6 +1,6 @@
 // Ventana de descargas (vista "w-descargas", clic en el indicador de la barra; también Spotlight «descargar …»):
 // pegar una o varias direcciones (Auto / Vídeo / Audio / Imágenes / Archivo), la cola con progreso, velocidad y lo
-// que queda, y por elemento pausar / reanudar, cancelar, reintentar y abrir la carpeta. Lo hace scripts/hf-download
+// que queda, y por elemento pausar / reanudar, cancelar, reintentar y abrir la carpeta. Lo hace scripts/hq-download
 // (services/Downloads vigila su queue.json).
 import QtQuick
 import QtQuick.Layouts

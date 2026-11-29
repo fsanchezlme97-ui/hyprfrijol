@@ -50,7 +50,7 @@ hl.config({
         disable_splash_rendering = true,
         force_default_wallpaper  = 0,
         background_color         = c.surface,
-        -- si Quickshell se cae con la pantalla bloqueada, el que relanza hf-shell puede retomar el bloqueo (Lock.qml)
+        -- si Quickshell se cae con la pantalla bloqueada, el que relanza hq-shell puede retomar el bloqueo (Lock.qml)
         allow_session_lock_restore = true,
     },
 
@@ -63,7 +63,7 @@ hl.curve("suave",   { type = "bezier", points = { {0.2, 0.8}, {0.2, 1} } })
 hl.curve("entrada", { type = "bezier", points = { {0.05, 0.7}, {0.1, 1} } })
 hl.curve("salida",  { type = "bezier", points = { {0.3, 0}, {0.8, 0.15} } })
 hl.curve("rebote",  { type = "bezier", points = { {0.34, 1.3}, {0.64, 1} } })
--- global primero: lo que no se nombra hereda su curva (sin él, 0,8 s con la genérica de Hyprland). hf-apply pone
+-- global primero: lo que no se nombra hereda su curva (sin él, 0,8 s con la genérica de Hyprland). hq-apply pone
 -- encima el preajuste de Ajustes › Apariencia › Movimiento.
 hl.animation({ leaf = "global",      enabled = true, speed = 4.5, bezier = "entrada" })
 hl.animation({ leaf = "windowsIn",   enabled = true, speed = 4.2, bezier = "rebote",  style = "popin 90%" })
@@ -84,12 +84,12 @@ hl.animation({ leaf = "fadePopupsOut", enabled = true, speed = 1.2, bezier = "sa
 hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 2.6, bezier = "entrada" })
 
 -- Vidrio para las capas del shell (barra, paneles, Spotlight) que dibuja Quickshell.
--- Todas usan el espacio de nombres "hf-…"; el fondo de pantalla no lleva blur.
+-- Todas usan el espacio de nombres "hq-…"; el fondo de pantalla no lleva blur.
 -- Sin la animación de capas de Hyprland: los paneles, emergentes y avisos del shell ya traen la suya en QML
 -- (components/Overlay.qml, ChipPopup, NotificationPopups…). Con las dos a la vez se veía un fundido de la capa
 -- entera y, con otra curva y otro arranque, la entrada del panel: «sale uno y luego otro».
-hl.layer_rule({ match = { namespace = "^hf-.*" }, blur = true, blur_popups = true, ignore_alpha = 0.2, no_anim = true })
-hl.layer_rule({ match = { namespace = "^hf-wallpaper$" }, blur = false, no_anim = true })
+hl.layer_rule({ match = { namespace = "^hq-.*" }, blur = true, blur_popups = true, ignore_alpha = 0.2, no_anim = true })
+hl.layer_rule({ match = { namespace = "^hq-wallpaper$" }, blur = false, no_anim = true })
 -- Fondos en movimiento: sin fundido de capa. Con él, al cambiar de vídeo el nuevo entraba transparente sobre el viejo
 -- y el viejo salía con otro fundido: a medio camino se veía negro (o los dos mezclados)
 hl.layer_rule({ match = { namespace = "^(mpvpaper|linux-wallpaperengine)$" }, blur = false, no_anim = true })

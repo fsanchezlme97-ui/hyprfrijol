@@ -62,7 +62,7 @@ Singleton {
         camTick++;
     }
     function post(path: string, body: string): void {
-        if (Quickshell.env("HF_TRY") === "1") { console.info("[impresora] (HF_TRY) POST " + path); return; }
+        if (Quickshell.env("HQ_TRY") === "1") { console.info("[impresora] (HQ_TRY) POST " + path); return; }
         const args = ["curl", "-fsS", "--max-time", "5", "-X", "POST", url + path];
         if (kind === "octoprint") args.push("-H", "X-Api-Key: " + apiKey, "-H", "Content-Type: application/json", "-d", body);
         Quickshell.execDetached(args);

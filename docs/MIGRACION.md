@@ -1,28 +1,28 @@
-# Migrar a HyprFrijol
+# Migrar a hyprQ
  
- HyprFrijol se ejecuta como una sesión aparte, así que puedes probarlo sin romper tu escritorio actual.
+ hyprQ se ejecuta como una sesión aparte, así que puedes probarlo sin romper tu escritorio actual.
  
  ## Desde Omarchy
  
- Omarchy y HyprFrijol comparten Hyprland y Quickshell, pero son proyectos distintos.
+ Omarchy y hyprQ comparten Hyprland y Quickshell, pero son proyectos distintos.
  
  ### Ajustes
  
- - HyprFrijol no lee `~/.config/omarchy/`. Copia los valores que quieras a `~/.config/hyprfrijol/settings.json`.
- - Los temas `colors.toml` de Omarchy se pueden importar con `hf-plugin theme`.
- - Los plugins de Omarchy se pueden añadir con `hf-plugin add`.
+ - hyprQ no lee `~/.config/omarchy/`. Copia los valores que quieras a `~/.config/hyprq/settings.json`.
+ - Los temas `colors.toml` de Omarchy se pueden importar con `hq-plugin theme`.
+ - Los plugins de Omarchy se pueden añadir con `hq-plugin add`.
  
  ### Apps predeterminadas
  
- HyprFrijol prioriza apps KDE/Qt por defecto (Dolphin, Kate, Falkon, Okular…). Omarchy usa otras elecciones. Revisa:
+ hyprQ prioriza apps KDE/Qt por defecto (Dolphin, Kate, Falkon, Okular…). Omarchy usa otras elecciones. Revisa:
  
  ```bash
- hf-defaults list
+ hq-defaults list
  ```
  
  ### Atajos
  
- Omarchy usa `Super + Espacio` para su menú y `Super + K` para buscar atajos. HyprFrijol usa `Super + Espacio` para Spotlight y `Super + /` para la chuleta. Revisa [`docs/BINDS.md`](BINDS.md).
+ Omarchy usa `Super + Espacio` para su menú y `Super + K` para buscar atajos. hyprQ usa `Super + Espacio` para Spotlight y `Super + /` para la chuleta. Revisa [`docs/BINDS.md`](BINDS.md).
  
  ### Plugins
  
@@ -34,33 +34,33 @@
     ```bash
     cp -r ~/.config/hypr ~/.config/hypr.bak
     ```
- 2. Instala HyprFrijol sin tocar tus configs:
+ 2. Instala hyprQ sin tocar tus configs:
     ```bash
-    git clone https://github.com/fsanchezlme97-ui/hyprfrijol ~/hyprfrijol
-    cd ~/hyprfrijol
+    git clone https://github.com/fsanchezlme97-ui/hyprq ~/hyprq
+    cd ~/hyprq
     ./install.sh --no-deps --no-system --no-session
     ```
  3. Prueba en modo anidado:
     ```bash
-    hf-session --nested
+    hq-session --nested
     ```
- 4. Si te gusta, cierra tu sesión actual y elige «Hyprland (HyprFrijol)» en el gestor de inicio.
+ 4. Si te gusta, cierra tu sesión actual y elige «Hyprland (hyprQ)» en el gestor de inicio.
  
  ## Desde GNOME o KDE
  
- HyprFrijol no reemplaza tu sesión de GNOME/KDE. Al instalarlo se añade una entrada de sesión adicional. Puedes seguir usando GNOME/KDE cuando quieras.
+ hyprQ no reemplaza tu sesión de GNOME/KDE. Al instalarlo se añade una entrada de sesión adicional. Puedes seguir usando GNOME/KDE cuando quieras.
  
  Si vienes de KDE, muchas apps predeterminadas ya te resultarán familiares (Dolphin, Kate, Konsole, Okular…).
  
  ## Desde Windows o macOS
  
- HyprFrijol no intenta imitar Windows ni macOS. Es un escritorio tiling con barra propia. Antes de migrar:
+ hyprQ no intenta imitar Windows ni macOS. Es un escritorio tiling con barra propia. Antes de migrar:
  
- 1. Prueba `hf-session --nested` dentro de tu sesión actual.
+ 1. Prueba `hq-session --nested` dentro de tu sesión actual.
  2. Lee [`docs/BINDS.md`](BINDS.md) para ver los atajos principales.
  3. Configura el asistente (`Super + A`) si quieres ayuda para personalizar.
  
  ## Notas generales
  
- - HyprFrijol **nunca toca** `~/.config/hypr`, `~/.config/quickshell` ni `~/.config/matugen` de tu usuario. Tus configs anteriores siguen ahí.
- - Si algo falla, usa `hf-doctor` y revisa [`docs/TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
+ - hyprQ **nunca toca** `~/.config/hypr`, `~/.config/quickshell` ni `~/.config/matugen` de tu usuario. Tus configs anteriores siguen ahí.
+ - Si algo falla, usa `hq-doctor` y revisa [`docs/TROUBLESHOOTING.md`](TROUBLESHOOTING.md).

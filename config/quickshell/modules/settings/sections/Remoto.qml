@@ -1,5 +1,5 @@
 // Ajustes › Escritorio remoto — conexiones guardadas (remoteHosts: RDP, VNC, SSH, SPICE) y compartir este escritorio
-// por VNC (wayvnc) o por RDP (hypr-rdp: entrar desde Windows con mstsc). Lógica en scripts/hf-remote. RDP «Automático»: Remmina (el más compatible con Windows) › FreeRDP 3
+// por VNC (wayvnc) o por RDP (hypr-rdp: entrar desde Windows con mstsc). Lógica en scripts/hq-remote. RDP «Automático»: Remmina (el más compatible con Windows) › FreeRDP 3
 // (el más rápido, sin interfaz) › GNOME Conexiones (sencillo, sin puerta de enlace).
 // Las contraseñas nunca van a settings.json: el cliente las pide o se guardan en el llavero (secret-tool).
 import QtQuick
@@ -16,13 +16,13 @@ ColumnLayout {
     spacing: 12
     // app: true → la app «Conexiones remotas» (modules/apps): solo las conexiones. En Ajustes, el resto y un botón.
     property bool app: false
-    readonly property string cmd: Paths.script("hf-remote")
+    readonly property string cmd: Paths.script("hq-remote")
     readonly property var hosts: Settings.get("remoteHosts", [])
     property var cl: ({ freerdp: "", remmina: false, remminaRdp: false, rdpAuto: "", connections: false, vncviewer: false, remoteviewer: false, secret: false, wayvnc: false })
     readonly property var clientName: ({ remmina: "Remmina", freerdp: "FreeRDP", connections: "Conexiones" })
     property var srv: ({ installed: false, running: false, auth: false, ips: [], port: 5900, clients: 0, firewall: "" })
     property var rdp: ({ installed: false, running: false, password: false, listen: "tailscale", addr: "", port: 3389, output: "", user: "", tailscale: false, firewall: "" })
-    // Escuchar en la red exige contraseña: sin ella hf-remote se queda en 127.0.0.1 (ver scripts/hf-remote)
+    // Escuchar en la red exige contraseña: sin ella hq-remote se queda en 127.0.0.1 (ver scripts/hq-remote)
     readonly property bool wantsNet: Settings.get("vncListen", "127.0.0.1") !== "127.0.0.1"
     readonly property bool onNet: wantsNet && srv.auth
     property bool pendingNet: false     // pidió «Toda la red» sin contraseña: se aplica cuando la ponga
@@ -47,7 +47,7 @@ ColumnLayout {
     Process {
         id: secProc
         running: true
-        command: ["sh", "-c", "command -v secret-tool >/dev/null || exit 0; for n in \"$@\"; do secret-tool lookup service hyprfrijol-remote host \"$n\" >/dev/null 2>&1 && echo \"$n\"; done", "sh"].concat(root.hosts.map(h => h.name))
+        command: ["sh", "-c", "command -v secret-tool >/dev/null || exit 0; for n in \"$@\"; do secret-tool lookup service hyprq-remote host \"$n\" >/dev/null 2>&1 && echo \"$n\"; done", "sh"].concat(root.hosts.map(h => h.name))
         stdout: StdioCollector { onStreamFinished: { const o = {}; text.split("\n").filter(Boolean).forEach(n => o[n] = true); root.secrets = o; } }
     }
 
@@ -395,7 +395,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 12
                     Txt { Layout.fillWidth: true; wrapMode: Text.WordWrap; size: 11.5; muted: true; text: "El cortafuegos (ufw) bloquea el puerto " + root.srv.port + " si no lo abres." }
-                    Button { text: "Abrir el puerto"; onClicked: Pkg.runInTerminal("sudo ufw allow " + root.srv.port + "/tcp comment 'VNC HyprFrijol'", "Cortafuegos") }
+                    Button { text: "Abrir el puerto"; onClicked: Pkg.runInTerminal("sudo ufw allow " + root.srv.port + "/tcp comment 'VNC hyprQ'", "Cortafuegos") }
                 }
                 Txt {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; muted: true; size: 11.5
@@ -487,7 +487,7 @@ ColumnLayout {
                     Button {
                         text: "Abrir el puerto"
                         onClicked: Pkg.runInTerminal("sudo ufw allow " + (root.rdp.listen === "tailscale" ? "in on tailscale0 to any port " + root.rdp.port + " proto tcp" : root.rdp.port + "/tcp")
-                                                     + " comment 'RDP HyprFrijol'", "Cortafuegos")
+                                                     + " comment 'RDP hyprQ'", "Cortafuegos")
                     }
                 }
                 Txt {

@@ -1,6 +1,6 @@
-# Atajos de HyprFrijol
+# Atajos de hyprQ
 
-La tecla `Super` es la clave modificadora principal (normalmente la tecla de Windows / Command). Los atajos se definen en `config/hypr/frijol/binds.lua`.
+La tecla `Super` es la clave modificadora principal (normalmente la tecla de Windows / Command). Los atajos se definen en `config/hypr/hq/binds.lua`.
 
 > La chuleta interactiva (`Super + /`) muestra los atajos dentro del escritorio.
 

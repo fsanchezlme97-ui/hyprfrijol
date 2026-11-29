@@ -1,10 +1,10 @@
 pragma Singleton
 // Eventos del calendario para la agenda y el resto del shell.
 // Fuentes:
-//   - Locales: ~/.local/share/hyprfrijol/events.json  (add / remove desde la agenda)
+//   - Locales: ~/.local/share/hyprq/events.json  (add / remove desde la agenda)
 //   - .ics:    ajuste "calendarIcs" = [{ url, name, color }, …] (o solo la URL/ruta como texto; Ajustes › Fecha)
 //              color = token del tema ("p", "ter", "tv", "danger"…) o "#RRGGBB". curl cada 15 min, copia en
-//              ~/.cache/hyprfrijol/ics/<hash>.ics (si falla la descarga se usa la última copia).
+//              ~/.cache/hyprq/ics/<hash>.ics (si falla la descarga se usa la última copia).
 //              Se expanden RRULE sencillas (DAILY/WEEKLY/MONTHLY/YEARLY).
 // API:
 //   Events.forDay(date)        → eventos de ese día (ordenados)
@@ -22,7 +22,7 @@ import ".."
 
 Singleton {
     id: root
-    readonly property string store: Paths.home + "/.local/share/hyprfrijol/events.json"
+    readonly property string store: Paths.home + "/.local/share/hyprq/events.json"
     readonly property string icsDir: Paths.cache + "/ics"
     readonly property var defaultColors: ["p", "ter", "#3FB27F", "#F2A33A"]
     readonly property var calendars: {

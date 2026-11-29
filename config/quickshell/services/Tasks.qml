@@ -1,8 +1,8 @@
 pragma Singleton
 // Tareas (plan de Productividad, mínimo: una lista con fecha opcional; sin proyectos ni sincronización).
-// ~/.local/share/hyprfrijol/tasks.json: [{ id, text, done, due? ("AAAA-MM-DD"), created (ms), doneAt? (ms) }]
+// ~/.local/share/hyprq/tasks.json: [{ id, text, done, due? ("AAAA-MM-DD"), created (ms), doneAt? (ms) }]
 // Se ven en la agenda (bajo los eventos del día) y en su app, «Tareas» (modules/tareas), se crean con «+texto» en
-// Spotlight y el asistente las añade (hf-ai, acción task: escribe el mismo archivo, que aquí se recarga solo).
+// Spotlight y el asistente las añade (hq-ai, acción task: escribe el mismo archivo, que aquí se recarga solo).
 //   add(text, due) · edit(id, text, due) · toggle(id) · remove(id) · clearDone() · forDay(fecha) · overdue · pending
 // IPC:  qs … ipc call tasks list | add <texto> <AAAA-MM-DD o ""> | done <id> | remove <id> | undo
 import QtQuick
@@ -12,7 +12,7 @@ import ".."
 
 Singleton {
     id: root
-    readonly property string store: Paths.home + "/.local/share/hyprfrijol/tasks.json"
+    readonly property string store: Paths.home + "/.local/share/hyprq/tasks.json"
     property var list: []
     readonly property var pending: list.filter(t => !t.done)
     readonly property string today: Events.key(Time.now)

@@ -1,11 +1,11 @@
-# IA en hyprfrijol
+# IA en hyprq
 
 El asistente vive en el **panel lateral** (`SUPER + A`, vista `ia`), solo con el asistente (desde la 0.8.8 las apps web
 ya no van en el panel: se abren en su ventana o en el navegador, ver «Apps web» abajo). Todo lo que la IA hace en el escritorio pasa por un
 esquema fijo de acciones que **tú apruebas** antes de aplicarlas, y que se pueden deshacer.
 
 **Fijar** (chincheta de la cabecera · Ajustes › Panel lateral y PiP › «Fijar el panel», `sidePanelPinned`): el panel
-deja de flotar encima y pasa a ser parte del mosaico. Una capa invisible (`hf-ia-zone`, layer-shell Overlay) reserva su
+deja de flotar encima y pasa a ser parte del mosaico. Una capa invisible (`hq-ia-zone`, layer-shell Overlay) reserva su
 franja como zona exclusiva, igual que la barra, y Hyprland recoloca las ventanas en mosaico a su lado (a `gaps_out`,
 sin hueco doble; si la barra está en el mismo lado se descuenta lo que ya reserva). Va en la pantalla principal, sigue
 abierto en todos los espacios y al abrir otras vistas, no se cierra con Esc (Esc devuelve el teclado a la última
@@ -21,21 +21,21 @@ la chincheta o el ajuste. El estado se guarda en settings.json: tras reiniciar e
 | `config/quickshell/modules/sidepanel/SidePanel.qml` | Panel de 400 px a la derecha: pestañas, apps web acopladas, PiP de YouTube |
 | `config/quickshell/modules/sidepanel/AiChat.qml` | Conversación, contexto, tarjetas Aplicar / Descartar / Deshacer, «Seguir en … ↗» |
 | `config/quickshell/modules/pip/Pip.qml` | Coloca y controla las ventanas de imagen en imagen |
-| `scripts/hf-ai` | Habla con el modelo, valida acciones, las aplica y las deshace |
-| `scripts/hf-mcp` | Servidor MCP: la misma API del shell para Claude Code u otros clientes |
-| `scripts/hf-screen` | Usar la pantalla: análisis con OCR y elementos numerados, cursor fantasma, clic, teclas y rueda |
+| `scripts/hq-ai` | Habla con el modelo, valida acciones, las aplica y las deshace |
+| `scripts/hq-mcp` | Servidor MCP: la misma API del shell para Claude Code u otros clientes |
+| `scripts/hq-screen` | Usar la pantalla: análisis con OCR y elementos numerados, cursor fantasma, clic, teclas y rueda |
 | `config/quickshell/modules/puntero/Puntero.qml` | Superposición del cursor fantasma, el resaltado y las marcas numeradas |
 
 ## Proveedor del modelo
 
-En `~/.config/hyprfrijol/settings.json` (o Ajustes › IA):
+En `~/.config/hyprq/settings.json` (o Ajustes › IA):
 
 | Clave | Valores | Por defecto |
 |---|---|---|
 | `aiProvider` | `claude-code` · `opencode` · `gemini` · `ollama` · `openai-compatible` · `off` | `claude-code` |
 | `aiModel` | p. ej. `haiku`, `sonnet` · `minimax/MiniMax-M3.1-Flash` · `gemini-2.5-flash` · `gemma4:e4b` · `gpt-4o-mini` | (el del proveedor; con OpenCode, el que tengas configurado en él) |
 | `aiEndpoint` | `http://localhost:11434` · `https://…/v1` | (el del proveedor) |
-| `aiKeyEnv` | variable de entorno con la clave (openai-compatible) | `HF_AI_KEY` |
+| `aiKeyEnv` | variable de entorno con la clave (openai-compatible) | `HQ_AI_KEY` |
 | `aiContextWindow` | enviar el título de la ventana activa | `true` |
 | `aiContextClipboard` | enviar el portapapeles (máx. 4000 caracteres) | `true` |
 
@@ -61,30 +61,30 @@ lugar de pasar por OCR. Como el resto de proveedores, la respuesta llega entera 
 **La clave nunca se guarda en settings.json.** Se busca en este orden:
 
 1. variables de entorno `GEMINI_API_KEY` o `GOOGLE_API_KEY`;
-2. el llavero del sistema (libsecret, `secret-tool` con `service=hyprfrijol provider=gemini`);
-3. `~/.config/hyprfrijol/secrets/gemini.key` (carpeta 700, archivo 600) si no hay llavero.
+2. el llavero del sistema (libsecret, `secret-tool` con `service=hyprq provider=gemini`);
+3. `~/.config/hyprq/secrets/gemini.key` (carpeta 700, archivo 600) si no hay llavero.
 
 Errores en español: falta la clave, clave no válida, modelo inexistente, límite del plan gratuito (429),
 servidores caídos y sin conexión.
 
 ```sh
-scripts/hf-ai key status gemini                    # {"stored": true, "where": "llavero|archivo|env:…", "hint": "AIza…1234"}
-printf %s "$CLAVE" | scripts/hf-ai key set gemini  # o HF_AI_KEY_IN=… (nunca como argumento)
-scripts/hf-ai key clear gemini
-scripts/hf-ai models gemini                        # {"models": [[id, nombre]…], "error": null}
-scripts/hf-ai test                                 # {"ok": true, "text": "Conectado · gemini-2.5-flash respondió «listo»"}
-scripts/hf-ai chat --print-request '{"messages":[{"role":"user","text":"Pon la barra arriba"}]}'
+scripts/hq-ai key status gemini                    # {"stored": true, "where": "llavero|archivo|env:…", "hint": "AIza…1234"}
+printf %s "$CLAVE" | scripts/hq-ai key set gemini  # o HQ_AI_KEY_IN=… (nunca como argumento)
+scripts/hq-ai key clear gemini
+scripts/hq-ai models gemini                        # {"models": [[id, nombre]…], "error": null}
+scripts/hq-ai test                                 # {"ok": true, "text": "Conectado · gemini-2.5-flash respondió «listo»"}
+scripts/hq-ai chat --print-request '{"messages":[{"role":"user","text":"Pon la barra arriba"}]}'
                                                    # imprime la petición sin enviarla (la clave sale oculta)
 ```
 
-`HF_AI_NO_KEYRING=1` fuerza el archivo en lugar del llavero y `HF_GEMINI_API=<url>` cambia el servidor (pruebas).
+`HQ_AI_NO_KEYRING=1` fuerza el archivo en lugar del llavero y `HQ_GEMINI_API=<url>` cambia el servidor (pruebas).
 
 Probar desde la terminal:
 
 ```sh
-scripts/hf-ai status
-scripts/hf-ai ask "¿qué hace hyprctl reload?"
-scripts/hf-ai chat '{"messages":[{"role":"user","text":"Pon la barra arriba"}],"context":{"window":false,"clipboard":false}}'
+scripts/hq-ai status
+scripts/hq-ai ask "¿qué hace hyprctl reload?"
+scripts/hq-ai chat '{"messages":[{"role":"user","text":"Pon la barra arriba"}],"context":{"window":false,"clipboard":false}}'
 ```
 
 ### OpenCode (los modelos que tengas en OpenCode, sin herramientas)
@@ -99,7 +99,7 @@ y respuestas vacías; hoy cada uno declara su contexto —`ollama/gemma4:e4b`: 1
 - **El modelo se elige solo si en Ajustes no hay ninguno** (lo pone «Automático»): primero el que tiene configurado
   OpenCode en `~/.config/opencode/opencode.json` (p. ej. `minimax/MiniMax-M3.1-Flash`), si no el último que respondió y
   si no el primero disponible. Así, con un proveedor propio en OpenCode (MiniMax, Anthropic…), el panel lo usa sin
-  tocar nada. `hf-ai models opencode` dice cuál sería (`"auto"`). Si el modelo de OpenCode es de una de tus
+  tocar nada. `hq-ai models opencode` dice cuál sería (`"auto"`). Si el modelo de OpenCode es de una de tus
   [cuentas](#cuentas-chatgpt-github-copilot-grok-y-poe), no se usa solo: se pasa al siguiente.
 - **Si el modelo que toca no puede** (cuota agotada, sin clave, saturado), se prueba con otro sin preguntar (nunca
   con los de tus [cuentas](#cuentas-chatgpt-github-copilot-grok-y-poe)): se
@@ -107,11 +107,11 @@ y respuestas vacías; hoy cada uno declara su contexto —`ollama/gemma4:e4b`: 1
   proveedor. En el panel se ve: «OpenCode: … no pudo (…); se probó con otro modelo». El que respondió se apunta para
   no repetir el que se quedó sin cuota.
 - **No pasa por `opencode run`** (crea sesiones, cada carpeta nueva queda como un proyecto en su lista y actúa por su
-  cuenta). `hf-ai` habla con el servicio de fondo (`opencode service`) por su API local:
+  cuenta). `hq-ai` habla con el servicio de fondo (`opencode service`) por su API local:
   `POST /api/experimental/generate/text`, usuario `opencode` y la contraseña de
   `~/.local/state/opencode/service.json`. Es una generación sin estado: sin sesión, sin proyecto y **sin
   herramientas** (comprobado: no ejecuta, lee ni edita nada aunque se le pida). El prompt de sistema va delante, en
-  el mismo texto. Si el servicio no está en marcha, `hf-ai` lo arranca (`opencode service start`).
+  el mismo texto. Si el servicio no está en marcha, `hq-ai` lo arranca (`opencode service start`).
 - **Una sola cuota gratuita por cuenta**, compartida por todos los modelos gratuitos y con lo que programes en
   OpenCode: no sirve rotar entre ellos. Al agotarse responde `502 rate_limit` con `retryAfterMs`; el panel dice
   «Se agotó la cuota gratuita de OpenCode (se renueva mañana a las 19:00)» y, si hay otro modelo que sí puede,
@@ -120,32 +120,32 @@ y respuestas vacías; hoy cada uno declara su contexto —`ollama/gemma4:e4b`: 1
   (`capabilities.input`: `text`, `image`, `audio`, `video`) y si es así la imagen se manda **por sesión**
   (`POST /api/session` + `POST /api/session/<id>/prompt` con el archivo), no por OCR; al terminar **la sesión se
   borra**, así que no queda rastro de lo que se le enseñó. A los modelos que no ven imágenes, su OCR de siempre.
-  `hf-ai caps` dice lo que puede hacer el modelo elegido.
+  `hq-ai caps` dice lo que puede hacer el modelo elegido.
 - Sin streaming (la respuesta llega entera). La ruta es «experimental» en OpenCode 2.3: si cambia, el error lo dice
   y salta el respaldo.
 - **Elegir proveedor y modelo desde el panel**: la línea de la cabecera («OpenCode · MiniMax-M3.1-Flash») es pulsable y
   abre la lista de proveedores y de modelos (con «Automático» en OpenCode y las **prestaciones** de cada modelo al
   lado: «ve imágenes», «oye audio»). Al elegir proveedor, el desplegable **sigue abierto** con los modelos del
   nuevo: no hay que salir y volver a entrar. También en Ajustes › Asistente de IA.
-- **Cambiar de proveedor o de modelo no recarga el shell**: esas claves no necesitan `hf-apply` (antes, al guardarlas,
+- **Cambiar de proveedor o de modelo no recarga el shell**: esas claves no necesitan `hq-apply` (antes, al guardarlas,
   se recargaba Hyprland y el panel se cerraba justo al elegir).
 - Con OpenCode de principal, **la gráfica queda libre**: `voice-warm` no carga Ollama y las órdenes de voz que no
   entienden las reglas van primero a OpenCode (8 s; si falla, Ollama). El resumen automático de avisos sigue en
   Ollama si es el respaldo, para que tus notificaciones no salgan del equipo.
 
 ```sh
-scripts/hf-ai models opencode    # {"models": [["", "Automático"], ["minimax/MiniMax-M3.1-Flash", "MiniMax-M3.1-Flash · minimax", "ve imágenes"]…],
+scripts/hq-ai models opencode    # {"models": [["", "Automático"], ["minimax/MiniMax-M3.1-Flash", "MiniMax-M3.1-Flash · minimax", "ve imágenes"]…],
                                 #  "auto": "minimax/MiniMax-M3.1-Flash", "caps": {"minimax/MiniMax-M3.1-Flash": {"in": ["image"], "out": []}}}
-scripts/hf-ai caps opencode      # {"provider": "opencode", "model": "minimax/MiniMax-M3.1-Flash", "in": ["image"], "out": [], "label": "ve imágenes"}
-scripts/hf-ai test               # con aiProvider "opencode"
-scripts/hf-ai chat --print-request '{"messages":[{"role":"user","text":"Hola"}]}'
+scripts/hq-ai caps opencode      # {"provider": "opencode", "model": "minimax/MiniMax-M3.1-Flash", "in": ["image"], "out": [], "label": "ve imágenes"}
+scripts/hq-ai test               # con aiProvider "opencode"
+scripts/hq-ai chat --print-request '{"messages":[{"role":"user","text":"Hola"}]}'
 ```
 
 ### Cuentas: ChatGPT, GitHub Copilot, Grok y Poe
 
 Ajustes › Asistente de IA › Proveedor y permisos › **Cuentas** (o «Conectar ChatGPT, Copilot, Grok o Poe…» en el
 desplegable del panel): **Iniciar sesión** abre el navegador (en Copilot y Grok se escribe allí un código). Es el
-inicio de sesión de OpenCode, pedido a su servicio local; las credenciales las guarda OpenCode y HyprFrijol no las lee.
+inicio de sesión de OpenCode, pedido a su servicio local; las credenciales las guarda OpenCode y hyprQ no las lee.
 Al terminar, **Usar** pone ese proveedor y su modelo más reciente; los demás salen en la lista de modelos.
 
 - **Solo se usan si los eliges.** Ni «Automático», ni el respaldo ante fallos, ni «el último que respondió» tocan los
@@ -157,9 +157,9 @@ Al terminar, **Usar** pone ese proveedor y su modelo más reciente; los demás s
 - Claude no ofrece esta vía: para usar tu suscripción, el proveedor **Claude** (Claude Code).
 
 ```sh
-scripts/hf-ai account list                    # cuáles hay y cuáles están conectadas
-scripts/hf-ai account login github-copilot    # una línea JSON por estado; Ctrl + C cancela
-scripts/hf-ai account logout openai
+scripts/hq-ai account list                    # cuáles hay y cuáles están conectadas
+scripts/hq-ai account login github-copilot    # una línea JSON por estado; Ctrl + C cancela
+scripts/hq-ai account logout openai
 ```
 
 ### IA local con Ollama (respaldo y órdenes de voz)
@@ -173,7 +173,7 @@ OpenCode de principal van primero a OpenCode (ver arriba), salvo que elijas `voi
 
 ### IA que ya tienes instalada
 
-`hf-ai clis` busca en el `PATH` las IA de terminal (Ajustes › Asistente de IA › Proveedor y permisos › **IA ya
+`hq-ai clis` busca en el `PATH` las IA de terminal (Ajustes › Asistente de IA › Proveedor y permisos › **IA ya
 instalada en este equipo**): `claude` (proveedor `claude-code`, con `--tools ""`), `opencode` (proveedor `opencode`,
 por su API sin herramientas), `ollama` (proveedor `ollama`) y
 `llm` (proveedor `cli`, `aiCli` = `llm`). Cada una se elige de principal o de respaldo con un clic. `llm` recibe la
@@ -184,7 +184,7 @@ busca en la web de serie), Gemini CLI (lee archivos sin preguntar y no tiene có
 Code (su modo por defecto sin interacción no está claro) y Cursor Agent (ejecuta órdenes y edita). `opencode run`
 tampoco (actúa por su cuenta): opencode entra por su API, que no tiene herramientas.
 
-Pruebas del 2026-11-12 en una RX 6600 XT (8 GB) con 18 órdenes de voz reales (el prompt de verdad de `hf-ai`,
+Pruebas del 2026-11-12 en una RX 6600 XT (8 GB) con 18 órdenes de voz reales (el prompt de verdad de `hq-ai`,
 temperatura 0). La mediana es el tiempo hasta tener el plan, con el modelo ya cargado; la primera carga son 4-6 s.
 
 | Modelo | Órdenes bien | Mediana | Tokens/s | Imágenes |
@@ -199,10 +199,10 @@ temperatura 0). La mediana es el tiempo hasta tener el plan, con el modelo ya ca
 
 LM Studio (llama.cpp Vulkan) va igual de rápido que Ollama (47 frente a 48 tokens/s con el mismo archivo) pero
 ocupa 1,2 GB de RAM frente a 0,2 GB y no está en los repositorios; el llama.cpp de Arch va a la mitad (23 tokens/s).
-Con modelos que piensan (qwen3.5…) `hf-ai` manda `"think": false`: pensar tardaba más de 30 s.
+Con modelos que piensan (qwen3.5…) `hq-ai` manda `"think": false`: pensar tardaba más de 30 s.
 
 **Sin gráfica dedicada** (portátiles de oficina): el 2026-11-17, en la CPU con 4 hilos, 8 órdenes reales con el prompt de
-`hf-ai`. La primera orden carga el modelo y lee las ~2.400 instrucciones; las siguientes las tiene en caché.
+`hq-ai`. La primera orden carga el modelo y lee las ~2.400 instrucciones; las siguientes las tiene en caché.
 
 | Modelo (solo CPU) | Órdenes bien | Primera | Siguientes | RAM |
 |---|---|---|---|---|
@@ -230,7 +230,7 @@ antes solo tienen la de la conversación.
 
 ## Acciones del shell
 
-El modelo termina su respuesta con un bloque ` ```hf-actions [ … ] ``` `. `hf-ai` lo valida
+El modelo termina su respuesta con un bloque ` ```hf-actions [ … ] ``` `. `hq-ai` lo valida
 contra este esquema (todo lo demás se descarta) y genera las etiquetas en español de la tarjeta:
 
 | Acción | Ejemplo | Etiqueta |
@@ -254,9 +254,9 @@ contra este esquema (todo lo demás se descarta) y genera las etiquetas en espa�
 Claves de `set`: `estilo`, `colorMode`, `palette`, `themeMode`, `barPos`, `barMode`, `barLayout`, `animado`,
 `reduceTransparency`, `reduceMotion`, `gapsIn`, `gapsOut`, `pipSize`, `pipCorner`, `deskSort`.
 
-- **Aplicar** → `hf-ai apply` (`hf-apply set`, `hf-wallpaper`, `hyprctl dispatch`, `qs ipc`).
-  Antes guarda el estado en `~/.cache/hyprfrijol/undo/<id>.json` (se guardan los 30 últimos).
-- **Deshacer** → `hf-ai undo <id>`: restaura los ajustes tocados, el fondo, «no molestar» y el espacio.
+- **Aplicar** → `hq-ai apply` (`hq-apply set`, `hq-wallpaper`, `hyprctl dispatch`, `qs ipc`).
+  Antes guarda el estado en `~/.cache/hyprq/undo/<id>.json` (se guardan los 30 últimos).
+- **Deshacer** → `hq-ai undo <id>`: restaura los ajustes tocados, el fondo, «no molestar» y el espacio.
 - Los comandos `run` nunca se ejecutan solos: hay que confirmar y se abren en la terminal (`kitty`).
 
 ### Ejecutar comandos desde el panel
@@ -273,9 +273,9 @@ El panel puede mostrar un bloque de código con dos botones: **Ejecutar aquí** 
 Dos modos. El **dictado** (Super+Alt+D, «Dictar» en el panel) escribe en cualquier sitio que acepte texto. La
 **conversación** (Super+Alt+V, «Conversar» en el panel; desde 0.31.0) es por turnos y no abre el panel de Emma
 (la conversación queda escrita en él y se ve al abrirlo; mientras dura, el botón de Emma de la barra pasa al color de
-voz y su flor se abre al escuchar, gira al pensar y late al hablar): escucha una frase (`hf-dictate record --converse`, que no escribe nada) y `hf-voice turn` decide.
+voz y su flor se abre al escuchar, gira al pensar y late al hablar): escucha una frase (`hq-dictate record --converse`, que no escribe nada) y `hq-voice turn` decide.
 Si es una orden conocida la hace al momento y lo dice («Son las 12:24», «Hecho»); si no, la frase va al panel
-(`Shell.convAsk`) y Emma contesta en voz alta (`hf-ai speak`, con la voz de Piper de siempre). Si propone un cambio,
+(`Shell.convAsk`) y Emma contesta en voz alta (`hq-ai speak`, con la voz de Piper de siempre). Si propone un cambio,
 «sí» lo aplica y «no» lo descarta, con las mismas reglas de aprobación que por escrito (memoria y diario siempre
 preguntan). El turno se cierra según cómo acabas: una frase que queda en el aire (acaba en coma, en «y», «que», «porque»…) espera más
 (hasta ~2 s) y una pregunta o un «sí» cierran antes (~0,75 s); el ruido de fondo que sube no alarga el turno. En conversación
@@ -285,12 +285,12 @@ atajo o el botón mientras habla la corta y le toca a usted. Se termina si se ca
 pantalla también la terminan. Fuera de la conversación, la voz de Emma es **lectora** opcional (`aiVoice`, apagada
 por defecto: avisos urgentes y el saludo con lo pendiente del día).
 
-El **dictado nunca usa IA** (la antigua limpieza `dictationAI` se retiró; `hf-migrate --retired-only` quita la clave con
+El **dictado nunca usa IA** (la antigua limpieza `dictationAI` se retiró; `hq-migrate --retired-only` quita la clave con
 copia en `settings.json.antes-sin-ia-dictado`). Las órdenes de voz («Distro, …» al dictar, o dentro de la conversación) las entiende
-`scripts/hf-voice`: primero las órdenes propias (`voiceCommands`) y los sinónimos (`voiceAliases`), luego las de serie
+`scripts/hq-voice`: primero las órdenes propias (`voiceCommands`) y los sinónimos (`voiceAliases`), luego las de serie
 (con **buscar archivo**, que abre Spotlight en `/`, **leer archivo**, que lo abre en kitty con `bat`, **crear una carpeta o un archivo vacío**
 («crea una carpeta llamada X en el escritorio», «crea un archivo notas en documentos»; solo dentro de tu carpeta personal, sin
-pisar nada y con deshacer; las acciones `mkdir` y `mkfile` de `hf-ai` sirven igual al asistente) y **el navegador con una página** («abre el navegador en YouTube»)). Si nada
+pisar nada y con deshacer; las acciones `mkdir` y `mkfile` de `hq-ai` sirven igual al asistente) y **el navegador con una página** («abre el navegador en YouTube»)). Si nada
 encaja, una **IA local** (Ollama, nunca la nube) elige entre las órdenes conocidas: devuelve `{"orden", "valor"}` con
 salida JSON limitada, la orden pasa otra vez por las reglas y nunca escribe un comando suyo (`voiceLocalAI`,
 `voiceLocalModel`). Si tampoco, la frase va escrita al panel (`qs ipc call sidepanel ask`) si `voiceAiFallback` está
@@ -316,9 +316,9 @@ el panel y la voz: gemma4:e4b.
 - La tarjeta del plan enseña **qué cambia** en cada paso (`plan[i].preview`: «abajo → arriba», la ventana, la carpeta…).
 - Con varios pasos, cada uno tiene su **casilla**: se aplican solo los marcados («Aplicar 2 de 3»). «Rechazar todo» no toca nada.
 - **«Aprobar siempre esta acción»** guarda la clave del paso (`plan[i].kind`: `set:barPos`, `download`, `device:mount`…) en
-  `aiAlwaysApprove`. Si todos los pasos de un plan están ahí, `hf-ai` devuelve `auto: true` y el panel lo aplica solo (con
+  `aiAlwaysApprove`. Si todos los pasos de un plan están ahí, `hq-ai` devuelve `auto: true` y el panel lo aplica solo (con
   Deshacer). Lo que no tiene vuelta atrás (cerrar ventanas, borrar avisos, expulsar, cancelar descargas, comandos) pregunta
-  siempre. Se revoca en Ajustes › IA › «Aprobadas siempre» (`hf-ai approvals` da los nombres).
+  siempre. Se revoca en Ajustes › IA › «Aprobadas siempre» (`hq-ai approvals` da los nombres).
 - La primera vez, el panel enseña qué puede hacer el asistente y 6 ejemplos (`aiOnboarded`; «Volver a verla» en Ajustes › IA).
 - Consultas de solo lectura nuevas: `devices` (unidades y espacio), `downloads` (la cola) y `wallhaven` (buscar fondos).
 
@@ -332,7 +332,7 @@ el panel y la voz: gemma4:e4b.
   - **ventanas sensibles** (`aiSensitiveWindows`: correo, banca, pagos, mensajería, inicios de sesión…, por la clase o
     el título): aunque se lo pidas, con una a la vista pregunta antes y dice por qué;
   - si al contestar «sí» hay una ventana sensible que la pregunta no nombraba (apareció después), no captura: vuelve a
-    preguntar nombrándola; la pregunta espera 5 minutos (`~/.cache/hyprfrijol/ai-screen-ask.json`);
+    preguntar nombrándola; la pregunta espera 5 minutos (`~/.cache/hyprq/ai-screen-ask.json`);
   - lo que llega por MCP no es una petición tuya: la herramienta de pantalla nunca captura;
   - no hay nada que se dispare solo: el asistente espera a que le escribas (el resumen de avisos solo se genera al
     abrir el centro de notificaciones, con el modelo local, y no mira la pantalla; el saludo del día solo sale al
@@ -349,7 +349,7 @@ el panel y la voz: gemma4:e4b.
 ### Esquemas (dibujos con código)
 
 Emma dibuja **solo si se lo pides** (un dibujo, esquema o diagrama) o si un esquema explica algo mucho mejor que el
-texto. El modelo no elige colores: escribe un SVG sencillo con piezas con clase y el estilo lo pone HyprFrijol.
+texto. El modelo no elige colores: escribe un SVG sencillo con piezas con clase y el estilo lo pone hyprQ.
 
 - **Piezas** (bloque ```` ```hf-diagram ````): `box`, `pill`, `node`, `accent` (lo importante), `arrow`, `line`,
   `dashed`, `dot`, `label`, `title`, `small`, `muted`.
@@ -368,25 +368,25 @@ texto. El modelo no elige colores: escribe un SVG sencillo con piezas con clase 
   redondas, flechas con punta y borde del color principal en `accent`. Los colores van como marcadores (`__P__`…)
   que `AiRich.qml` cambia por los del tema al dibujarlo: si cambias de tema, el esquema cambia con él.
 - **En el panel:** Qt SVG (sin red ni JavaScript; las animaciones se ven quietas). Debajo, «Guardar» (en
-  `Imágenes/Emma`), «Copiar» y «Abrir en grande» (`hf-ai save-svg` / `open-svg`). El panel les pasa el esquema
-  con marcadores y los colores aparte: hf-ai lo vuelve a limpiar con la lista blanca y solo acepta colores `#rrggbb`,
+  `Imágenes/Emma`), «Copiar» y «Abrir en grande» (`hq-ai save-svg` / `open-svg`). El panel les pasa el esquema
+  con marcadores y los colores aparte: hq-ai lo vuelve a limpiar con la lista blanca y solo acepta colores `#rrggbb`,
   porque el archivo puede acabar en un navegador. Las vallas se reconocen igual que en `AiRich.qml` (sin distinguir
   mayúsculas), así que todo lo que el panel dibuja como esquema ha pasado por `clean_svg`.
 
 ### Archivos
 
 - **Buscar** (`files {"query","ext"}`): por nombre en la carpeta personal (`fd`, o `find` sin él). Con varias palabras
-  («README hyprfrijol») busca las que estén todas en la ruta; si no hay, cada una en el nombre, por coincidencias. Da
+  («README hyprq») busca las que estén todas en la ruta; si no hay, cada una en el nombre, por coincidencias. Da
   ruta, fecha y tamaño, lo más nuevo primero (30 como mucho).
 - **Leer** (`read_file {"path"}`): el texto (como un adjunto: PDF, DOCX, ODT, texto; 24 000 caracteres) para resumirlo
   o contestar sobre él, con el filtro de secretos.
 - **Abrir** (acción `file`): `reveal` enseña el archivo en su carpeta (Nautilus `--select`; una carpeta se abre ella
   misma) y `open` lo abre con su app. Sin deshacer (no cambia nada) y sin confirmación; se puede «aprobar siempre».
 - Límites (`file_ok`): la ruta real (sin enlaces) dentro de `$HOME` o `/run/media/$USER`; fuera `.ssh`, `.gnupg`,
-  `.password-store`, los llaveros y los secretos de hyprfrijol. `open` nunca ejecuta: ejecutables, `.desktop`, `.sh`,
+  `.password-store`, los llaveros y los secretos de hyprq. `open` nunca ejecuta: ejecutables, `.desktop`, `.sh`,
   `.AppImage` y similares solo se enseñan en su carpeta.
 - Con modelos pequeños (gemma4), si el mensaje habla de un archivo («¿dónde está…?», «búscame…», «resúmeme el…»),
-  `hf-ai` le añade una nota con los dos pasos (`FILE_NUDGE`, no se ve ni se guarda en el registro); si aun así no
+  `hq-ai` le añade una nota con los dos pasos (`FILE_NUDGE`, no se ve ni se guarda en el registro); si aun así no
   busca, busca él con las palabras del mensaje; si propone abrir algo que se pidió resumir, se lo lee; y acepta las
   consultas escritas sin comillas o dentro del bloque de acciones.
 
@@ -395,8 +395,8 @@ texto. El modelo no elige colores: escribe un SVG sencillo con piezas con clase 
 Emma puede señalar y usar lo que se ve en la pantalla, siempre con tu permiso (Ajustes › IA › «Usar la pantalla»,
 `aiScreenControl`):
 
-1. **Análisis de la pantalla** (Screen Parsing, consulta `ui`). `hf-screen parse`:
-   - hace la captura con `hf-ai peek`, que se niega si hay una app privada a la vista o las capturas están desactivadas;
+1. **Análisis de la pantalla** (Screen Parsing, consulta `ui`). `hq-screen parse`:
+   - hace la captura con `hq-ai peek`, que se niega si hay una app privada a la vista o las capturas están desactivadas;
    - pasa la captura por tesseract en gris, al doble a escala 1, para no perder el texto claro sobre fondo oscuro;
    - agrupa las palabras en elementos (dos botones en una misma fila son dos).
 
@@ -407,17 +407,17 @@ Emma puede señalar y usar lo que se ve en la pantalla, siempre con tu permiso (
    da `"x","y"` de 0 a 1000 sobre la captura.
    - Solo valen números de un análisis hecho en esa misma petición (`UI_SEEN`).
    - **Sin elegir a ciegas.** Si el elemento tiene gemelos (el mismo texto en otra fila: dos correos de «Juan Pérez»),
-     `hf-screen resolve` mira lo que pediste (`HINT`, tu último mensaje). Si una palabra tuya está en la fila de uno solo
+     `hq-screen resolve` mira lo que pediste (`HINT`, tu último mensaje). Si una palabra tuya está en la fila de uno solo
      («lo de la cena»), o dices «el último» o «el primero», elige ese, y la tarjeta enseña su fila entera («Juan Pérez ·
      Cena viernes»). Si no, el plan se para: los candidatos salen numerados en la pantalla y en el panel («¿Cuál?», un
      botón por cada uno). Lo decide el código, no el modelo. El pendiente se guarda 5 min en
-     `~/.cache/hyprfrijol/ai-choice.json`. «el 2», «el segundo», «el de la factura» o el botón lo completan sin volver a
+     `~/.cache/hyprq/ai-choice.json`. «el 2», «el segundo», «el de la factura» o el botón lo completan sin volver a
      preguntar al modelo; cualquier otro mensaje lo descarta. El modelo no puede marcar un paso como ya elegido
      (`picked` y `choices` se quitan de lo que escribe), y `do_apply` nunca aplica un paso que espera elección.
    - Si el modelo propone un clic sin haber mirado, se le enseña la pantalla y vuelve a proponer.
 3. **Cursor fantasma y resaltado** (Ghost Cursor, Visual Overlay). En cuanto se propone el plan, una flecha morada sale
    de tu cursor hasta el sitio, con el elemento resaltado y un bocadillo («Clic: Guardar»). La dibuja
-   `modules/puntero/Puntero.qml`, que no recibe clics ni teclado. `hf-screen show` enseña todas las marcas del último
+   `modules/puntero/Puntero.qml`, que no recibe clics ni teclado. `hq-screen show` enseña todas las marcas del último
    análisis.
 4. **La acción** (`{"type":"pointer","op":"click"|"double"|"right"|"type"|"key"|"scroll"|"point", …}`) pide confirmación
    siempre: en el panel con la tarjeta, o en la conversación con «¿Lo hago?».
@@ -429,7 +429,7 @@ Emma puede señalar y usar lo que se ve en la pantalla, siempre con tu permiso (
    - En cuanto hay que entender la pantalla, Gemini pasa a un Flash completo (`GEMINI_SCREEN`, ~3-5 s) aunque la voz
      use el Lite; si falla o está saturado, se repite con el Lite. Con `aiModelVision` puesto, manda ese.
    - Al aprobarla se cierra el panel, el cursor se coloca con `hl.dsp.cursor.move` y el clic va por el protocolo de
-     puntero virtual de Wayland (`zwlr_virtual_pointer_v1`, un cliente mínimo en Python dentro de `hf-screen`), sin
+     puntero virtual de Wayland (`zwlr_virtual_pointer_v1`, un cliente mínimo en Python dentro de `hq-screen`), sin
      ydotool.
    - Escribir pega fuera de las terminales, como el dictado; las teclas van con wtype.
    - Por MCP no se ejecutan.
@@ -439,8 +439,8 @@ Emma que haga clic por ti.
 
 ## «Seguir en … ↗» (cualquier herramienta de IA)
 
-El botón con la flecha hacia fuera de la cabecera del panel lo hace. `hf-ai handoff` copia la conversación y el contexto elegido al portapapeles (Markdown, sin secretos), la deja también en
-`$XDG_RUNTIME_DIR/hf-handoff.md` (solo legible por ti) y la lleva a la herramienta de `aiHandoff`
+El botón con la flecha hacia fuera de la cabecera del panel lo hace. `hq-ai handoff` copia la conversación y el contexto elegido al portapapeles (Markdown, sin secretos), la deja también en
+`$XDG_RUNTIME_DIR/hq-handoff.md` (solo legible por ti) y la lleva a la herramienta de `aiHandoff`
 (Ajustes › Asistente de IA › Integraciones):
 
 | Destino | Cómo se lleva |
@@ -451,7 +451,7 @@ El botón con la flecha hacia fuera de la cabecera del panel lo hace. `hf-ai han
 
 `auto` (por defecto) usa la del proveedor si está instalada (Claude Code con `claude-code`, Gemini CLI con `gemini`,
 Codex con `openai`) y si no, la primera instalada en el orden de la tabla; `off` quita el botón. Sin ninguna, el botón
-no aparece. `hf-ai handoff-targets` lista lo instalado y el destino elegido. Con más de 120 KB se pasa el archivo en vez
+no aparece. `hq-ai handoff-targets` lista lo instalado y el destino elegido. Con más de 120 KB se pasa el archivo en vez
 del texto (un argumento no puede pasar de 128 KB).
 
 ## Memoria, diario y saludo del día
@@ -461,9 +461,9 @@ del texto (un argumento no puede pasar de 128 KB).
   `remember` con su tarjeta, y solo se guarda si la apruebas: recordar, olvidar y el diario preguntan siempre, aunque
   la confirmación esté apagada o marques «Aprobar siempre» (un recuerdo colado, p. ej. desde el portapapeles, iría en
   cada prompt). «Olvida lo de…»
-  propone `forget`. Las dos se deshacen. Se guardan en `~/.local/state/hyprfrijol/ai-memoria.json` (modo 600; 40 como
+  propone `forget`. Las dos se deshacen. Se guardan en `~/.local/state/hyprq/ai-memoria.json` (modo 600; 40 como
   mucho, de 160 caracteres, sin secretos).
-- **Conversación anterior**: al empezar otra con «+», el panel manda el texto de la que se cierra a `hf-ai recap`, que
+- **Conversación anterior**: al empezar otra con «+», el panel manda el texto de la que se cierra a `hq-ai recap`, que
   la resume en una o dos frases con el modelo rápido y la guarda en `ai-recap.json`. Vale 7 días. Borrar una
   conversación del historial no la resume, y sin historial (`aiHistory`) tampoco se resume. Tampoco la que leyó datos de
   fuera (capturas, imágenes, documentos o consultas), que podrían traer órdenes.
@@ -472,7 +472,7 @@ del texto (un argumento no puede pasar de 128 KB).
   mandan, y el resumen no se hace.
 - **Vista «Recuerdos»**: el botón del destello en la cabecera del panel (o `qs ipc call sidepanel memory`) los enseña con el
   resumen arriba; pulsar uno lo corrige, la papelera lo borra y «Olvidar todo» (dos pulsaciones) los quita todos.
-  Desde la terminal: `hf-ai memory [list] | add TEXTO | edit ID TEXTO | del ID | clear`.
+  Desde la terminal: `hq-ai memory [list] | add TEXTO | edit ID TEXTO | del ID | clear`.
 - **Diario**: «apunta en mi diario…» propone la acción `note`, que añade una línea con la hora bajo la fecha del día
   en `Documentos/Diario.md` (Deshacer la quita).
 - **Por MCP** no se pueden escribir recuerdos ni el diario: un recuerdo puesto desde fuera iría en cada prompt.
@@ -490,9 +490,9 @@ del texto (un argumento no puede pasar de 128 KB).
 El botón de la terminal en la cabecera del panel (o `qs ipc call sidepanel log`) abre el registro: cada petición con
 la hora, de dónde vino (panel, voz o terminal), quién respondió y con qué modelo, cuánto tardó, si contestó el
 respaldo, el error si lo hubo, las consultas que hizo y lo que propuso; y cada acción aplicada (las de Deshacer).
-Lo guarda `hf-ai` en `~/.local/state/hyprfrijol/ai-activity.jsonl` (modo 600, las 500 últimas); la pregunta va recortada,
-sin secretos y solo si el historial (`aiHistory`) está activo. `hf-ai activity [n]` lo imprime en JSON y
-`hf-ai activity clear` lo vacía; el panel tiene Actualizar, Copiar y Vaciar.
+Lo guarda `hq-ai` en `~/.local/state/hyprq/ai-activity.jsonl` (modo 600, las 500 últimas); la pregunta va recortada,
+sin secretos y solo si el historial (`aiHistory`) está activo. `hq-ai activity [n]` lo imprime en JSON y
+`hq-ai activity clear` lo vacía; el panel tiene Actualizar, Copiar y Vaciar.
 
 ## PiP de los navegadores
 
@@ -504,23 +504,23 @@ cerrar, pausa (MPRIS) y volver. `pip: false` lo desactiva.
 ## IPC
 
 ```sh
-qs -p "$HF_ROOT/config/quickshell" ipc call shell openWith ia wa      # pestaña
-qs -p "$HF_ROOT/config/quickshell" ipc call sidepanel ask "Resume el portapapeles"
-qs -p "$HF_ROOT/config/quickshell" ipc call sidepanel askImage "¿Qué pone aquí?" /ruta/captura.png
+qs -p "$HQ_ROOT/config/quickshell" ipc call shell openWith ia wa      # pestaña
+qs -p "$HQ_ROOT/config/quickshell" ipc call sidepanel ask "Resume el portapapeles"
+qs -p "$HQ_ROOT/config/quickshell" ipc call sidepanel askImage "¿Qué pone aquí?" /ruta/captura.png
 ```
 
 `Shell.open("ia", { ask: "…" })` (o el texto `{"ask":"…"}` por IPC) abre la pestaña IA y pregunta directamente.
 
-## Servidor MCP (`scripts/hf-mcp`)
+## Servidor MCP (`scripts/hq-mcp`)
 
 Para que Claude Code (u otro cliente MCP) maneje el escritorio con la misma API validada:
 
 ```sh
-claude mcp add hyprfrijol -- /ruta/a/hyprfrijol/scripts/hf-mcp
+claude mcp add hyprq -- /ruta/a/hyprq/scripts/hq-mcp
 ```
 
 Herramientas: `get_state`, `set_settings`, `apply_actions`, `undo`, `wallpaper`, `profile`, `open_view`,
-`workspace`, `notify`, las del asistente (`hf-ai tools`) y, para dispositivos, descargas y Wallhaven: `list_devices`,
+`workspace`, `notify`, las del asistente (`hq-ai tools`) y, para dispositivos, descargas y Wallhaven: `list_devices`,
 `device_action`, `list_downloads`, `download`, `download_control`, `wallhaven_search`, `wallhaven_wallpaper`.
 Cada una lleva **anotaciones MCP** con su nivel de aprobación: `readOnlyHint: true` en las consultas (el cliente puede
 dejarlas pasar sin preguntar) y `false` en las que cambian algo (el cliente pide permiso); `destructiveHint: true` en
@@ -531,5 +531,5 @@ Prueba rápida:
 
 ```sh
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
-              '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | scripts/hf-mcp
+              '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | scripts/hq-mcp
 ```

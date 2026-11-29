@@ -1,5 +1,5 @@
 pragma Singleton
-// Compatibilidad con Omarchy · qs.Commons.I18n. hyprfrijol está en español: language "es", formato es-ES.
+// Compatibilidad con Omarchy · qs.Commons.I18n. hyprq está en español: language "es", formato es-ES.
 // t(clave) devuelve las pocas cadenas comunes de Omarchy que usan sus componentes (common.*) o la propia clave.
 import QtQuick
 

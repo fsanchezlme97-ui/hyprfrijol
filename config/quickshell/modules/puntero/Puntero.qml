@@ -1,4 +1,4 @@
-// Superposición de Emma sobre la pantalla (scripts/hf-screen, Computer Use): no recibe clics ni teclado.
+// Superposición de Emma sobre la pantalla (scripts/hq-screen, Computer Use): no recibe clics ni teclado.
 //   · cursor fantasma (Ghost Cursor): una flecha que viaja desde tu cursor hasta donde va a actuar, con un bocadillo
 //     que dice qué hará («Clic: Guardar») y un resaltado del elemento (Visual Overlay / Highlighting)
 //   · marcas (Set-of-Mark): los elementos que analizó, con su número, para ver lo mismo que ve el asistente
@@ -64,7 +64,7 @@ Scope {
                 : root.mode === "point" && root.px >= sx && root.px < sx + modelData.width && root.py >= sy && root.py < sy + modelData.height
             visible: here || fade.opacity > 0.01
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "hf-puntero"
+            WlrLayershell.namespace: "hq-puntero"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             anchors { top: true; bottom: true; left: true; right: true }

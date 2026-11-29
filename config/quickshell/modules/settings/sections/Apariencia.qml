@@ -1,7 +1,7 @@
 // Ajustes › Apariencia — fondo, estilo Math (con o sin transparencia), paleta de colores (cada paleta fija
 // su modo oscuro/claro y su acento), movimiento (animPreset + animSpeed), ventanas (shadows, activeBorder),
 // tipografía (fontFamily, fontScale), esquinas, espacio entre ventanas, escala y efectos.
-// Todo pasa por Settings → hf-apply.
+// Todo pasa por Settings → hq-apply.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
@@ -13,7 +13,7 @@ import "../ui"
 ColumnLayout {
     id: root
     spacing: 12
-    // Paletas del repo + las importadas por el usuario (hf-plugin theme: temas de Omarchy → palettes-user.json)
+    // Paletas del repo + las importadas por el usuario (hq-plugin theme: temas de Omarchy → palettes-user.json)
     property var basePals: ({})
     property var userPals: ({})
     readonly property var pals: Object.assign({}, basePals, userPals)
@@ -150,7 +150,7 @@ ColumnLayout {
             }
             Mono { tech: true;
                 Layout.fillWidth: true
-                text: "hf-wallpaper " + (wp.current ? wp.name(wp.current) : "—") + " → matugen → hf-apply"
+                text: "hq-wallpaper " + (wp.current ? wp.name(wp.current) : "—") + " → matugen → hq-apply"
             }
         }
 
@@ -388,7 +388,7 @@ ColumnLayout {
         }
     }
 
-    // Temas propios y creador (scripts/hf-theme)
+    // Temas propios y creador (scripts/hq-theme)
     MyThemes {
         Layout.fillWidth: true
         pals: root.pals
@@ -426,7 +426,7 @@ ColumnLayout {
                     onClicked: { Pkg.install([{ key: "repo", pkg: "qt6ct", name: "qt6ct" }], "Tema de Qt (qt6ct)"); qtCheck.running = true; }
                 }
             }
-            SwRow { Layout.preferredWidth: 1; label: "btop"; sub: "Tema «hyprfrijol» con los colores de la paleta"; key: "themeBtop"; def: true }
+            SwRow { Layout.preferredWidth: 1; label: "btop"; sub: "Tema «hyprq» con los colores de la paleta"; key: "themeBtop"; def: true }
         }
         SwRow {
             label: "Iconos Papirus con carpetas del color de acento"

@@ -1,9 +1,9 @@
-# config/apply — extensiones de hf-apply
+# config/apply — extensiones de hq-apply
 
-`scripts/hf-apply` ejecuta cada `*.py` de esta carpeta (en orden alfabético) y añade al final de
-`~/.local/state/hyprfrijol/settings.lua` las líneas que devuelve `hypr_lua(s, c)`:
+`scripts/hq-apply` ejecuta cada `*.py` de esta carpeta (en orden alfabético) y añade al final de
+`~/.local/state/hyprq/settings.lua` las líneas que devuelve `hypr_lua(s, c)`:
 
-- `s`: ajustes resueltos (config/defaults/settings.json + ~/.config/hyprfrijol/settings.json)
+- `s`: ajustes resueltos (config/defaults/settings.json + ~/.config/hyprq/settings.json)
 - `c`: paleta resuelta (bg s1 s3 s4 p onP pc onPc sc onSc ter t tv o ov)
 
 Como van después de la configuración base, sus `hl.config({...})` la sobrescriben.
@@ -14,7 +14,7 @@ Una extensión rota solo deja un comentario `-- x.py: error …`, no rompe el re
 | `10-look.py` | rounding, highContrast, blurQuality/blurAuto, colorFilter (shaders/) |
 | `20-input.py` | kbLayouts, kbSwitch, kbRepeatDelay/Rate, numlock, capsEscape, touchpad, focusOnHover, gestos |
 | `30-layout.py` | windowMode + layout → general:layout (dwindle/master; scrolling en el modo desplazamiento), scrollColumnWidth, scrollFocusFit, scrollOneFull, snapEdges |
-| `35-windows.py` | windowMode (mosaico/desplazamiento/flotante; el antiguo mixto = mosaico): regla hf-float-all del flotante |
+| `35-windows.py` | windowMode (mosaico/desplazamiento/flotante; el antiguo mixto = mosaico): regla hq-float-all del flotante |
 | `40-monitors.py` | monitors {salida: {mode, position, scale, vrr, hdr, mirror, disabled}}, uiScale |
 | `50-rules.py` | ventanas de Ajustes/Herramientas, gameNoFx |
 | `52-pip.py` | regla de ventana del PiP: esquina (pipCorner/pipFree) y margen (pipMargin) apartados de la barra (sustituye a HF.rules.pip) |
@@ -26,4 +26,4 @@ Una extensión rota solo deja un comentario `-- x.py: error …`, no rompe el re
 | `85-idle.py` | idleDim, idleLock, idleScreenOff, idleSuspend, lockOnSuspend → hypridle.conf (no devuelve Lua) |
 | `90-files.py` | efectos fuera de Hyprland: reduce-motion, gtk.css (themeApps + themeGtk), cursor grande, protonWayland (copia del lanzador de Epic con `PROTON_ENABLE_WAYLAND=1`) |
 
-Probar: `scripts/hf-apply --no-reload && Hyprland --verify-config --config config/hypr/hyprland.lua`
+Probar: `scripts/hq-apply --no-reload && Hyprland --verify-config --config config/hypr/hyprland.lua`

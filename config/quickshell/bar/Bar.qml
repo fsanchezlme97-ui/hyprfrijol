@@ -67,7 +67,7 @@ PanelWindow {
         return { x: Math.floor(body.x + p.x * k), y: Math.floor(body.y + p.y * k), w: Math.ceil(p.width * k) + 1, h: Math.ceil(p.height * k) + 1 };
     }
 
-    WlrLayershell.namespace: "hf-bar"
+    WlrLayershell.namespace: "hq-bar"
     WlrLayershell.layer: edgeMode ? WlrLayer.Overlay : WlrLayer.Top
     color: "transparent"
     anchors {

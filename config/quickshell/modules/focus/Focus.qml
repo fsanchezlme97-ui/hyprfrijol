@@ -76,7 +76,7 @@ Scope {
             visible: on || shade.opacity > 0
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "hf-enfoque-atenuar"
+            WlrLayershell.namespace: "hq-enfoque-atenuar"
             exclusionMode: ExclusionMode.Ignore
             anchors { top: true; bottom: true; left: true; right: true }
             mask: Region {}
@@ -96,7 +96,7 @@ Scope {
         visible: Shell.focusMode || pill.opacity > 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hf-enfoque"
+        WlrLayershell.namespace: "hq-enfoque"
         exclusionMode: ExclusionMode.Ignore
         anchors.bottom: true
         margins.bottom: 14

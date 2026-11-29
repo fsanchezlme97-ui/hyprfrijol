@@ -1,6 +1,6 @@
 // Ajustes › Sistema y recuperación — puntos de restauración (snapper list, solo lectura), copia de /home,
 // actualizaciones (updatesMode…), exportar/importar tus ajustes (settings.json), respaldo completo del perfil;
-// Diagnóstico, Actualizaciones de HyprFrijol y Modo seguro (ui/Mantenimiento.qml).
+// Diagnóstico, Actualizaciones de hyprQ y Modo seguro (ui/Mantenimiento.qml).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -149,7 +149,7 @@ RowLayout {
                     + " Un punto de restauración no reemplaza una copia de seguridad: vive en el mismo disco."
             }
         }
-        // Diagnóstico (hf-doctor), Actualizaciones de HyprFrijol (hf-update) y Modo seguro (hf-safe) → ui/Mantenimiento.qml
+        // Diagnóstico (hq-doctor), Actualizaciones de hyprQ (hq-update) y Modo seguro (hq-safe) → ui/Mantenimiento.qml
         Mantenimiento { Layout.fillWidth: true; visible: !root.app }
     }
     ColumnLayout {
@@ -178,13 +178,13 @@ RowLayout {
             SwRow { label: "Incluir Flatpak"; sub: "flatpak update"; mono: true; key: "updatesFlatpak"; def: true; enabled: !!root.has["flatpak"] }
             SwRow { label: "Firmware"; sub: root.has["fwupd"] ? "fwupdmgr" : "instala fwupd"; mono: true; key: "updatesFirmware"; def: true; enabled: !!root.has["fwupd"] }
         }
-        // ---------- respaldo completo (scripts/hf-perfil respaldo / aplicar): llevarlo todo a otro equipo ----------
+        // ---------- respaldo completo (scripts/hq-perfil respaldo / aplicar): llevarlo todo a otro equipo ----------
         Section {
             id: bk
             Layout.fillWidth: true
             title: "Respaldo completo del perfil"
-            headerRight: Mono { tech: true; text: "hf-perfil respaldo" }
-            readonly property string tool: Paths.root + "/scripts/hf-perfil"
+            headerRight: Mono { tech: true; text: "hq-perfil respaldo" }
+            readonly property string tool: Paths.root + "/scripts/hq-perfil"
             property string msg: ""
             property bool bad: false
             property string file: ""
@@ -216,11 +216,11 @@ RowLayout {
                 Button { visible: bk.file !== "" && !bk.bad; text: "Abrir carpeta"; onClicked: Quickshell.execDetached(["xdg-open", bk.file.replace(/\/[^/]*$/, "")]) }
             }
             Mono { tech: true; Layout.fillWidth: true; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; elide: Text.ElideNone
-                   text: "Sin HyprFrijol aún: curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprfrijol/main/install/bootstrap.sh | bash -s -- --perfil=RUTA.tar.gz" }
+                   text: "Sin hyprQ aún: curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprq/main/install/bootstrap.sh | bash -s -- --perfil=RUTA.tar.gz" }
             // Dónde guardarlo (zenity; sin diálogo, tu carpeta personal) y crearlo
             Process {
                 id: mkProc
-                command: ["sh", "-c", "def=\"$HOME/respaldo-hyprfrijol-$(date +%Y%m%d-%H%M).tar.gz\"; "
+                command: ["sh", "-c", "def=\"$HOME/respaldo-hyprq-$(date +%Y%m%d-%H%M).tar.gz\"; "
                     + "if command -v zenity >/dev/null; then f=$(zenity --file-selection --save --confirm-overwrite --title='Crear respaldo' "
                     + "--filename=\"$def\" --file-filter='Respaldo | *.tar.gz' 2>/dev/null) || { echo CANCEL; exit; }; else f=$def; fi; "
                     + "case $f in *.tar.gz) ;; *) f=$f.tar.gz;; esac; \"$1\" respaldo \"$f\" >/dev/null 2>&1 && echo \"OK $f\" || echo \"ERR $f\"",
@@ -245,7 +245,7 @@ RowLayout {
                     onStreamFinished: {
                         const f = text.trim();
                         if (f === "CANCEL" || f === "") return;
-                        if (f === "NOZENITY") { bk.bad = true; bk.msg = "Falta zenity para elegir el archivo: en una terminal, hf-perfil aplicar RUTA.tar.gz"; return; }
+                        if (f === "NOZENITY") { bk.bad = true; bk.msg = "Falta zenity para elegir el archivo: en una terminal, hq-perfil aplicar RUTA.tar.gz"; return; }
                         const q = s => "'" + s.split("'").join("'\\''") + "'";
                         Pkg.runInTerminal(q(bk.tool) + " aplicar " + q(f), "Cargar respaldo");
                         bk.bad = false; bk.file = "";
@@ -254,7 +254,7 @@ RowLayout {
                 }
             }
         }
-        // ---------- copia de los ajustes (~/.config/hyprfrijol/settings.json) → services/SettingsIO.qml ----------
+        // ---------- copia de los ajustes (~/.config/hyprq/settings.json) → services/SettingsIO.qml ----------
         Section {
             Layout.fillWidth: true
             title: "Exportar e importar ajustes"

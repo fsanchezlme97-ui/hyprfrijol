@@ -1,6 +1,6 @@
 // Menú de unidades extraíbles (vista "w-dispositivos", clic en el icono USB de la barra): cada memoria / tarjeta
 // con su espacio, Abrir y Expulsar (o Montar si no lo está), «Expulsar todas» y enlace a Ajustes › Almacenamiento.
-// Todo lo hace scripts/hf-devices a través de services/Devices.
+// Todo lo hace scripts/hq-devices a través de services/Devices.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

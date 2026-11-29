@@ -1,11 +1,11 @@
 // Pantalla de bloqueo (diseño «Bloqueo»): ext-session-lock de Wayland + PAM. Lo que se ve está en LockFace.qml
 // (lo que muestra se elige en Ajustes › Bloqueo e inicio de sesión).
-//   qs -p <repo>/config/quickshell ipc call lock lock        (lo usa scripts/hf-lock; Super + L; hypridle)
+//   qs -p <repo>/config/quickshell ipc call lock lock        (lo usa scripts/hq-lock; Super + L; hypridle)
 //   qs -p <repo>/config/quickshell ipc call lock isLocked
 // Es un bloqueo seguro: si Quickshell se cae, Hyprland mantiene la sesión bloqueada.
 // PAM: usa /etc/pam.d/hyprlock si existe (como hyprlock); si no, «login». Con pam_fprintd en la pila, la huella
 // funciona igual que en hyprlock (el aviso del lector aparece debajo del campo).
-// Pruebas (solo con HF_TRY=1, dev/try.sh):  HF_TRY_LOCK=1 bloquea al arrancar · HF_TRY_LOCK=error muestra el error.
+// Pruebas (solo con HQ_TRY=1, dev/try.sh):  HQ_TRY_LOCK=1 bloquea al arrancar · HQ_TRY_LOCK=error muestra el error.
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -20,22 +20,22 @@ import "../../services"
 
 Scope {
     id: root
-    readonly property bool dry: Quickshell.env("HF_TRY") === "1"
-    readonly property string tryMode: dry ? (Quickshell.env("HF_TRY_LOCK") ?? "") : ""
+    readonly property bool dry: Quickshell.env("HQ_TRY") === "1"
+    readonly property string tryMode: dry ? (Quickshell.env("HQ_TRY_LOCK") ?? "") : ""
     readonly property string userName: Quickshell.env("USER") ?? ""
     property string realName: ""
     property string pamConfig: "login"
     property bool hasFprint: false
     property bool caps: false
     property bool hasFace: false
-    // Fondo en vídeo puesto ahora (hf-wallpaper: wallpaper.json «video» + wallpaper-path). Quieto con «Reducir
+    // Fondo en vídeo puesto ahora (hq-wallpaper: wallpaper.json «video» + wallpaper-path). Quieto con «Reducir
     // movimiento» y, si así se pidió en Ajustes › Fondos, con batería (como en el escritorio)
     readonly property string wallVideo: {
         const p = (wallPath.text() || "").trim();
         if (!wallJson.video || !/\.(mp4|webm|mkv|mov|gif)$/i.test(p) || Theme.still) return "";
         const on = Settings.get("wallpaperPauseOn", ["fullscreen", "bateria", "juego"]);
         if (Battery.onBattery && Array.isArray(on) && on.includes("bateria")) return "";
-        // la copia a la altura de la pantalla que reproduce el escritorio (hf-wallpaper: wallpaper-play), si es de este
+        // la copia a la altura de la pantalla que reproduce el escritorio (hq-wallpaper: wallpaper-play), si es de este
         const c = (wallPlay.text() || "").trim().split("\t");
         return c.length === 2 && c[0] === p && c[1] ? c[1] : p;
     }
@@ -150,14 +150,14 @@ Scope {
         }
     }
 
-    // Marca «bloqueado» de esta sesión de Hyprland: si qs se cae con la pantalla bloqueada, el que relanza hf-shell
+    // Marca «bloqueado» de esta sesión de Hyprland: si qs se cae con la pantalla bloqueada, el que relanza hq-shell
     // vuelve a tomar el bloqueo (allow_session_lock_restore en look.lua) en vez de dejar el «oopsie daisy» de Hyprland.
     // «1» = bloqueado, vacía = no. Se escribe y se vacía por este mismo FileView y sin esperar (blockWrites): con un
     // `rm` aparte y la escritura asíncrona, un bloqueo que se soltaba al momento dejaba la marca puesta después del
     // borrado, y cada arranque del shell bloqueaba la pantalla sin motivo
     FileView {
         id: lockMark
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hf-locked-" + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "")
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hq-locked-" + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "")
         printErrors: false
         blockWrites: true
         onLoaded: if (text().trim() === "1") root.lock()

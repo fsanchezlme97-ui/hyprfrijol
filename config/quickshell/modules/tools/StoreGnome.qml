@@ -65,7 +65,7 @@ Flickable {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap; elide: Text.ElideNone; muted: true
                         text: "Archivos, imágenes, documentos, vídeos, música, calendario… Las apps de KDE/Qt siguen el tema del escritorio con qt6ct "
-                            + "y son las que HyprFrijol usa como predeterminadas."
+                            + "y son las que hyprQ usa como predeterminadas."
                     }
                     Txt { text: (gv.kTotal - gv.kMissing.length) + " de " + gv.kTotal + " instaladas" + (gv.kde.length < gv.kTotal ? " · el filtro oculta " + (gv.kTotal - gv.kde.length) : ""); size: 12; weight: Font.DemiBold; color: Theme.p }
                 }

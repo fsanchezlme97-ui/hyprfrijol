@@ -42,7 +42,7 @@ Scope {
                     color: "transparent"
                     exclusionMode: ExclusionMode.Ignore
                     WlrLayershell.layer: WlrLayer.Overlay
-                    WlrLayershell.namespace: "hf-corners"
+                    WlrLayershell.namespace: "hq-corners"
                     mask: Region {}        // el ratón pasa a lo de debajo (el cerrar de una ventana maximizada)
 
                     // Dibujada la de arriba a la izquierda; las otras, giradas

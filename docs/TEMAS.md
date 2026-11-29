@@ -1,12 +1,12 @@
-# Temas en HyprFrijol
+# Temas en hyprQ
 
-HyprFrijol usa un sistema de **paletas**: cada paleta define los colores del shell, de las apps (GTK, Qt, Kitty, hyprlock) y, opcionalmente, del fondo de pantalla.
+hyprQ usa un sistema de **paletas**: cada paleta define los colores del shell, de las apps (GTK, Qt, Kitty, hyprlock) y, opcionalmente, del fondo de pantalla.
 
 ## Dónde viven los temas
 
 - **Temas de serie**: `config/themes/palettes.json` (viene con el repo; no lo edites a mano, se sobreescribe al actualizar).
-- **Temas propios / importados**: `~/.config/hyprfrijol/palettes-user.json` (tuyo, nunca se toca).
-- **Temas de Omarchy**: también se leen de `~/.config/hyprfrijol/palettes-user.json` si los importas.
+- **Temas propios / importados**: `~/.config/hyprq/palettes-user.json` (tuyo, nunca se toca).
+- **Temas de Omarchy**: también se leen de `~/.config/hyprq/palettes-user.json` si los importas.
 
 Cada paleta tiene al menos estos roles:
 
@@ -34,20 +34,20 @@ Cada paleta tiene al menos estos roles:
 ### Desde colores (terminal)
 
 ```bash
-hf-theme make --name "Mi Tema" --hex "#1A1A2E #E94560 #16213E #0F3460"
+hq-theme make --name "Mi Tema" --hex "#1A1A2E #E94560 #16213E #0F3460"
 ```
 
 Esto imprime un JSON con el tema oscuro y claro derivados automáticamente. Si te gusta:
 
 ```bash
-hf-theme make --name "Mi Tema" --hex "#1A1A2E #E94560 #16213E #0F3460" > /tmp/mi-tema.json
-hf-theme save /tmp/mi-tema.json
+hq-theme make --name "Mi Tema" --hex "#1A1A2E #E94560 #16213E #0F3460" > /tmp/mi-tema.json
+hq-theme save /tmp/mi-tema.json
 ```
 
 ### Desde una imagen
 
 ```bash
-hf-theme make --name "Mi Tema" --image ~/Imágenes/mi-fondo.jpg
+hq-theme make --name "Mi Tema" --image ~/Imágenes/mi-fondo.jpg
 ```
 
 Si la imagen tiene códigos hex visibles, los lee con OCR; si no, extrae los colores principales con matugen.
@@ -55,8 +55,8 @@ Si la imagen tiene códigos hex visibles, los lee con OCR; si no, extrae los col
 ### Guardar, listar y borrar
 
 ```bash
-hf-theme list
-hf-theme remove propio-mi-tema
+hq-theme list
+hq-theme remove propio-mi-tema
 ```
 
 ## Probar un tema
@@ -64,13 +64,13 @@ hf-theme remove propio-mi-tema
 Una vez guardado, aparece en Ajustes › Apariencia › Temas. También puedes cambiarlo desde terminal:
 
 ```bash
-hf-apply set palette propio-mi-tema
+hq-apply set palette propio-mi-tema
 ```
 
 O cambiar a la variante clara:
 
 ```bash
-hf-apply set themeMode claro
+hq-apply set themeMode claro
 ```
 
 ## Exportar e importar
@@ -78,13 +78,13 @@ hf-apply set themeMode claro
 Para compartir un tema:
 
 ```bash
-hf-theme export propio-mi-tema
+hq-theme export propio-mi-tema
 ```
 
 Esto crea `~/Descargas/propio-mi-tema.json`. Para importar uno:
 
 ```bash
-hf-theme import ~/Descargas/propio-mi-tema.json
+hq-theme import ~/Descargas/propio-mi-tema.json
 ```
 
 ## Validar un tema editado a mano
@@ -92,12 +92,12 @@ hf-theme import ~/Descargas/propio-mi-tema.json
 Si editas el JSON directamente, comprueba que el contraste sigue siendo accesible:
 
 ```bash
-hf-theme check /tmp/mi-tema-editado.json
+hq-theme check /tmp/mi-tema-editado.json
 ```
 
 ## Crear un tema manualmente (JSON)
 
-Puedes escribir `~/.config/hyprfrijol/palettes-user.json` a mano:
+Puedes escribir `~/.config/hyprq/palettes-user.json` a mano:
 
 ```json
 {
@@ -146,9 +146,9 @@ En Ajustes › Apariencia:
 
 ## Fondos y colores automáticos
 
-Si eliges el modo «Mono», HyprFrijol genera la paleta a partir del fondo actual usando matugen. El tema resultante se guarda en `~/.local/state/hyprfrijol/theme.json`.
+Si eliges el modo «Mono», hyprQ genera la paleta a partir del fondo actual usando matugen. El tema resultante se guarda en `~/.local/state/hyprq/theme.json`.
 
 ## Notas
 
 - Los temas de serie (`palettes.json`) se regeneran con el repo. Para modificarlos, expórtalos, renómbralos y guárdalos como propios.
-- Si un color no tiene suficiente contraste, `hf-theme check` o `hf-apply` lo ajustan automáticamente para cumplir al menos AA.
+- Si un color no tiene suficiente contraste, `hq-theme check` o `hq-apply` lo ajustan automáticamente para cumplir al menos AA.

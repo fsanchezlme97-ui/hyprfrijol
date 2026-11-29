@@ -8,8 +8,8 @@ Red, Sonido, Energía, Sistema y recuperación, Accesibilidad y Acerca del siste
 - Abrir: vista `ajustesapp` (`hl.dsp.global("hf:ajustesapp")`, `Shell.open("ajustesapp", "<sección>")`) o
   `qs -p <repo>/config/quickshell ipc call settings open <sección>` (también `close`, `toggle`, `section`;
   `open "<sección>#<etiqueta>"` resalta una fila).
-- Cada control escribe en `~/.config/hyprfrijol/settings.json` (vía `Settings.set`) → `hf-apply` regenera
-  `~/.local/state/hyprfrijol/settings.lua`. Lo que no es un ajuste (red, sonido, nombre del equipo, apps
+- Cada control escribe en `~/.config/hyprq/settings.json` (vía `Settings.set`) → `hq-apply` regenera
+  `~/.local/state/hyprq/settings.lua`. Lo que no es un ajuste (red, sonido, nombre del equipo, apps
   predeterminadas, snapper…) se hace directamente con nmcli, pactl, hostnamectl, xdg-mime, pkexec…
 - `Daemons.qml` mantiene vivo lo que lo necesita: luz nocturna (hyprsunset), tema claro/oscuro automático,
   ahorro con batería baja, desenfoque con batería, esquinas calientes, cambio de
@@ -41,32 +41,32 @@ Red, Sonido, Energía, Sistema y recuperación, Accesibilidad y Acerca del siste
   claves que escribe esa sección (`keys` del índice: `Settings.set("k")`, `key: "k"`, `setMany`/`Confirm.change`
   con `{ k: … }`). Pide confirmación y se puede deshacer.
 - **Exportar / importar** (Sistema › Tus ajustes, `services/SettingsIO.qml`): exporta una copia de
-  `settings.json` (diálogo de zenity; sin él, `~/Documentos/hyprfrijol-ajustes-<fecha>.json`).
+  `settings.json` (diálogo de zenity; sin él, `~/Documentos/hyprq-ajustes-<fecha>.json`).
   Importar valida el JSON (un objeto, claves válidas y del tipo de su valor por defecto; el resto se ignora),
   lo mezcla con los actuales y lo aplica con «¿Se ve bien?».
 - IPC (pruebas): `ipc call settings search <texto>` · `results <texto>` · `goto <sección> "<etiqueta>"` ·
   `confirm "<etiqueta>" <clave> '<json>'` · `keep` · `revert` · `resetSection` · `exportTo <ruta>` ·
   `importFrom <ruta>` · `ioMessage`.
 
-### Extensiones de hf-apply (`config/apply/*.py`)
-`hf-apply` ejecuta cada archivo en orden y añade sus líneas Lua a `settings.lua`:
+### Extensiones de hq-apply (`config/apply/*.py`)
+`hq-apply` ejecuta cada archivo en orden y añade sus líneas Lua a `settings.lua`:
 
 | archivo | ajustes |
 |---|---|
 | 10-look.py | `rounding` (null = según el estilo), `blurQuality`, `blurAuto`, `colorFilter` (shaders/), `highContrast`; desenfoque según `estilo` (SkySoul: muy amplio, suave y algo oscurecido en modo oscuro); sombras según `shadows` y `activeBorder` (`brillo`) |
 | 20-input.py | `kbLayouts`, `kbSwitch`, `kbRepeat*`, `numlock`, `capsEscape`, `focusOnHover`, touchpad, gestos 3/4 dedos |
 | 30-layout.py | `windowMode` + `layout` → `general:layout` (dwindle / master, o scrolling en desplazamiento), `scrollColumnWidth`, `scrollFocusFit`, `scrollOneFull`, `snapEdges` |
-| 35-windows.py | `hiddenFromCapture` (apps que no se ven al compartir pantalla: regla `hf-private`; Ajustes › Privacidad y menú de ventana), `windowMode` (regla `hf-float-all` del modo clásico, `flotante`; `hf-dialog`, etiqueta de los diálogos modales; `no-maximize`, salvo en el modo clásico: las ventanas en mosaico no se maximizan por su cuenta), `floatApps` + `floatAppsSize` (reglas `hf-float-apps` / `hf-float-apps-compact`) |
+| 35-windows.py | `hiddenFromCapture` (apps que no se ven al compartir pantalla: regla `hq-private`; Ajustes › Privacidad y menú de ventana), `windowMode` (regla `hq-float-all` del modo clásico, `flotante`; `hq-dialog`, etiqueta de los diálogos modales; `no-maximize`, salvo en el modo clásico: las ventanas en mosaico no se maximizan por su cuenta), `floatApps` + `floatAppsSize` (reglas `hq-float-apps` / `hq-float-apps-compact`) |
 | 40-monitors.py | `monitors` {salida: {mode, position, scale, vrr (0 apagada · 1 siempre · 2 pantalla completa · 3 juegos y vídeo), hdr, disabled, mirror}} |
 | 50-rules.py | ventanas Ajustes/Herramientas flotantes; sin efectos a pantalla completa (`gameNoFx`) |
 | 60-binds.py | `keybinds` {descripción: {from, to}} (acciones en `keybind-actions.json`), `overAmplify`, lupa (`magnifier`: sustituye la lupa básica de binds.lua) |
 | 15-apps.py | `fileManager` (solo si está instalado; si no, env.lua usa el primero instalado: Dolphin…), `terminal` |
 | 16-gtk.py | con `themeApps`: `gtk-adw.css` (colores de libadwaita: barra lateral, popovers, diálogos) importado en gtk-4.0/gtk.css y `gsettings` `color-scheme` (prefer-dark/default), `accent-color` (el de GNOME 47+ más cercano al color principal) y `gtk-theme` adw-gtk3[-dark] |
 | 70-plugins.py | `plugins` {id: {on, …opciones}} → `hl.config({ plugin = { … } })`, atajo/gesto de HyprExpo y Hyprspace; solo para los activados y dentro de una guarda (`hl.get_loaded_plugins()`) |
-| 85-idle.py | `idleDim`, `idleLock`, `idleScreenOff`, `idleSuspend`, `lockOnSuspend` → `~/.local/state/hyprfrijol/hypridle.conf` (reinicia hypridle si cambia; la suspensión por inactividad es solo de hypridle) |
+| 85-idle.py | `idleDim`, `idleLock`, `idleScreenOff`, `idleSuspend`, `lockOnSuspend` → `~/.local/state/hyprq/hypridle.conf` (reinicia hypridle si cambia; la suspensión por inactividad es solo de hypridle) |
 | 90-files.py | archivo reduce-motion, `themeApps` (gtk.css / kitty.conf, líneas marcadas), `bigCursor` |
 
-Comprobar: `scripts/hf-apply --print` y `Hyprland --verify-config --config config/hypr/hyprland.lua`.
+Comprobar: `scripts/hq-apply --print` y `Hyprland --verify-config --config config/hypr/hyprland.lua`.
 
 ## Bienvenida (`modules/welcome/`)
 Asistente de primer arranque (vista `bienvenida`) en 6 pasos: idioma y región (localectl/timedatectl),
@@ -78,9 +78,9 @@ Vista `herramientas` (argumento `<id>` la preselecciona, `cat:<clave>` abre una 
 `ipc call tools open|select <id>|search <texto>|source <id> <fuente>|close`. Catálogo en `config/tools/catalog.json`
 (125 apps, categorías y paquetes; flags: s recomendada, n nueva, a alfa, p preview, x XWayland, t terminal, w web).
 La lógica es una sola, `services/Pkg.qml`, que usan la tienda, la Bienvenida y Ajustes › Aplicaciones.
-Centro de aplicaciones › «Instaladas» (antes en Ajustes › Aplicaciones; `ui/InstalledApps.qml` → `hf-apps installed --json`) lista
+Centro de aplicaciones › «Instaladas» (antes en Ajustes › Aplicaciones; `ui/InstalledApps.qml` → `hq-apps installed --json`) lista
 todas las apps con lanzador: paquete que las trae (`pacman -Qo` / `rpm -qf` / `dpkg -S` / `xbps-query -o`; AUR con
-`pacman -Qm`), Flatpak (usuario o sistema) o AppImage de hyprfrijol, con búsqueda y «Desinstalar» (la orden se abre en
+`pacman -Qm`), Flatpak (usuario o sistema) o AppImage de hyprq, con búsqueda y «Desinstalar» (la orden se abre en
 la terminal con `Pkg.runInTerminal`, donde el gestor pide contraseña y confirmación). Protegidas, sin botón: los niveles
 `required`/`base` de `install/packages.tsv`, Hyprland, Quickshell, kernel, firmware, systemd, el gestor de paquetes,
 portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si otros paquetes dependen de él (Arch).
@@ -96,8 +96,8 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
   sale como «Repos». Cada tarjeta muestra la fuente (Repos/AUR/Flatpak/AppImage/Web/Script/Descarga); con ▾ se elige
   otra y se guarda en `storeSources` (settings.json, `{id: fuente}`).
 - **Instaladas**: `pacman -Qq` (o dpkg/rpm) + `flatpak list`; las instaladas muestran «Abrir» (su .desktop),
-  «Desinstalar» (`pacman -Rns`, `apt/dnf/zypper remove`, `flatpak uninstall`) y «Actualizar» si `hf-updates cached`
-  tiene una versión nueva (lo de los repos actualiza todo el sistema con `hf-updates run`: Arch no admite
+  «Desinstalar» (`pacman -Rns`, `apt/dnf/zypper remove`, `flatpak uninstall`) y «Actualizar» si `hq-updates cached`
+  tiene una versión nueva (lo de los repos actualiza todo el sistema con `hq-updates run`: Arch no admite
   actualizaciones parciales; AUR `paru -S`, Flatpak `flatpak update`).
 - **Búsqueda**: filtra el catálogo; si no hay nada, o con Intro, busca también en repos + AUR + Flathub en segundo
   plano (`pacman -Ss`, `paru -Ss --aur --sortby popularity` / `yay`, `apt-cache search`, `dnf search`,
@@ -110,20 +110,20 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
 
 | Clave | Valores | Qué hace |
 |---|---|---|
-| `estilo` / `transparencia` | `math` (único desde 0.9.0) / `true` · `false` | estilo Math (Material 3). `transparencia` = paneles de cristal muy transparentes y desenfocados (lo que antes era el estilo SkySoul), con la barra, el dock, los paneles, las notificaciones, los menús y el OSD del mismo vidrio esmerilado, como el de macOS (`Theme.frost` = `glass`/`glassPanel`/`glassPopup`: la superficie del tema translúcida y desenfocada, con el esmerilado plano —igual de claro arriba que abajo, sin degradado— y una sola opacidad en todas las pantallas (0,40 en oscuro, 0,56 en claro), más opaca —hasta 0,74— si el fondo de alguna junto a la barra es del tono contrario al cristal; el contenido con los colores del tema; sustituye a la antigua opción `barAdaptive`); con `reduceTransparency` o `highContrast` pasan a tonales sólidos. `hf-migrate` pasa `skysoul`/`aurora` a `transparencia: true` y `flat`/`chroma` a `false` |
-| `glassWallpaper` | `true` · `false` | con `transparencia`: el cristal del shell (barra, paneles, dock, Ajustes) se vuelve claro u oscuro según la luz del fondo de la pantalla principal en la franja de la barra (el 30 % de ese lado; claro por encima de 0,55, oscuro por debajo de 0,47). `hf-apply` deja la variante del otro modo en `theme.json` → `alt` y `Theme.qml` elige; las apps siguen `themeMode` |
+| `estilo` / `transparencia` | `math` (único desde 0.9.0) / `true` · `false` | estilo Math (Material 3). `transparencia` = paneles de cristal muy transparentes y desenfocados (lo que antes era el estilo SkySoul), con la barra, el dock, los paneles, las notificaciones, los menús y el OSD del mismo vidrio esmerilado, como el de macOS (`Theme.frost` = `glass`/`glassPanel`/`glassPopup`: la superficie del tema translúcida y desenfocada, con el esmerilado plano —igual de claro arriba que abajo, sin degradado— y una sola opacidad en todas las pantallas (0,40 en oscuro, 0,56 en claro), más opaca —hasta 0,74— si el fondo de alguna junto a la barra es del tono contrario al cristal; el contenido con los colores del tema; sustituye a la antigua opción `barAdaptive`); con `reduceTransparency` o `highContrast` pasan a tonales sólidos. `hq-migrate` pasa `skysoul`/`aurora` a `transparencia: true` y `flat`/`chroma` a `false` |
+| `glassWallpaper` | `true` · `false` | con `transparencia`: el cristal del shell (barra, paneles, dock, Ajustes) se vuelve claro u oscuro según la luz del fondo de la pantalla principal en la franja de la barra (el 30 % de ese lado; claro por encima de 0,55, oscuro por debajo de 0,47). `hq-apply` deja la variante del otro modo en `theme.json` → `alt` y `Theme.qml` elige; las apps siguen `themeMode` |
 | `glassRim` | `plano` (por defecto) · `luz` | sin control en Ajustes (solo editando `settings.json`). El filo del cristal en la barra, el dock, los paneles, las notificaciones y los popups: `luz`, el borde brilla arriba (el canto del cristal) y se apaga hacia abajo, así que abajo no hay nada; `plano`, el contorno es el mismo en todo el borde (sin luz). Lo aplica `Glass.qml` en todas las superficies del shell (`S.flatRim` → `Theme.flatRim`) |
 | `colorMode` / `palette` | `auto` · `elegir` · `mono` / clave de `config/themes/palettes.json` | `mono` = grises neutros como Chrome (oscuro `#202124`/`#292A2D`/`#35363A`, texto `#E8EAED`, acento `#8AB4F8`; claro con acento `#1A73E8`). Pastel: `rosa` `menta` `lila` `melocoton` `cielo` (grupo `pastel`; cada una con pareja clara `<clave>-claro` vía `"pair"`, que se usa en modo claro en lugar de derivarla con `flip_palette`) |
-| `animPreset` | `fluido` · `equilibrado` · `cinematico` · `rapido` · `minimo` · `ninguno` | movimiento (Apariencia › Movimiento): curvas y `hl.animation` de Hyprland (`MOTION` en `hf-apply`, va a `settings.lua`) y las duraciones/curvas del shell (`theme.json` → `motion` → `Theme.dur/durIn/durOut/ease/easeIn/easeOut`). Fluido: rebote suave al abrir, espacios con `slide`; Mínimo: solo fundidos. `animado: false` o `reduceMotion` = sin animaciones |
+| `animPreset` | `fluido` · `equilibrado` · `cinematico` · `rapido` · `minimo` · `ninguno` | movimiento (Apariencia › Movimiento): curvas y `hl.animation` de Hyprland (`MOTION` en `hq-apply`, va a `settings.lua`) y las duraciones/curvas del shell (`theme.json` → `motion` → `Theme.dur/durIn/durOut/ease/easeIn/easeOut`). Fluido: rebote suave al abrir, espacios con `slide`; Mínimo: solo fundidos. `animado: false` o `reduceMotion` = sin animaciones |
 | `animSpeed` | 0.4–2.5 (UI: 0.7 · 0.85 · 1 · 1.25 · 1.5) | multiplicador de velocidad: divide `speed` de Hyprland y las duraciones del shell |
 | `animMinimize` | `true` · `false` | desvanecer al minimizar (Animaciones y efectos): la ventana se desvanece en su sitio (pasos de opacidad, `WinMode.fadeTo`) antes de irse al espacio de minimizadas |
-| `secondaryApps` | lista de clases de ventana | Pantallas › Con varias pantallas: abren en la pantalla que no es la principal (regla `hf-secondary-apps` de `frijol/workspaces.lua`, que la rehace al conectar o quitar pantallas; `40-monitors.py` da `HF.secondaryApps`) |
+| `secondaryApps` | lista de clases de ventana | Pantallas › Con varias pantallas: abren en la pantalla que no es la principal (regla `hq-secondary-apps` de `hq/workspaces.lua`, que la rehace al conectar o quitar pantallas; `40-monitors.py` da `HF.secondaryApps`) |
 | `pipScreen` | `activa` · `secundaria` | Pantallas › Con varias pantallas: dónde se coloca el PiP (`Pip.qml`); con una sola pantalla, la activa |
 | `workspaceAnim` | `auto` · `slide` · `slidefade` · `fade` · `slidevert` | cambio de espacio (Animaciones y efectos); `auto` = el del preset |
 | `dimInactive` | `true` · `false` | oscurece un poco las ventanas sin foco (`decoration.dim_inactive`, fuerza 0.12) |
-| Mis temas (Apariencia, `ui/MyThemes.qml`) | `scripts/hf-theme` make/save/list/remove/export/import | pares `propio-<nombre>` + `propio-<nombre>-claro` (group `propio`) en `~/.config/hyprfrijol/palettes-user.json`; se eligen como cualquier paleta (`palette`) |
+| Mis temas (Apariencia, `ui/MyThemes.qml`) | `scripts/hq-theme` make/save/list/remove/export/import | pares `propio-<nombre>` + `propio-<nombre>-claro` (group `propio`) en `~/.config/hyprq/palettes-user.json`; se eligen como cualquier paleta (`palette`) |
 | `inactiveOpacity` | `0` (automática: 0.97 con desenfoque) · `1` · `0.92` · `0.85` | opacidad de las ventanas sin foco (`decoration.inactive_opacity`) |
-| `inactiveOpacityExclude` | clases de ventana | siempre opacas (regla `hf-opaque-apps` de hf-apply) |
+| `inactiveOpacityExclude` | clases de ventana | siempre opacas (regla `hq-opaque-apps` de hq-apply) |
 | `ripple` | `true` · `false` | onda al pulsar (`components/Ripple.qml`) |
 | `shadows` | `ninguna` · `suaves` · `marcadas` | sombras de ventana (10-look.py: `decoration.shadow` range/render_power/offset/color, más tenues y teñidas del acento en modo claro) y de los paneles del shell (`S.shadow*`, `S.shBlur/shY…` → `Glass`) |
 | `activeBorder` | `sutil` · `color` · `brillo` · `ninguno` | resaltado de la ventana activa: borde de 1 px con el acento rebajado e inactivas casi invisibles · 2 px con degradado acento → terciario · sutil + halo del acento (`shadow.color` de la activa) · sin borde. Con `highContrast` manda el borde de alto contraste |
@@ -132,7 +132,7 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
 | `rounding` | `null` o px | radio de las ventanas (null = el del estilo) |
 | `screenCorners` | `false` (por defecto) · `true` | esquinas de la pantalla redondeadas (Ajustes › Apariencia › Redondeo, `modules/desktop/ScreenCorners.qml`): un trozo negro con la esquina en cuarto de círculo en cada esquina de cada monitor, en la capa de encima y sin recibir el ratón; radio el doble del de las ventanas (mín. 12 px). Se quitan en el monitor con una ventana a pantalla completa y salen en las capturas |
 | `barHeight` | `32` (compacta) · `34` (normal) · `36` (grande) | grosor de la barra; el contenido se escala (`Settings.barScale`); otros valores se redondean al más cercano |
-| `barPos` / `barMode` / `barLayout` | `abajo` `arriba` `izquierda` `derecha` / `fija` `flotante` / `completa` `archipielago` `isla` | posición, forma y disposición. Forma: fija (pegada al borde; en archipiélago o isla las píldoras llevan recto el lado del borde) o flotante (separada del borde por `gapsOut`, entre 2 y 4 px). Disposición: completa (todo el borde), archipiélago (cada grupo en su propia píldora) o isla (lo que mide su contenido, colocada con `barAlign`). En vertical (izquierda o derecha) la onda va girada en el centro (no en isla), no salen el sistema, los atajos ni la fecha (aunque estén encendidos; siguen en horizontal) y la música se abre al lado de la barra. Los valores de antes (`media`, `isla`, `archipielago`, `muesca`, `marco`, `integrada`) los convierte hf-migrate (copia en `settings.json.antes-barra-simple`) |
+| `barPos` / `barMode` / `barLayout` | `abajo` `arriba` `izquierda` `derecha` / `fija` `flotante` / `completa` `archipielago` `isla` | posición, forma y disposición. Forma: fija (pegada al borde; en archipiélago o isla las píldoras llevan recto el lado del borde) o flotante (separada del borde por `gapsOut`, entre 2 y 4 px). Disposición: completa (todo el borde), archipiélago (cada grupo en su propia píldora) o isla (lo que mide su contenido, colocada con `barAlign`). En vertical (izquierda o derecha) la onda va girada en el centro (no en isla), no salen el sistema, los atajos ni la fecha (aunque estén encendidos; siguen en horizontal) y la música se abre al lado de la barra. Los valores de antes (`media`, `isla`, `archipielago`, `muesca`, `marco`, `integrada`) los convierte hq-migrate (copia en `settings.json.antes-barra-simple`) |
 | `barAlign` | `inicio` `centro` `fin` | dónde se colocan la barra media y la isla a lo largo del borde (izquierda / centro / derecha, o arriba / abajo en la lateral) |
 | — | sin clave | onda de audio de la barra (`bar/Waveform.qml`, cava a 30 fps): el estilo va por fuente y es fijo, sin ajuste. Audio del equipo: barras · tu voz (dictado, conversación): onda rellena · el asistente (piensa y habla): agujas |
 | `gapsIn` / `gapsOut` | 0–20 | hueco entre ventanas / con el borde y la barra |
@@ -145,9 +145,9 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
 
 | Clave | Valores | Qué hace |
 |---|---|---|
-| `windowMode` | `mosaico` (por defecto) · `desplazamiento` · `flotante` | `mosaico`: las ventanas se reparten la pantalla con el diseño `layout` (sin dock salvo `dockInTiling`). `desplazamiento`: columnas en una cinta que se desplaza (diseño `scrolling` nativo de Hyprland 0.57). `flotante` (en la interfaz, «Clásico»): todas las ventanas flotan (regla `hf-float-all`), las normales se abren maximizadas y se superponen (Alt + Tab trae al frente, Super + H minimiza; diálogos, selector de archivos y `floatApps` conservan su tamaño) y hay dock en todos los espacios. El antiguo `mixto` se lee como `mosaico` y `layout = scrolling` con `mosaico` como `desplazamiento`; `floatWorkspace` ya no se usa |
-| `floatApps` | lista de clases de ventana (Dolphin, Gwenview, mpv, Haruna, Elisa, KCalc, Ark…) | «Apps en ventana flotante» (`ui/FloatApps.qml`): estas apps se abren flotando al centro en vez de en el mosaico (`float` + `center` + `size`; sin distinguir mayúsculas). Interruptores por grupo (Archivos, Imágenes, Audio, Vídeo, Calculadora, Comprimidos), × para quitar una y un buscador entre las ventanas abiertas y las apps instaladas (clase = `StartupWMClass` o id del .desktop). Calculadoras y reproductores de audio pequeños flotan con su propio tamaño (`hf-float-apps-compact`). WinMode no las devuelve al mosaico al salir del modo clásico |
-| `wineTweaks` | `true` (por defecto) · `false` | Ajustes › Aplicaciones › Juegos de Windows: al abrirse una ventana de Wine / Proton, `scripts/hf-wine fix` pone en su prefijo `ShowSystray = 0` (sin la bandeja flotante de Wine) y `Decorated = N` (Wine no reserva una barra de título que Hyprland no dibuja); una vez por prefijo (`~/.local/state/hyprfrijol/wine-fixed`), desde el siguiente arranque |
+| `windowMode` | `mosaico` (por defecto) · `desplazamiento` · `flotante` | `mosaico`: las ventanas se reparten la pantalla con el diseño `layout` (sin dock salvo `dockInTiling`). `desplazamiento`: columnas en una cinta que se desplaza (diseño `scrolling` nativo de Hyprland 0.57). `flotante` (en la interfaz, «Clásico»): todas las ventanas flotan (regla `hq-float-all`), las normales se abren maximizadas y se superponen (Alt + Tab trae al frente, Super + H minimiza; diálogos, selector de archivos y `floatApps` conservan su tamaño) y hay dock en todos los espacios. El antiguo `mixto` se lee como `mosaico` y `layout = scrolling` con `mosaico` como `desplazamiento`; `floatWorkspace` ya no se usa |
+| `floatApps` | lista de clases de ventana (Dolphin, Gwenview, mpv, Haruna, Elisa, KCalc, Ark…) | «Apps en ventana flotante» (`ui/FloatApps.qml`): estas apps se abren flotando al centro en vez de en el mosaico (`float` + `center` + `size`; sin distinguir mayúsculas). Interruptores por grupo (Archivos, Imágenes, Audio, Vídeo, Calculadora, Comprimidos), × para quitar una y un buscador entre las ventanas abiertas y las apps instaladas (clase = `StartupWMClass` o id del .desktop). Calculadoras y reproductores de audio pequeños flotan con su propio tamaño (`hq-float-apps-compact`). WinMode no las devuelve al mosaico al salir del modo clásico |
+| `wineTweaks` | `true` (por defecto) · `false` | Ajustes › Aplicaciones › Juegos de Windows: al abrirse una ventana de Wine / Proton, `scripts/hq-wine fix` pone en su prefijo `ShowSystray = 0` (sin la bandeja flotante de Wine) y `Decorated = N` (Wine no reserva una barra de título que Hyprland no dibuja); una vez por prefijo (`~/.local/state/hyprq/wine-fixed`), desde el siguiente arranque |
 | `protonWayland` | `false` (por defecto) · `true` | Wine en Wayland nativo para los juegos de Epic: `90-files.py` crea `~/.local/share/applications/epic-games-launcher.desktop` con `env PROTON_ENABLE_WAYLAND=1` (marca `X-HF-ProtonWayland`); se borra al desactivarlo. Hay que cerrar Epic del todo y los juegos abiertos (Proton espera a que termine el que ya corre en ese prefijo). Experimental: HoYoPlay (lanzador de Genshin, CEF) se queda en blanco con el driver Wayland de GE-Proton10-34 |
 | `floatAppsSize` | `0.65` (0.5 · 0.65 · 0.8) | ancho de esas ventanas respecto a la pantalla (el alto, +7 %) |
 | `floatOrder` | `encima` (por defecto) · `espacio` | «Prioridad» de las ventanas flotantes (Ajustes › Escritorio y gestos › Ventanas flotantes): `encima`, las flotantes van sobre el mosaico como siempre; `espacio`, las flotantes se van al espacio oculto (Super + S) y se ven allí, encima del mosaico, que queda siempre limpio. No hay modo «detrás»: Hyprland dibuja las flotantes por encima de las del mosaico (solo una ventana maximizada las tapa), así que la única forma de que el mosaico mande es esconderlas |
@@ -164,7 +164,7 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
 | `barBehavior` | `siempre` (por defecto) · `auto` · `retraer` | barra siempre visible, oculta (vuelve con el cursor en el borde; antes `barAutoHide = true`, se migra al elegir) o retraída: se esconde y no reserva sitio mientras haya una ventana no flotante en el espacio activo de su pantalla, y vuelve al acercar el cursor a su borde (`inteligente`, de antes, pasa a `retraer`) |
 | `wsNumerals` | `japonesa` (por defecto: 一 二 三) · `arabiga` · `romana` · `puntos` | numeración de los espacios en la barra (`services/WsLabel.qml`, fuente Noto Sans CJK JP); los nombres e iconos propios ganan |
 | `wsShowAll` | `true` | la barra muestra siempre del 1 al 9 (si no, solo los ocupados y el activo) |
-| `wsPerMonitor` | `true` | espacios por pantalla: la principal usa del 1 al 10, la siguiente del 11 al 20 (en su barra, otra vez del 1 al 10); Super + número, Super + Ctrl + flechas y la rueda se quedan en la pantalla activa. Si la principal guardada no está conectada, hace de principal la más grande. Al cambiar las pantallas, los espacios que ya existen se renumeran sin mover sus ventanas (`config/hypr/frijol/workspaces.lua`) |
+| `wsPerMonitor` | `true` | espacios por pantalla: la principal usa del 1 al 10, la siguiente del 11 al 20 (en su barra, otra vez del 1 al 10); Super + número, Super + Ctrl + flechas y la rueda se quedan en la pantalla activa. Si la principal guardada no está conectada, hace de principal la más grande. Al cambiar las pantallas, los espacios que ya existen se renumeran sin mover sus ventanas (`config/hypr/hq/workspaces.lua`) |
 
 - Al cambiar de modo, las ventanas abiertas de los espacios afectados pasan a flotar o al mosaico al momento
   (las que hiciste flotar a mano en un espacio que no cambia se quedan como están).
@@ -175,7 +175,7 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
 - Ajustes rápidos › Ventanas: clic = siguiente modo; el desplegable elige el modo de todos los espacios y el de
   solo el espacio actual (excepción del espacio; elegir el mismo que el general la quita). También
   `Super + Ctrl + Espacio` (`hf:modoespacio`) o clic en el icono de modo junto a los espacios de la barra. Las
-  excepciones se guardan en `~/.local/state/hyprfrijol/ws-modes.json` (vuelven al reiniciar el shell; cambiar el
+  excepciones se guardan en `~/.local/state/hyprq/ws-modes.json` (vuelven al reiniciar el shell; cambiar el
   modo general las borra). Las excepciones de
   flotar convierten las ventanas; las de diseño (mosaico ↔ columnas) son reglas de espacio de Hyprland
   (`hl.workspace_rule({ workspace, layout })`) que el shell vuelve a poner tras cada recarga de la configuración.
@@ -224,19 +224,19 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
 | Impresoras y escáneres | `lpstat`/`lpoptions` (predeterminada por usuario con `lpoptions -d`), `lp` (página de prueba), `cancel`, `pkexec cupsenable/cupsdisable/lpadmin -x`, `system-config-printer` o http://localhost:631, `scanimage -L`, `simple-scan`; instalación de cups, cups-pdf, gutenprint, hplip, nss-mdns, sane… con `Pkg.commands` en terminal | — |
 | Usuarios | AccountsService por `busctl` (`SetRealName`, `SetIconFile`), `~/.face` (recortada a 256 px con ImageMagick), `passwd`/`useradd`/`passwd` en terminal, `pkexec gpasswd -a/-d … wheel`, `pkexec userdel [-r]`; inicio automático = bloque `[initial_session]` de `/etc/greetd/config.toml` (copia en `config.toml.antes-autologin`) | — |
 | Fecha, hora e idioma | `timedatectl` (`set-ntp`, `set-timezone`, `set-time`, `set-local-rtc`), `localectl set-locale`, `~/.config/locale.conf` (LANG + LC_TIME/NUMERIC/MONETARY/MEASUREMENT/PAPER), añadir idioma = descomentar `/etc/locale.gen` + `locale-gen` (pkexec) | `clock24` (true; `Time.hhmm`/`Time.ampm`/`Time.fmt()`/`Time.fmtHM()`), `weekStart` (1 lunes · 0 domingo · 6 sábado; calendario de la agenda), `worldClocks`, `calendarCollapsed` (false; botón ⌃ de la cabecera del calendario: solo la semana del día elegido, ‹ › pasan de semana) |
-| Bloqueo e inicio de sesión | vista previa en vivo del bloqueo (`modules/lock/LockFace.qml`, la misma cara que `Lock.qml`); paletas de Apariencia (repo + `palettes-user.json`) y fondos de la colección (`Wallpapers`) o cualquier imagen (`hf-pickfile`); el login se copia con `hf-greeter-sync --auto` a `/etc/greetd/quickshell/live/greeter.json` (`widgets`, `curtain`, `scene`, tema con la paleta elegida) y «Ver el login» abre el greeter en vista previa (Esc sale) | `lockPalette` (`""` = la del escritorio) · `lockBg` (`fondo`·`desenfocado`·`paisaje`·`color`) · `lockWallpaper` (`""` = el del escritorio) · `lockScene` · `lockDim` (0-80 %) · `lockLayout` · `lockClock` (`fino`·`grueso`·`pequeno`·`oculto`) · `lockWidgets` (`fecha`·`clima`·`musica`·`bateria`·`nomolestar`) · `greeterPalette` · `greeterBg` (`fondo`·`paisaje`) · `greeterWallpaper` (imagen o vídeo; `""` = el del escritorio) · `greeterScene` (`""` = según claro u oscuro) · `greeterCurtain` · `greeterMotion` · `greeterWidgets` (`reloj`·`fecha`·`equipo`·`bateria`·`red`·`teclado`·`energia`; la accesibilidad siempre) |
+| Bloqueo e inicio de sesión | vista previa en vivo del bloqueo (`modules/lock/LockFace.qml`, la misma cara que `Lock.qml`); paletas de Apariencia (repo + `palettes-user.json`) y fondos de la colección (`Wallpapers`) o cualquier imagen (`hq-pickfile`); el login se copia con `hq-greeter-sync --auto` a `/etc/greetd/quickshell/live/greeter.json` (`widgets`, `curtain`, `scene`, tema con la paleta elegida) y «Ver el login» abre el greeter en vista previa (Esc sale) | `lockPalette` (`""` = la del escritorio) · `lockBg` (`fondo`·`desenfocado`·`paisaje`·`color`) · `lockWallpaper` (`""` = el del escritorio) · `lockScene` · `lockDim` (0-80 %) · `lockLayout` · `lockClock` (`fino`·`grueso`·`pequeno`·`oculto`) · `lockWidgets` (`fecha`·`clima`·`musica`·`bateria`·`nomolestar`) · `greeterPalette` · `greeterBg` (`fondo`·`paisaje`) · `greeterWallpaper` (imagen o vídeo; `""` = el del escritorio) · `greeterScene` (`""` = según claro u oscuro) · `greeterCurtain` · `greeterMotion` · `greeterWidgets` (`reloj`·`fecha`·`equipo`·`bateria`·`red`·`teclado`·`energia`; la accesibilidad siempre) |
 | Privacidad y seguridad | apps que usan micrófono/cámara/pantalla (enlaces de `pw-dump` + `/proc/*/fd` → `/dev/video*`, cada 3 s); borrar recientes (`recently-used.xbel`), `cliphist wipe`, uso de Spotlight (conserva fijados; Spotlight relee el archivo), papelera, miniaturas; `gsettings org.gnome.system.location enabled` y `org.gnome.desktop.privacy remember-recent-files`; estado de cifrado/arranque seguro/TPM/cortafuegos (el interruptor del cortafuegos está en Red) | `idleLock`, `lockOnSuspend` (true; `85-idle.py` quita `before_sleep_cmd`), `notifyLock`, `weatherIpLocation` (true; si es false y no hay ciudad fija, `Weather` no consulta ipapi/ipinfo) |
 
 Componente: `modules/settings/ui/HoldButton.qml` (acción destructiva: hay que mantenerla pulsada ~0,8 s, con un relleno rojo que avanza; soltar antes la cancela; también con Enter o Espacio mantenidos).
 
-## Dictado y comandos de voz (`sections/Dictado.qml` + `scripts/hf-dictate` + `scripts/hf-voice`)
+## Dictado y comandos de voz (`sections/Dictado.qml` + `scripts/hq-dictate` + `scripts/hq-voice`)
 
 El dictado es local y **sin IA**. Las órdenes de voz que las reglas no entienden las traduce a una orden conocida una IA local (`voiceLocalAI`); si tampoco, van escritas al asistente (`voiceAiFallback`). No hay conversación por voz con Emma.
 
 | Clave | Por defecto | Qué hace |
 |---|---|---|
 | `dictationEngine` | `auto` | `auto` = Vosk si están `python-vosk` y el modelo (tiempo real, palabra a palabra); si no, whisper.cpp · `vosk` · `whisper.cpp` (más preciso, por frases) · `hibrido` (Vosk lo provisional, whisper cada frase) · `faster-whisper` |
-| `dictationVoskModel` | `vosk-model-small-es-0.42` | modelo de Vosk (39 MB, ~300 MB de RAM); `vosk-model-es-0.42` (1,4 GB) acierta más pero pide varios GB de RAM. Si falta Vosk, la sección ofrece «Instalar» (Arch: `pacman -S python-vosk vosk-api`; otras: `hf-dictate install-vosk`) y se dicta con whisper mientras tanto |
+| `dictationVoskModel` | `vosk-model-small-es-0.42` | modelo de Vosk (39 MB, ~300 MB de RAM); `vosk-model-es-0.42` (1,4 GB) acierta más pero pide varios GB de RAM. Si falta Vosk, la sección ofrece «Instalar» (Arch: `pacman -S python-vosk vosk-api`; otras: `hq-dictate install-vosk`) y se dicta con whisper mientras tanto |
 | `dictationModel` | `base` | modelo de whisper.cpp (`tiny` · `base` · `small` · `medium` · `turbo`) |
 |  |  | Medido el 2026-11-17 (RX 6600 XT, 14 s de voz; sin ruido / con ruido de fondo): turbo 4 % / 10 % de palabras mal, Parakeet 6 % / 17 %, Nemotron 6 % / 23 %, small 4 % / 25 %. Con turbo, el **híbrido** (Vosk en vivo y turbo corrige la frase) deja una orden corta escrita en ~3 s, Nemotron en ~1,4 s |
 | `dictationMode` | `ptt` | `ptt` (mantener) · `toggle` · `continuo` (para tras `dictationSilenceSec` s en silencio) |
@@ -244,13 +244,13 @@ El dictado es local y **sin IA**. Las órdenes de voz que las reglas no entiende
 | `dictationPauseMs` | `600` | pausa que cierra una frase (Vosk: retardo del fin de frase; whisper: VAD) |
 | `dictationLang` / `dictationOutput` / `dictationPrompt` | `es` / `escribir` / `""` | idioma, cómo se entrega el texto (escribe · pega · copia) y vocabulario para whisper |
 | `dictationPunct` / `dictationLive` | `true` / `true` | puntuación y mayúsculas automáticas («coma», «punto y aparte»…) · texto provisional en la píldora |
-| `dictationWake` / `dictationWakeWord` | `true` / `"Distro"` | «Distro, …» u «oye Distro …» al empezar una frase es una orden. Se valida en Ajustes (una o dos palabras, solo letras). `hf-migrate` cambia «Frijol» (la de antes) por «Distro» si no la habías cambiado |
+| `dictationWake` / `dictationWakeWord` | `true` / `"Distro"` | «Distro, …» u «oye Distro …» al empezar una frase es una orden. Se valida en Ajustes (una o dos palabras, solo letras). `hq-migrate` cambia «Frijol» (la de antes) por «Distro» si no la habías cambiado |
 | `voiceCommands` | `[]` | órdenes propias, antes que las de serie: `{"phrase": "modo cine", "do": "run" \| "app" \| "url" \| "orden", "value": "…"}`; `*` en la frase recoge lo dicho y se usa como `{x}` en `value` |
 | `voiceAliases` | `{}` | otras palabras para las órdenes de serie: `{"toca": "reproduce"}` |
 | `voiceMusicService` / `voiceAiFallback` | `youtube` / `true` | dónde suena «pon <canción>» · lo que no entienda, al asistente |
 | `voiceLocalAI` / `voiceLocalModel` | `true` / `""` | lo que las reglas no entienden lo elige entre las órdenes conocidas un modelo de Ollama de este equipo (nunca la nube ni un comando suyo) · su modelo (vacío: el de Ollama del panel o del respaldo; si no, `gemma4:e4b`) |
 
-«Comprobar» (orden escrita) usa `hf-voice parse` y no ejecuta nada; «Probar una orden» abre el micrófono.
+«Comprobar» (orden escrita) usa `hq-voice parse` y no ejecuta nada; «Probar una orden» abre el micrófono.
 
 ## Notificaciones (`sections/Notificaciones.qml` + `NotifRules.qml`)
 
@@ -272,12 +272,12 @@ bloqueadas, quita de los emergentes los de apps sin emergentes y suena con `canb
 Atajos de «no molestar» (flecha del mosaico en los ajustes rápidos y del botón en el centro de notificaciones,
 `modules/notifications/DndPresets.qml`): durante 1 h · hasta esta noche (20:00) · hasta mañana (08:00) · hasta
 que lo desactive, con el tiempo que queda (`Notifs.dndLeft`). `Notifs.dndPreset(k)` / `setDndUntil(on, ms)`; la
-hora de fin (epoch en ms) se guarda dentro de `~/.local/state/hyprfrijol/dnd` (vacío = sin fin) y un temporizador lo apaga al llegar, también tras reiniciar el shell.
+hora de fin (epoch en ms) se guarda dentro de `~/.local/state/hyprq/dnd` (vacío = sin fin) y un temporizador lo apaga al llegar, también tras reiniciar el shell.
 IPC: `notifs dndPreset 1h|noche|manana|siempre|off`, `notifs dndFor <min>`, `notifs dndLeft`.
 
-Apps que han avisado: `~/.local/state/hyprfrijol/notify-apps.json` (`{clave: {name, entry, icon, last, count}}`); «Olvidar» la quita.
+Apps que han avisado: `~/.local/state/hyprq/notify-apps.json` (`{clave: {name, entry, icon, last, count}}`); «Olvidar» la quita.
 
-## Apps predeterminadas e inicio (`sections/Predeterminadas.qml` + `scripts/hf-defaults`)
+## Apps predeterminadas e inicio (`sections/Predeterminadas.qml` + `scripts/hq-defaults`)
 
 Sistema y recuperación ya no tiene apps predeterminadas: enlaza a esta sección.
 
@@ -285,18 +285,18 @@ Sistema y recuperación ya no tiene apps predeterminadas: enlaza a esta sección
   PDF, texto, archivos (también `fileManager` → Super + E), comprimidos; cada uno asigna todos sus tipos MIME
   con `xdg-mime default`. Las opciones son las apps instaladas cuyo `MimeType` lo admite; «· recomendada» marca
   la de KDE/Qt (en archivos, HyprFFiles si está instalado). Terminal → ajuste `terminal`.
-- «Usar las recomendadas» = `hf-defaults recommended --force`: Dolphin, Gwenview, Okular, Haruna, Elisa,
+- «Usar las recomendadas» = `hq-defaults recommended --force`: Dolphin, Gwenview, Okular, Haruna, Elisa,
   Kate, Ark, KCalc, Partition Manager… solo si están instaladas; el navegador no se toca. La Bienvenida lo ejecuta
   después de instalar el paquete «Esenciales» (ahora las apps básicas de KDE/Qt).
 - Inicio: `~/.config/autostart` + `/etc/xdg/autostart` (se ocultan las que el shell ya hace: polkit, llavero,
   bandejas de Plasma, notificadores…). Desactivar una del sistema crea una copia con `Hidden=true`
   (`X-HF-Override`); activarla la borra. «Añadir una app» copia su `.desktop`; «Quitar» solo en las tuyas.
-- Hyprland no lanza las apps de inicio XDG: `autostart.lua` ejecuta `hf-defaults autostart-run` al iniciar
+- Hyprland no lanza las apps de inicio XDG: `autostart.lua` ejecuta `hq-defaults autostart-run` al iniciar
   sesión (no en sesiones anidadas) salvo que `autostartApps` sea `false`.
 
 ```sh
-scripts/hf-defaults list | autostart | recommended [--force] | set <rol> <app.desktop>
-scripts/hf-defaults autostart-add|autostart-remove <id> · autostart-set <id> true|false · autostart-run
+scripts/hq-defaults list | autostart | recommended [--force] | set <rol> <app.desktop>
+scripts/hq-defaults autostart-add|autostart-remove <id> · autostart-set <id> true|false · autostart-run
 ```
 
 ## Apps de KDE/Qt por defecto
@@ -308,10 +308,10 @@ Plasma System Monitor, el dock por defecto empieza por Dolphin, Falkon y Kate, y
 Plasma System Monitor, KBackup, Discover, KDE Connect, KGet, KMail) con las de GNOME como alternativas
 (Chrome, Nautilus, Loupe, Papers, Showtime, Decibels, File Roller, Pika Backup, Bazaar, Valent, Parabolic,
 Thunderbird…).
-Los selectores de archivos usan el portal de GTK o zenity (`scripts/hf-pickfile`), y el móvil va con KDE Connect
-(`scripts/hf-phone`: D-Bus `org.kde.kdeconnect`, dispositivos, batería, enviar archivos, hacerlo sonar).
+Los selectores de archivos usan el portal de GTK o zenity (`scripts/hq-pickfile`), y el móvil va con KDE Connect
+(`scripts/hq-phone`: D-Bus `org.kde.kdeconnect`, dispositivos, batería, enviar archivos, hacerlo sonar).
 
-## VPN, escritorio remoto y máquinas virtuales (`scripts/hf-vpn`, `hf-remote`, `hf-vm`)
+## VPN, escritorio remoto y máquinas virtuales (`scripts/hq-vpn`, `hq-remote`, `hq-vm`)
 
 Cada sección es solo la cara de su script (salida en líneas JSON, la usan también la IA y la terminal). Las
 instalaciones y lo que necesita `sudo` se abren en una terminal (`Pkg.runInTerminal`) para que se vea y confirme.
@@ -325,55 +325,55 @@ instalaciones y lo que necesita `sudo` se abren en una terminal (`Pkg.runInTermi
   unirse a una red).
 - **VPN de empresa: FortiGate (FortiClient SSL VPN) y GlobalProtect (Palo Alto)** (`ui/VpnCorpForm.qml`). El formulario
   pide servidor/portal, usuario (opcional), autenticación (`password` · `saml` = SSO en el navegador · `cert`), el aviso
-  «Pide código 2FA/OTP» y el **programa** («Automático» elige el mejor instalado; `hf-vpn backends <tipo>`):
+  «Pide código 2FA/OTP» y el **programa** («Automático» elige el mejor instalado; `hq-vpn backends <tipo>`):
 
   | Caso | Automático | Cómo conecta |
   |---|---|---|
   | FortiGate, contraseña/2FA/certificado | NM fortisslvpn › NM OpenConnect (`--protocol=fortinet`) › openfortivpn | NetworkManager, sin sudo |
-  | FortiGate, SSO | NM OpenConnect › openfortivpn | como tu usuario: se abre `https://<gw>/remote/saml/start?redirect=1`, `hf-vpn` escucha la vuelta en `127.0.0.1:8020` (como FortiClient con «navegador externo» y `openfortivpn --saml-login`), pide `SVPNCOOKIE` a `/remote/saml/auth_id` y NM levanta el túnel con la cookie (`nmcli connection up … passwd-file`). Con `openfortivpn-webview` instalado, el SSO va en su ventana (sirve aunque el FortiGate no redirija a 8020) |
+  | FortiGate, SSO | NM OpenConnect › openfortivpn | como tu usuario: se abre `https://<gw>/remote/saml/start?redirect=1`, `hq-vpn` escucha la vuelta en `127.0.0.1:8020` (como FortiClient con «navegador externo» y `openfortivpn --saml-login`), pide `SVPNCOOKIE` a `/remote/saml/auth_id` y NM levanta el túnel con la cookie (`nmcli connection up … passwd-file`). Con `openfortivpn-webview` instalado, el SSO va en su ventana (sirve aunque el FortiGate no redirija a 8020) |
   | GlobalProtect, contraseña/2FA/certificado | NM OpenConnect (`--protocol=gp`) › gpclient | NetworkManager, sin sudo |
   | GlobalProtect, SSO | NM OpenConnect + gpclient › gpclient | `gpclient connect --cookie-only --browser` (yuezk, GPL-3; sin root en ese modo) y NM con la cookie. Sin gpclient, la ventana web de NetworkManager-openconnect ≥ 1.2.10 si hay agente (nm-applet) |
   | openfortivpn / gpclient «directos» | solo si no hay NM | en una terminal con `sudo` (pppd/tun y DNS global, sin DNS dividido) |
 
-  **Agente de secretos**: hyprfrijol no trae uno. Si hay uno gráfico en marcha (nm-applet, GNOME, Plasma) NetworkManager
-  pide en él contraseña, código y certificado. Si no, `hf-vpn up` abre una terminal: `openconnect --authenticate`
+  **Agente de secretos**: hyprq no trae uno. Si hay uno gráfico en marcha (nm-applet, GNOME, Plasma) NetworkManager
+  pide en él contraseña, código y certificado. Si no, `hq-vpn up` abre una terminal: `openconnect --authenticate`
   (contraseña, 2FA y aceptar el certificado) y luego NM con la cookie, o `nmcli --ask connection up` (fortisslvpn).
   **Certificado**: antes de conectar se comprueba el del servidor (openssl); si no lo firma una autoridad conocida, la
-  fila muestra la huella `pin-sha256` y «Confiar y conectar» (`hf-vpn trust`: se guarda y se pasa como `gwcert`, o como
-  `trusted-cert` a fortisslvpn). **Estado** (`hf-vpn list`): `status` connected/connecting/error y `msg` con un error en
+  fila muestra la huella `pin-sha256` y «Confiar y conectar» (`hq-vpn trust`: se guarda y se pasa como `gwcert`, o como
+  `trusted-cert` a fortisslvpn). **Estado** (`hq-vpn list`): `status` connected/connecting/error y `msg` con un error en
   español (certificado, SSO sin terminar en 5 min, servidor que no responde, portal equivocado, credenciales). Lo propio
-  de hyprfrijol va en `~/.config/hyprfrijol/vpn.json` (auth, programa, certificado de confianza) y el estado en
-  `$XDG_RUNTIME_DIR/hf-vpn/`. **Clientes oficiales**: FortiClient VPN (`forticlient`, `/opt/forticlient`) y GlobalProtect
+  de hyprq va en `~/.config/hyprq/vpn.json` (auth, programa, certificado de confianza) y el estado en
+  `$XDG_RUNTIME_DIR/hq-vpn/`. **Clientes oficiales**: FortiClient VPN (`forticlient`, `/opt/forticlient`) y GlobalProtect
   (`globalprotect launch-ui`, `PanGPUI`) salen en la lista con «Abrir» si están; no se toca su configuración.
   **Importar**: una copia `.conf` (XML sin cifrar) de FortiClient crea sus SSL VPN (servidor, usuario si no va cifrado,
-  SSO); las `.sconf` cifradas y las IPsec no. **Instalar**: `hf-vpn install fortinet|gp` (paquetes en `hf-vpn pkgs`,
+  SSO); las `.sconf` cifradas y las IPsec no. **Instalar**: `hq-vpn install fortinet|gp` (paquetes en `hq-vpn pkgs`,
   filas `vpn-fortinet`, `vpn-fortinet-sso` y `vpn-globalprotect` de packages.tsv; gpclient: PPA/COPR de yuezk).
   **Sin servidor real** no se ha probado el túnel: sí el flujo con un `nmcli` y un FortiGate falsos
-  (`HF_VPN_NMCLI`, `HF_VPN_BROWSER`, `HF_VPN_FAKE_HAVE`, `HF_VPN_FAKE_CERT`, `--dry-run`, `hf-vpn cmdline`).
+  (`HQ_VPN_NMCLI`, `HQ_VPN_BROWSER`, `HQ_VPN_FAKE_HAVE`, `HQ_VPN_FAKE_CERT`, `--dry-run`, `hq-vpn cmdline`).
 - **Escritorio remoto** (`sections/Remoto.qml`; con `app: true` es la app «Conexiones remotas», `modules/apps`): conexiones guardadas en `remoteHosts`
   (`[{name, proto: rdp|vnc|ssh|spice, host, port, user, domain, opts: {fullscreen, dynamicRes, sound, clipboard,
   drives, multimon, gateway}}]`), conexión rápida por URL y clientes. `remoteClient`: `auto|remmina|freerdp|connections`;
   «Automático» = Remmina (recomendado para Windows: RD Gateway, varias pantallas, carpetas, impresoras, sonido, NLA; se le
-  pasa un perfil `~/.local/share/hyprfrijol/remmina/<nombre>.remmina` con puerta de enlace, `multimon`, portapapeles,
+  pasa un perfil `~/.local/share/hyprq/remmina/<nombre>.remmina` con puerta de enlace, `multimon`, portapapeles,
   sonido y carpeta, conservando la contraseña que guarde Remmina) › FreeRDP 3 (`sdl-freerdp3` › `wlfreerdp3` ›
   `xfreerdp3`: el más rápido, sin interfaz; se usa primero si hay contraseña en el llavero) › Conexiones (la más sencilla,
-  sin puerta de enlace: avisa si la conexión la necesita). TigerVNC es solo VNC. `HF_REMOTE_DRY_RUN=1` imprime la orden. Las contraseñas nunca van a
-  settings.json: el cliente las pide o se guardan en el llavero (`secret-tool`, servicio `hyprfrijol-remote`) y
+  sin puerta de enlace: avisa si la conexión la necesita). TigerVNC es solo VNC. `HQ_REMOTE_DRY_RUN=1` imprime la orden. Las contraseñas nunca van a
+  settings.json: el cliente las pide o se guardan en el llavero (`secret-tool`, servicio `hyprq-remote`) y
   se pasan a FreeRDP por stdin (`/args-from:stdin`). **Compartir**: VNC con wayvnc (`vncListen`, `vncPort`,
-  `vncOutput`; `vncListen` = `"127.0.0.1"` por defecto). Sin contraseña wayvnc nunca escucha en la red: `hf-remote
+  `vncOutput`; `vncListen` = `"127.0.0.1"` por defecto). Sin contraseña wayvnc nunca escucha en la red: `hq-remote
   server start` se queda en 127.0.0.1 y avisa, y «Toda la red» pide antes poner la contraseña (el mosaico de los
   ajustes rápidos dice «Solo este equipo» o «Red · con contraseña»). «Pedir usuario y contraseña» genera `~/.config/wayvnc/config` con TLS y RSA-AES. **Entrar desde Windows
   (RDP)**: hypr-rdp (AUR) comparte esta misma sesión por RDP (mstsc). `rdpServer` (se arranca al iniciar sesión,
-  `hf-remote rdp boot`), `rdpListen` (`"tailscale"` por defecto: solo la IP de Tailscale · `"red"` · `"local"`),
+  `hq-remote rdp boot`), `rdpListen` (`"tailscale"` por defecto: solo la IP de Tailscale · `"red"` · `"local"`),
   `rdpOutput` (`""` = la principal o, si no está conectada, la más grande · nombre · `"virtual"` = una pantalla
   nueva para la conexión), `rdpPort` (3389). Usuario: el tuyo; contraseña propia de RDP en
-  `~/.config/hypr-rdp/password` (600, `hf-remote rdp password`): sin ella nunca se arranca, porque hypr-rdp sin
-  credenciales deja entrar a cualquiera. Corre como unidad de usuario `hf-rdp` (se reintenta cada 10 s si Tailscale
-  aún no está conectado). **RustDesk** (`hf-remote rustdesk status|portal`): necesita el portal RemoteDesktop
-  (`hf-remote rustdesk portal` instala xdph con la PR #448) y el servicio `rustdesk`; la primera conexión se acepta en
-  el equipo marcando «recordar»; `hf-remote rustdesk instalar` pone `rustdesk-bin` (AUR) y activa el servicio.
+  `~/.config/hypr-rdp/password` (600, `hq-remote rdp password`): sin ella nunca se arranca, porque hypr-rdp sin
+  credenciales deja entrar a cualquiera. Corre como unidad de usuario `hq-rdp` (se reintenta cada 10 s si Tailscale
+  aún no está conectado). **RustDesk** (`hq-remote rustdesk status|portal`): necesita el portal RemoteDesktop
+  (`hq-remote rustdesk portal` instala xdph con la PR #448) y el servicio `rustdesk`; la primera conexión se acepta en
+  el equipo marcando «recordar»; `hq-remote rustdesk instalar` pone `rustdesk-bin` (AUR) y activa el servicio.
   AnyDesk no acepta conexiones entrantes en Wayland (solo Xorg): sirve para conectarte tú a otros equipos.
-  **Entrar por SSH** (`hf-remote acceso status|on|off [--sin-lan]`): activa sshd, el cortafuegos (ufw: entrante
+  **Entrar por SSH** (`hq-remote acceso status|on|off [--sin-lan]`): activa sshd, el cortafuegos (ufw: entrante
   denegado salvo 22 y 3389 por `tailscale0` y 22 desde tu red local; o firewalld con una zona `tailscale`) y Tailscale
   (`tailscale up` si no está conectado).
 - **Máquinas virtuales** (`sections/Virtualizacion.qml`; con `app: true` es la app «Máquinas virtuales», `modules/apps`, con tus máquinas y contenedores): requisitos (VT-x/AMD-V y `/dev/kvm`, QEMU + libvirt,
@@ -384,22 +384,22 @@ instalaciones y lo que necesita `sudo` se abren en una terminal (`Pkg.runInTermi
   estado, vCPU y RAM, encender/pantalla/pausar/reanudar/reiniciar/apagar/forzar apagado y, en «Más», arranque
   automático, disco ISO (las `.iso` de Descargas y `~/ISOs`) e instantáneas (crear, volver, borrar); y contenedores
   (Podman, Distrobox, BoxBuddy) con «Nuevo contenedor».
-  También lista las **QEMU sueltas** (sin libvirt): cada carpeta de `~/vm/` (`HF_VM_DIR`) con un `.qcow2`; si está
+  También lista las **QEMU sueltas** (sin libvirt): cada carpeta de `~/vm/` (`HQ_VM_DIR`) con un `.qcow2`; si está
   encendida con `-qmp unix:<carpeta>/qmp.sock,server`, se controla por QMP (captura, pausar, reanudar, reiniciar,
-  apagar, forzar). Para encenderla desde la app, su comando va en `~/.config/hyprfrijol/vms.json`:
+  apagar, forzar). Para encenderla desde la app, su comando va en `~/.config/hyprq/vms.json`:
   `{"win11": {"start": "/ruta/run.sh"}}`. Estas no tienen pantalla externa, ISO ni instantáneas.
 
 ```sh
-scripts/hf-vpn list | plugins | mesh | up|down|delete|edit <uuid|nombre> | import [archivo] [tipo]
-scripts/hf-vpn add <tipo> <nombre> <servidor> [usuario] | create <tipo> | install <tipo|editor|tailscale|zerotier>
-scripts/hf-vpn add fortinet|gp <nombre> <servidor> [usuario] --auth password|saml|cert [--otp] [--backend …] [--cert f] [--realm r]
-scripts/hf-vpn backends fortinet|gp | cmdline <vpn> | trust <vpn> | official | open-official forticlient|globalprotect   (--dry-run)
-scripts/hf-remote list | clients | connect <nombre|rdp://usuario@equipo> | secret set|clear <nombre>
-scripts/hf-remote server status|start|stop|auth [usuario]|noauth
-scripts/hf-vm status | list | start|shutdown|destroy|pause|resume|reboot|console <vm> [uri] | shot <vm> <uri>
-scripts/hf-vm autostart <vm> <uri> on|off | snap|snaps|revert|snapdel <vm> <uri> [instantánea] | iso <vm> <uri> <ruta|eject> | isos
-scripts/hf-vm install cockpit|virtmanager|boxes|viewer|containers|boxbuddy
-scripts/hf-vm enable cockpit|libvirt|group|network | containers | box create <nombre> <imagen> | box enter|stop|rm <nombre>
+scripts/hq-vpn list | plugins | mesh | up|down|delete|edit <uuid|nombre> | import [archivo] [tipo]
+scripts/hq-vpn add <tipo> <nombre> <servidor> [usuario] | create <tipo> | install <tipo|editor|tailscale|zerotier>
+scripts/hq-vpn add fortinet|gp <nombre> <servidor> [usuario] --auth password|saml|cert [--otp] [--backend …] [--cert f] [--realm r]
+scripts/hq-vpn backends fortinet|gp | cmdline <vpn> | trust <vpn> | official | open-official forticlient|globalprotect   (--dry-run)
+scripts/hq-remote list | clients | connect <nombre|rdp://usuario@equipo> | secret set|clear <nombre>
+scripts/hq-remote server status|start|stop|auth [usuario]|noauth
+scripts/hq-vm status | list | start|shutdown|destroy|pause|resume|reboot|console <vm> [uri] | shot <vm> <uri>
+scripts/hq-vm autostart <vm> <uri> on|off | snap|snaps|revert|snapdel <vm> <uri> [instantánea] | iso <vm> <uri> <ruta|eject> | isos
+scripts/hq-vm install cockpit|virtmanager|boxes|viewer|containers|boxbuddy
+scripts/hq-vm enable cockpit|libvirt|group|network | containers | box create <nombre> <imagen> | box enter|stop|rm <nombre>
 ```
 
 ## Ratón y panel táctil, pantallas, sonido y energía (segunda tanda)
@@ -407,9 +407,9 @@ scripts/hf-vm enable cockpit|libvirt|group|network | containers | box create <no
 | Sección | Qué usa | Claves |
 |---|---|---|
 | Ratón y panel táctil (`Raton.qml`, `20-input.py`) | `input.sensitivity`, `accel_profile`, `left_handed`, `natural_scroll`, `scroll_factor`, `misc.middle_click_paste`; touchpad `tap_to_click`, `tap_and_drag`, `natural_scroll`, `disable_while_typing`, `clickfinger_behavior`, `scroll_factor`; velocidad y `scroll_method` del touchpad con `hl.device` (nombres guardados + `hl.get_devices()` al cargar); tableta `input.tablet.output` / `left_handed`; OpenTabletDriver (AUR) | `mouseSpeed` (-1…1), `mouseAccel` (adaptive·flat), `leftHanded`, `mouseNatural`, `mouseScroll`, `middlePaste`, `touchpadSpeed`, `tapAndDrag`, `touchpadScroll` (2fg·edge), `clickMethod` (areas·clickfinger), `touchpadScrollFactor`, `touchpadNames`, `tabletOutput`, `tabletLeftHanded` `tapToClick`, `naturalScroll`, `disableWhileTyping` |
-| Pantallas | `transform` por monitor (girar con «¿Se ve bien?» y vuelta atrás a los 15 s), pantalla principal → espacios 1–10 (`frijol/workspaces.lua`) y `Shell.primaryScreen`, identificar 3 s | `monitors[*].transform`, `primaryMonitor` |
+| Pantallas | `transform` por monitor (girar con «¿Se ve bien?» y vuelta atrás a los 15 s), pantalla principal → espacios 1–10 (`hq/workspaces.lua`) y `Shell.primaryScreen`, identificar 3 s | `monitors[*].transform`, `primaryMonitor` |
 | Sonido | salida y entrada con icono según el tipo (altavoces, auriculares —puerto activo de `pactl -f json list sinks`—, HDMI, Bluetooth, USB, webcam) y volumen por app con icono, deslizador y silencio: piezas compartidas `components/AudioDevices.qml` y `AudioStreams.qml` (también en los ajustes rápidos: flecha junto al volumen, o clic derecho en el altavoz de la barra → `Shell.open("ajustes", "audio")`); balance (`Audio.balance` / `setBalance`, volúmenes por canal), sobreamplificar (`Audio.maxVolume` 1,5 y la tecla de volumen con `wpctl -l 1.5` en `60-binds.py`), perfil de cada tarjeta (`pactl set-card-profile`), sonidos del sistema (apaga los del pomodoro y de los avisos; `gsettings org.gnome.desktop.sound event-sounds`) | `overAmplify`, `systemSounds` |
-| Energía | tapa (con batería / con cargador) y botón de encendido → `/etc/systemd/logind.conf.d/hyprfrijol.conf` (pkexec, `systemctl kill -s HUP systemd-logind`); «Mostrar el menú de apagado» = `HandlePowerKey=ignore` + `XF86PowerOff` → `hf:energia` (`20-input.py`); hibernación (`CanHibernate`); salud y ciclos de la batería (`/sys/class/power_supply/BAT*`, o `$HF_POWER_SUPPLY` para pruebas) con historial diario (`modules/settings/BatteryLog.qml` → `~/.local/state/hyprfrijol/battery-history.json` `[{d, health, full, cycles}]`, línea en la tarjeta); límite de carga 80/90/100 % (pkexec escribe `charge_control_end_threshold` —baja `…start_threshold` si estorba— y deja `/etc/udev/rules.d/99-hyprfrijol-charge.rules`; 100 % la quita; sin pkexec, en una terminal con sudo) | `powerKey`, `chargeLimit` (100) |
+| Energía | tapa (con batería / con cargador) y botón de encendido → `/etc/systemd/logind.conf.d/hyprq.conf` (pkexec, `systemctl kill -s HUP systemd-logind`); «Mostrar el menú de apagado» = `HandlePowerKey=ignore` + `XF86PowerOff` → `hf:energia` (`20-input.py`); hibernación (`CanHibernate`); salud y ciclos de la batería (`/sys/class/power_supply/BAT*`, o `$HQ_POWER_SUPPLY` para pruebas) con historial diario (`modules/settings/BatteryLog.qml` → `~/.local/state/hyprq/battery-history.json` `[{d, health, full, cycles}]`, línea en la tarjeta); límite de carga 80/90/100 % (pkexec escribe `charge_control_end_threshold` —baja `…start_threshold` si estorba— y deja `/etc/udev/rules.d/99-hyprq-charge.rules`; 100 % la quita; sin pkexec, en una terminal con sudo) | `powerKey`, `chargeLimit` (100) |
 | Productividad › Agenda (`ui/IcsCalendars.qml`) | calendarios .ics de la agenda: añadir URL (https/webcal) o archivo, nombre, color (token del tema o `#RRGGBB`), quitar, «Actualizar ahora», estado por calendario (eventos o error de curl en español) y hora de la última sincronización (`Events.status`, `Events.lastSync`) | `calendarIcs` = `[{url, name, color}]` (sigue aceptando solo la URL como texto) |
 | Escritorio y gestos (`ui/WsNames.qml`) | nombre e icono/emoji de los espacios 1–10; la barra (`bar/Workspaces.qml`) muestra «icono nombre» en horizontal (icono o número en vertical) y la vista general los usa | `wsNames` = `{}`, `wsIcons` = `{}`, `wsBarNames` = `false`, `wsNumerals` = `"japonesa"`, `wsShowAll` = `true` |
 
@@ -420,9 +420,9 @@ agrupadas por la sección de Ajustes que las cambia. Los controles leen el mismo
 | Sección | Claves |
 |---|---|
 | sin control en Ajustes | `weatherLat` / `weatherLon` = `""` (los pone solos «Ciudad del clima» al buscar la ciudad; vacíos = ubicación por IP) · `printerKind` = `"auto"` · `printerApiKey` = `""` |
-| Accesibilidad | preajustes «Alto contraste» (`highContrast` + `reduceTransparency`) y «Texto grande» (`fontScale` = `1.25`) · `highContrast` = `false` (hf-apply `fix_contrast`: texto ≥ 7:1, `o`/`ov` más marcados, Aurora sin vidrio, bordes en Material; 10-look.py: bordes de 2 px) · `reduceTransparency` = `false` · `reduceMotion` = `false` · `kbRepeatDelay` = `250` · `screenReader` = `false` · `magnifier` = `false` · `osk` = `false` · `visualBell` = `false` · `monoAudio` = `false` |
+| Accesibilidad | preajustes «Alto contraste» (`highContrast` + `reduceTransparency`) y «Texto grande» (`fontScale` = `1.25`) · `highContrast` = `false` (hq-apply `fix_contrast`: texto ≥ 7:1, `o`/`ov` más marcados, Aurora sin vidrio, bordes en Material; 10-look.py: bordes de 2 px) · `reduceTransparency` = `false` · `reduceMotion` = `false` · `kbRepeatDelay` = `250` · `screenReader` = `false` · `magnifier` = `false` · `osk` = `false` · `visualBell` = `false` · `monoAudio` = `false` |
 | Acerca | `syncMethod` = `"git"` · `syncApps` = `true` · `syncWallpapers` = `false` |
-| Apariencia | `colorMode` = `"elegir"` · `palette` = `"oxocarbon"` · `themeMode` = `"oscuro"` (`auto` = Automático) · `themeSchedule` = `"horas"` (`horas`: claro de `lightFrom` a `lightTo`; `sol`: del amanecer al atardecer de `services/Sun.qml`, el mismo que la luz nocturna; hf-apply `sun_times` hace el mismo cálculo) · `lightFrom` = `7` · `lightTo` = `19` · `fontFamily` = `"Inter"` (Tipografía: familias de `fc-list`; con `themeApps` también gsettings `font-name`) · `fontScale` = `1.0` (Tamaño del texto; con `themeApps` también `text-scaling-factor`) · `animado` = `true` · `animPreset` = `"fluido"` · `animSpeed` = `1.5` · `shadows` = `"suaves"` · `activeBorder` = `"sutil"` · `wallpaperRotateMin` = `0` · `wallpaperRandom` = `false` · `wallpaperHora` = `false` · `uiScale` = `1.0` · `wallpaperOnStart` = `false` |
+| Apariencia | `colorMode` = `"elegir"` · `palette` = `"oxocarbon"` · `themeMode` = `"oscuro"` (`auto` = Automático) · `themeSchedule` = `"horas"` (`horas`: claro de `lightFrom` a `lightTo`; `sol`: del amanecer al atardecer de `services/Sun.qml`, el mismo que la luz nocturna; hq-apply `sun_times` hace el mismo cálculo) · `lightFrom` = `7` · `lightTo` = `19` · `fontFamily` = `"Inter"` (Tipografía: familias de `fc-list`; con `themeApps` también gsettings `font-name`) · `fontScale` = `1.0` (Tamaño del texto; con `themeApps` también `text-scaling-factor`) · `animado` = `true` · `animPreset` = `"fluido"` · `animSpeed` = `1.5` · `shadows` = `"suaves"` · `activeBorder` = `"sutil"` · `wallpaperRotateMin` = `0` · `wallpaperRandom` = `false` · `wallpaperHora` = `false` · `uiScale` = `1.0` · `wallpaperOnStart` = `false` |
 | Barra | `barModules` = `["espacios", "titulo", "musica", "clima…` (`titulo`: iconos de las ventanas del espacio activo con el consumo de cada una; `musica`: la onda de audio) · `barBehavior` = `"siempre"` (solo la pantalla principal; las demás llevan siempre la barra sencilla, con sus espacios y el consumo de los programas del espacio activo, y se retraen) |
 | Widgets de la barra | `barModules` (encendidos: `clima`, `recursos`, `impresora`, `bongo`, `pomodoro`, `cafeina`, `portapapeles`, `atajos`, `ia`, `ajustes`, `propio:<id>`; de fábrica sin `pomodoro` (está en el centro de control › Herramientas) ni `atajos` (la chuleta ya sale con `Super + /`); `ia` es el botón de Emma (una flor de sakura), con el dictado y las órdenes de voz dentro de su panel) · `barOrder` = `{izquierda: [], derecha: []}` (isla y orden; los que no salen, a la derecha en el orden de fábrica; `sep:<id>` = separador puesto a mano, quita el automático de al lado) · `barActions` = `{<id>: {rclick, up, down}}` (órdenes propias de clic derecho y rueda) · `barCustom` = `[{id, name, cmd, interval, icon, click, rclick}]` (widgets propios: `sh -c cmd` cada `interval` s; texto o JSON `{text, icon, tooltip}`) · `barWeatherText` = `false` · `barStatsStyle` = `"texto"` · `barStatsShow` |
 | Energia | `blurOnBattery` = `true` · `idleSuspend` = `0` · `gpuMode` = `"auto"` · `lowBatterySaver` = `true` · `autoBrightness` = `false` · `idleDim` = `2` · `idleScreenOff` = `5` |
@@ -430,11 +430,11 @@ agrupadas por la sección de Ajustes que las cambia. Los controles leen el mismo
 | Escritorio | `deskSort` = `"tipo"` · `deskIcons` = `"no"` · `weatherCity` = `""` · `printerUrl` = `""` · `hotCorners` = `{"tl": "vista", "tr": "ninguna", "bl"…` · `hotCornerDelay` = `150` · `gesture3Up` = `"vista"` · `gesture3Down` = `"escritorio"` · `gesture4Up` = `"spotlight"` · `gesture4Down` = `"notificaciones"` · `gestureInertia` = `true` (un deslizamiento rápido de 3 dedos cambia de espacio aunque sea corto: `gestures.workspace_swipe_min_speed_to_force` 15 y `cancel_ratio` 0,3; sin ella, 0 y 0,5) |
 | Escritorio y dock (Desktop.qml, Dock.qml) | `deskOrder` = `{"tipo": ["Carpetas", "Imágenes", "Otros"]}` · `dockApps` = `[]` · `dockBehavior` = `"auto"` · `dockInTiling` = `false` · `dockOnTop` = `false` · `dockPos` = `"auto"` |
 | Fondos | `wallpaperTransition` = `"fundido"` · `wallpaperNoFullscreen` = `true` · `wallpaperMotion` = `true` · `wallpaperMotionKind` = `"video"` · `wallpaperFps` = `60` · `wallpaperPauseOn` = `["fullscreen", "juego", "foco"]` |
-| IA | `aiProvider` = `"ollama"` · `aiModel` = `"gemma4:e4b"` · `aiEndpoint` = `""` · `aiKeyEnv` = `"HF_AI_KEY"` · `aiMemory` = `true` (recuerdos y resumen de la conversación anterior, solo con modelo local; docs/IA.md) · `aiDayBrief` = `true` (saludo del día en el panel vacío) · `aiContextWindow` = `true` · `aiContextClipboard` = `true` · `aiContextCapture` = `true` · `aiTerminal` = `true` · `aiControlShell` = `true` · `aiScreenControl` = `true` (usar la pantalla: la consulta `ui` analiza la pantalla con `scripts/hf-screen` —OCR y elementos numerados, Set-of-Mark— y la acción `pointer` señala con un cursor fantasma, `modules/puntero/Puntero.qml`, y hace clic, escribe, pulsa teclas o desplaza con un puntero virtual de Wayland; siempre se confirma) · `aiConfirm` = `true` · `aiSpotlight` = `true` · `aiHistory` = `true` · `aiHistoryDays` = `30` (0 = siempre; las instalaciones de antes de 0.9.58 conservan 0; `hf-ai` borra las conversaciones más viejas al hablar) · `aiRedactSecrets` = `true` (filtro de secretos de `hf-ai redact`) · `aiModelQuick`/`aiModelVision` = `""` (el general) · `aiFallbackProvider`/`aiFallbackModel` = `""` (respaldo) · `aiFallbackWait` = `8` (se espera el triple al principal antes de saltar al respaldo; en las CLI, el doble y en total) · `aiCli` = `""` (con `aiProvider` = `cli`, qué IA de terminal instalada responde: por ahora solo `llm`; las detecta `hf-ai clis`) · `aiHandoff` = `"auto"` (botón «Seguir en … ↗» del panel: `off`, un destino de `hf-ai handoff-targets` o `custom` con `aiHandoffCmd` y `aiHandoffLabel`; ver docs/IA.md) · `aiOllamaCtx` = `16384` (contexto de Ollama; las instrucciones ya ocupan ~2.400 tokens) · `aiLocalOnly` = `false` (solo Ollama) · `aiVoice` = `false` (leer en voz alta: Emma, voz local Piper, lee los avisos urgentes, `aiAnnounceUrgent`, y el saludo al entrar, `aiAnnounceGreet`; no conversa) · `privateApps` = gestores de contraseñas (clases de ventana; con una delante el asistente no lee ventana, pantalla ni portapapeles). Asistente de IA tiene pestañas: Asistente, Privacidad (`sections/IAPrivacidad.qml`, con el registro de `hf-ai log` y Deshacer), Recetas (`sections/IARecetas.qml`: `hf-ai recipes`/`recipe <id>`/`recipe-save`/`recipe-remove`, las propias en `~/.local/share/hyprfrijol/ai-recetas.json`; salen en Spotlight con el grupo `recetas` de `spotlightGroups`), Dictado y Panel lateral y PiP (`under: "ia"`; sus claves de sección siguen valiendo en enlaces) |
-| Panel | `pipSize` = `"pequeno"` · `pip` = `true` · `pipMargin` = `4` · `pipOpacity` = `1.0` · `pipAllWs` = `true` · `pipHoverControls` = `true` · `pipFadeNear` = `false` · `sidePanelApps` = `["ia"]` · `sideWidth` = `"cuarto"` · `sideSide` = `"izquierda"` · `sidePanelPinned` = `false` (chincheta de la cabecera o «Fijar el panel»: el panel pasa a formar parte del mosaico en la pantalla principal; una capa invisible `hf-ia-zone` reserva su franja como zona exclusiva y las ventanas se apartan; sigue abierto en todos los espacios, Esc no lo cierra, se aparta con una ventana a pantalla completa y en el modo sin distracciones; Super + A y la × lo esconden en la sesión —`Shell.sideHidden`— y Super + A lo vuelve a mostrar fijado) |
-| Pantallas | `nightLight` = `"off"` · `nightTemp` = `5500` (2500–6500 K; al arrastrar se previsualiza con hyprsunset y al soltar se guarda y se vuelve al estado anterior) · `sunAuto` = `true` (amanecer/atardecer con la ecuación de NOAA a partir de la ubicación del clima: `weatherLat`/`weatherLon` o la última por IP en `~/.cache/hyprfrijol/weather.json`) · `sunset` = `"19:00"` · `sunrise` = `"07:00"` (a mano, o si no hay ubicación) · `nightFrom` = `"22:00"` · `nightTo` = `"07:00"` |
+| IA | `aiProvider` = `"ollama"` · `aiModel` = `"gemma4:e4b"` · `aiEndpoint` = `""` · `aiKeyEnv` = `"HQ_AI_KEY"` · `aiMemory` = `true` (recuerdos y resumen de la conversación anterior, solo con modelo local; docs/IA.md) · `aiDayBrief` = `true` (saludo del día en el panel vacío) · `aiContextWindow` = `true` · `aiContextClipboard` = `true` · `aiContextCapture` = `true` · `aiTerminal` = `true` · `aiControlShell` = `true` · `aiScreenControl` = `true` (usar la pantalla: la consulta `ui` analiza la pantalla con `scripts/hq-screen` —OCR y elementos numerados, Set-of-Mark— y la acción `pointer` señala con un cursor fantasma, `modules/puntero/Puntero.qml`, y hace clic, escribe, pulsa teclas o desplaza con un puntero virtual de Wayland; siempre se confirma) · `aiConfirm` = `true` · `aiSpotlight` = `true` · `aiHistory` = `true` · `aiHistoryDays` = `30` (0 = siempre; las instalaciones de antes de 0.9.58 conservan 0; `hq-ai` borra las conversaciones más viejas al hablar) · `aiRedactSecrets` = `true` (filtro de secretos de `hq-ai redact`) · `aiModelQuick`/`aiModelVision` = `""` (el general) · `aiFallbackProvider`/`aiFallbackModel` = `""` (respaldo) · `aiFallbackWait` = `8` (se espera el triple al principal antes de saltar al respaldo; en las CLI, el doble y en total) · `aiCli` = `""` (con `aiProvider` = `cli`, qué IA de terminal instalada responde: por ahora solo `llm`; las detecta `hq-ai clis`) · `aiHandoff` = `"auto"` (botón «Seguir en … ↗» del panel: `off`, un destino de `hq-ai handoff-targets` o `custom` con `aiHandoffCmd` y `aiHandoffLabel`; ver docs/IA.md) · `aiOllamaCtx` = `16384` (contexto de Ollama; las instrucciones ya ocupan ~2.400 tokens) · `aiLocalOnly` = `false` (solo Ollama) · `aiVoice` = `false` (leer en voz alta: Emma, voz local Piper, lee los avisos urgentes, `aiAnnounceUrgent`, y el saludo al entrar, `aiAnnounceGreet`; no conversa) · `privateApps` = gestores de contraseñas (clases de ventana; con una delante el asistente no lee ventana, pantalla ni portapapeles). Asistente de IA tiene pestañas: Asistente, Privacidad (`sections/IAPrivacidad.qml`, con el registro de `hq-ai log` y Deshacer), Recetas (`sections/IARecetas.qml`: `hq-ai recipes`/`recipe <id>`/`recipe-save`/`recipe-remove`, las propias en `~/.local/share/hyprq/ai-recetas.json`; salen en Spotlight con el grupo `recetas` de `spotlightGroups`), Dictado y Panel lateral y PiP (`under: "ia"`; sus claves de sección siguen valiendo en enlaces) |
+| Panel | `pipSize` = `"pequeno"` · `pip` = `true` · `pipMargin` = `4` · `pipOpacity` = `1.0` · `pipAllWs` = `true` · `pipHoverControls` = `true` · `pipFadeNear` = `false` · `sidePanelApps` = `["ia"]` · `sideWidth` = `"cuarto"` · `sideSide` = `"izquierda"` · `sidePanelPinned` = `false` (chincheta de la cabecera o «Fijar el panel»: el panel pasa a formar parte del mosaico en la pantalla principal; una capa invisible `hq-ia-zone` reserva su franja como zona exclusiva y las ventanas se apartan; sigue abierto en todos los espacios, Esc no lo cierra, se aparta con una ventana a pantalla completa y en el modo sin distracciones; Super + A y la × lo esconden en la sesión —`Shell.sideHidden`— y Super + A lo vuelve a mostrar fijado) |
+| Pantallas | `nightLight` = `"off"` · `nightTemp` = `5500` (2500–6500 K; al arrastrar se previsualiza con hyprsunset y al soltar se guarda y se vuelve al estado anterior) · `sunAuto` = `true` (amanecer/atardecer con la ecuación de NOAA a partir de la ubicación del clima: `weatherLat`/`weatherLon` o la última por IP en `~/.cache/hyprq/weather.json`) · `sunset` = `"19:00"` · `sunrise` = `"07:00"` (a mano, o si no hay ubicación) · `nightFrom` = `"22:00"` · `nightTo` = `"07:00"` |
 | Sistema | `updatesSnapshot` = `true` · `updatesMode` = `"avisar"` · `updatesFlatpak` = `true` · `updatesFirmware` = `true` |
 | Sonido | `noiseSuppression` = `false` · `audioAutoSwitch` = `true` · `musicLyrics` = `false` (pedir la letra de lo que suena a lrclib.net con el artista, el título y la duración: `services/Lyrics.qml`; se activa a mano porque manda fuera lo que escuchas; en el panel de música, desplazándose con la línea que suena en el centro) |
 | Teclado | `kbRepeatRate` = `35` |
-| Productividad (pestañas Enfoque, Spotlight (`spotlightGroups`, `spotlightOrder` = `[]` por relevancia, `webSearch` = `"duckduckgo"` o una URL con `%s`), Portapapeles y Agenda; `under: "enfoque"`. Tareas y Alarmas son apps aparte) | `clipboardAutoPaste` = `true` · `clipboardClearOnLogin` = `false` · `clipMaxItems` = `750` · `clipExpireDays` = `30` (0 = nunca; las instalaciones de antes de 0.9.58 conservan 0; los aplica `scripts/hf-clip store`, que también descarta lo copiado en `privateApps`) · `calendarCollapsed` · `alarms`. Tareas: `~/.local/share/hyprfrijol/tasks.json` (`services/Tasks.qml`; `+texto` en Spotlight; acción `task` de `hf-ai`) |
+| Productividad (pestañas Enfoque, Spotlight (`spotlightGroups`, `spotlightOrder` = `[]` por relevancia, `webSearch` = `"duckduckgo"` o una URL con `%s`), Portapapeles y Agenda; `under: "enfoque"`. Tareas y Alarmas son apps aparte) | `clipboardAutoPaste` = `true` · `clipboardClearOnLogin` = `false` · `clipMaxItems` = `750` · `clipExpireDays` = `30` (0 = nunca; las instalaciones de antes de 0.9.58 conservan 0; los aplica `scripts/hq-clip store`, que también descarta lo copiado en `privateApps`) · `calendarCollapsed` · `alarms`. Tareas: `~/.local/share/hyprq/tasks.json` (`services/Tasks.qml`; `+texto` en Spotlight; acción `task` de `hq-ai`) |
 | Widgets | `widgets` = `["clima", "sistema", "notas"]` (disponibles: `clima`, `impresora`, `sistema`, `agenda`, `pomodoro`, `notas`, `reproductor`, `red`, `calendario` (mes con punto en los días con eventos), `proxima` (próxima reunión con cuenta atrás y «Unirse») y `zonas` (hasta tres relojes de `worldClocks`)) |

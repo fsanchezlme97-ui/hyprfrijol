@@ -74,7 +74,7 @@ local function apply()
     end
     -- Apps que abren en la secundaria (secondaryApps, 40-monitors.py): la regla sigue a la secundaria de ahora
     if HF.secondaryApps and order[2] then
-        HF.wsRules[#HF.wsRules + 1] = hl.window_rule({ name = "hf-secondary-apps", match = { class = HF.secondaryApps }, monitor = order[2] })
+        HF.wsRules[#HF.wsRules + 1] = hl.window_rule({ name = "hq-secondary-apps", match = { class = HF.secondaryApps }, monitor = order[2] })
     end
 end
 apply()

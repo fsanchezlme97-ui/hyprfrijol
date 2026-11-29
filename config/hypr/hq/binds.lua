@@ -1,4 +1,4 @@
--- Atajos de hyprfrijol.
+-- Atajos de hyprq.
 -- Incluyen los de illogical-impulse (misma tecla, misma función) para que no cambie la memoria muscular;
 -- lo propio del rice va en teclas libres. Las descripciones las usan la chuleta (Super + /) y
 -- Ajustes › Teclado (keybind-actions.json): no las cambies sin actualizar ese archivo.
@@ -61,7 +61,7 @@ b(mod .. " + CTRL + TAB", hl.dsp.focus({ monitor = "+1" }),   { description = "S
 b(mod .. " + A",         hl.dsp.global("hf:ia"),             { description = "Asistente / panel lateral" })
 b(mod .. " + B",         hl.dsp.global("hf:ia"))
 b(mod .. " + O",         hl.dsp.global("hf:ia"))
-b(mod .. " + CTRL + A",  exec(S .. "/hf-ai summon"),        { description = "Asistente con la ventana actual" })
+b(mod .. " + CTRL + A",  exec(S .. "/hq-ai summon"),        { description = "Asistente con la ventana actual" })
 b(mod .. " + N",         hl.dsp.global("hf:ajustes"),        { description = "Ajustes rápidos" })
 b("CTRL + " .. mod .. " + N", hl.dsp.global("hf:notificaciones"), { description = "Notificaciones" })
 b(mod .. " + ALT + N",   ipc("notifs toggleDnd"),            { description = "No molestar" })
@@ -79,25 +79,25 @@ b(mod .. " + code:20",   hl.dsp.global("hf:atajos"))         -- tecla ' en tecla
 b(mod .. " + M",         hl.dsp.global("hf:musica"),         { description = "Controles de música" })
 b(mod .. " + G",         hl.dsp.global("hf:widgets"),        { description = "Widgets" })
 b(mod .. " + J",         hl.dsp.global("hf:barra"),          { description = "Mostrar / ocultar barra" })
-b(mod .. " + K",         exec("sh -c 'pkill -x wvkbd-mobintl || pkill -x squeekboard || " .. S .. "/hf-launch wvkbd-mobintl squeekboard'"), { description = "Teclado en pantalla" })
+b(mod .. " + K",         exec("sh -c 'pkill -x wvkbd-mobintl || pkill -x squeekboard || " .. S .. "/hq-launch wvkbd-mobintl squeekboard'"), { description = "Teclado en pantalla" })
 b(mod .. " + Z",         hl.dsp.global("hf:enfoque"),        { description = "Sin distracciones" })
 b(mod .. " + SHIFT + G", hl.dsp.global("hf:juego"),          { description = "Modo juego (sin animaciones ni efectos)" })
 b(mod .. " + ALT + C",   hl.dsp.global("hf:cafeina"),        { description = "Cafeína" })
 b(mod .. " + SHIFT + W", hl.dsp.global("hf:fondos"),         { description = "Fondos de pantalla" })
 b("CTRL + " .. mod .. " + T", hl.dsp.global("hf:fondos"))
-b(mod .. " + CTRL + W",  exec("hf-wallpaper next"),          { description = "Siguiente fondo" })
-b("CTRL + " .. mod .. " + SHIFT + D", exec(S .. "/hf-apply toggle-mode"), { description = "Claro / oscuro" })
-b("CTRL + " .. mod .. " + R", exec(S .. "/hf-shell restart"),
+b(mod .. " + CTRL + W",  exec("hq-wallpaper next"),          { description = "Siguiente fondo" })
+b("CTRL + " .. mod .. " + SHIFT + D", exec(S .. "/hq-apply toggle-mode"), { description = "Claro / oscuro" })
+b("CTRL + " .. mod .. " + R", exec(S .. "/hq-shell restart"),
                                                               { description = "Reiniciar el shell" })
 
 -- ── Captura y utilidades ─────────────────────────────────────────────────────
 b("PRINT",                hl.dsp.global("hf:captura"),          { description = "Captura" })
-b("SHIFT + PRINT",        exec(S .. "/hf-capture screen"),      { description = "Captura de pantalla" })
-b("CTRL + PRINT",         exec(S .. "/hf-capture screen"))
+b("SHIFT + PRINT",        exec(S .. "/hq-capture screen"),      { description = "Captura de pantalla" })
+b("CTRL + PRINT",         exec(S .. "/hq-capture screen"))
 b(mod .. " + SHIFT + S",  hl.dsp.global("hf:captura"),          { description = "Captura (como Impr Pant)" })
-b(mod .. " + SHIFT + X",  exec(S .. "/hf-capture region-ocr"),  { description = "Copiar texto de una zona (OCR)" })
-b(mod .. " + SHIFT + T",  exec(S .. "/hf-capture region-translate"), { description = "Traducir una zona" })
-b(mod .. " + SHIFT + A",  exec(S .. "/hf-capture region-ai"),   { description = "Preguntar a la IA por una zona" })
+b(mod .. " + SHIFT + X",  exec(S .. "/hq-capture region-ocr"),  { description = "Copiar texto de una zona (OCR)" })
+b(mod .. " + SHIFT + T",  exec(S .. "/hq-capture region-translate"), { description = "Traducir una zona" })
+b(mod .. " + SHIFT + A",  exec(S .. "/hq-capture region-ai"),   { description = "Preguntar a la IA por una zona" })
 b(mod .. " + SHIFT + C",  hl.dsp.global("hf:color"),            { description = "Selector de color" })
 b(mod .. " + SHIFT + R",  ipc("shell openWith captura grabar"), { description = "Grabar (otra vez: detener)" })
 b(mod .. " + ALT + R",    ipc("shell openWith captura grabar"))
@@ -235,7 +235,7 @@ for _, k in ipairs({ "MINUS", "code:82" }) do b(mod .. " + " .. k, function() zo
 for _, k in ipairs({ "code:21", "code:86" }) do b(mod .. " + " .. k, function() zoom(0.3) end, { repeating = true }) end
 
 -- ── Sesión ────────────────────────────────────────────────────────────────────
-b(mod .. " + L",              exec(S .. "/hf-lock"),            { description = "Bloquear" })
+b(mod .. " + L",              exec(S .. "/hq-lock"),            { description = "Bloquear" })
 b(mod .. " + SHIFT + L",      exec("systemctl suspend || loginctl suspend"), { locked = true, description = "Suspender" })
 b(mod .. " + ESCAPE",         hl.dsp.global("hf:energia"),      { description = "Menú de energía" })
 b("CTRL + ALT + DELETE",      hl.dsp.global("hf:energia"))
@@ -246,10 +246,10 @@ b(mod .. " + SHIFT + ESCAPE", hl.dsp.exit(),                    { description = 
 hl.define_submap("virtual-machine", function()
     b(mod .. " + ALT + F1", function()
         if hl.get_current_submap() == "virtual-machine" then
-            hl.dispatch(hl.dsp.exec_cmd("notify-send -a hyprfrijol 'Atajos activados'"))
+            hl.dispatch(hl.dsp.exec_cmd("notify-send -a hyprq 'Atajos activados'"))
             hl.dispatch(hl.dsp.submap("reset"))
         else
-            hl.dispatch(hl.dsp.exec_cmd("notify-send -a hyprfrijol 'Atajos desactivados' 'Super + Alt + F1 para volver'"))
+            hl.dispatch(hl.dsp.exec_cmd("notify-send -a hyprq 'Atajos desactivados' 'Super + Alt + F1 para volver'"))
             hl.dispatch(hl.dsp.submap("virtual-machine"))
         end
     end, { submap_universal = true })

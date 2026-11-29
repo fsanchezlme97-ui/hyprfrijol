@@ -52,10 +52,10 @@ hl.window_rule({
 })
 
 
--- «lee <archivo>» por voz (scripts/hf-voice): kitty con bat, flotante y centrado, para leer y cerrarlo con q
+-- «lee <archivo>» por voz (scripts/hq-voice): kitty con bat, flotante y centrado, para leer y cerrarlo con q
 hl.window_rule({
-    name   = "hf-lector",
-    match  = { class = "^hf-lector$" },
+    name   = "hq-lector",
+    match  = { class = "^hq-lector$" },
     float  = true,
     center = true,
     size   = { "(monitor_w*0.6)", "(monitor_h*0.7)" },

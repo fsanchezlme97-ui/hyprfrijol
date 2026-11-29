@@ -53,7 +53,7 @@ def _shadow(s, c, glass):
 def hypr_lua(s, c):
     out = []
     deco = []
-    # un valor raro («x», true) deja el redondeo del estilo que ya pone hf-apply, como su style_tokens
+    # un valor raro («x», true) deja el redondeo del estilo que ya pone hq-apply, como su style_tokens
     if isinstance(s.get("rounding"), (int, float)) and not isinstance(s.get("rounding"), bool) and not s.get("_focus"):
         deco.append(f"rounding = {int(s['rounding'])}")
     q = s.get("blurQuality", "equilibrada")
@@ -62,7 +62,7 @@ def hypr_lua(s, c):
         order = ["ahorro", "equilibrada", "alta"]
         if cap and order.index(cap) < order.index(q):
             q = cap
-    # Transparencia (estilo Math); sin el ajuste (settings.json de antes de 0.9.0), el estilo de antes (como hf-apply)
+    # Transparencia (estilo Math); sin el ajuste (settings.json de antes de 0.9.0), el estilo de antes (como hq-apply)
     t = s.get("transparencia")
     glass = bool(t) if t is not None else s.get("estilo") in ("skysoul", "aurora", "liquid", "tonal")
     # El desenfoque (el esmerilado del fondo oscurecido de la vista general) va siempre; los paneles sólidos son
@@ -87,7 +87,7 @@ def hypr_lua(s, c):
     deco.append(_shadow(s, c, glass))
     filt = s.get("colorFilter", "ninguno")
     if filt and filt != "ninguno":
-        for base in (os.environ.get("HF_ROOT", ""), str(pathlib.Path(sys.argv[0]).resolve().parent.parent)):
+        for base in (os.environ.get("HQ_ROOT", ""), str(pathlib.Path(sys.argv[0]).resolve().parent.parent)):
             p = pathlib.Path(base) / "config/apply/shaders" / f"{filt}.frag"
             if base and p.is_file():
                 deco.append(f'screen_shader = "{p}"')

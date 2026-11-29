@@ -1,8 +1,8 @@
 // Selector de color (vista "color"; Super + Mayús + C, Spotlight, ajustes rápidos).
-//   · Congela la pantalla (hf-capture freeze) y muestra una lupa de píxeles centrada en el cursor con el color
+//   · Congela la pantalla (hq-capture freeze) y muestra una lupa de píxeles centrada en el cursor con el color
 //     debajo. Clic o Intro = elegir (flechas: mover 1 px, Mayús ×10). Se copia en el formato preferido.
 //   · Después, tarjeta con el color en HEX / RGB / HSL / OKLCH (clic = copiar y queda como preferido) y el
-//     historial de recientes (~/.local/state/hyprfrijol/colores.json).
+//     historial de recientes (~/.local/state/hyprq/colores.json).
 //   · Sin grim usa hyprpicker; sin ninguno, ofrece instalar hyprpicker (Pkg).
 //   Shell.open("color")  ·  Shell.open("color", "historial") abre solo la tarjeta
 //   qs … ipc call color pick X Y   (elige el píxel X,Y de la pantalla congelada; para pruebas)
@@ -121,7 +121,7 @@ Scope {
         if (frozen) Quickshell.execDetached(["rm", "-f", frozen]);
         frozen = ""; ready = false;
     }
-    Timer { id: freezeTimer; interval: Theme.durOut + 60; onTriggered: { freezeProc.command = [Paths.script("hf-capture"), "freeze", root.screenUsed.name]; freezeProc.running = true; } }
+    Timer { id: freezeTimer; interval: Theme.durOut + 60; onTriggered: { freezeProc.command = [Paths.script("hq-capture"), "freeze", root.screenUsed.name]; freezeProc.running = true; } }
     Process {
         id: freezeProc
         stdout: StdioCollector {
@@ -157,7 +157,7 @@ Scope {
         visible: root.shown && (root.stage === "elegir" && root.frozen !== "" || root.stage === "tarjeta")
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hfx-color"
+        WlrLayershell.namespace: "hqx-color"
         WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }

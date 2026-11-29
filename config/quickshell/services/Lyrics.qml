@@ -29,7 +29,7 @@ Singleton {
         if (c) { lines = c.lines; plain = c.plain; state = c.state; return; }
         lines = []; plain = ""; state = "buscando";
         proc.k = k;
-        proc.command = ["curl", "-fsG", "--max-time", "10", "-A", "hyprfrijol (https://github.com/fsanchezlme97-ui/hyprfrijol)",
+        proc.command = ["curl", "-fsG", "--max-time", "10", "-A", "hyprq (https://github.com/fsanchezlme97-ui/hyprq)",
                         "https://lrclib.net/api/get", "--data-urlencode", "artist_name=" + artist, "--data-urlencode", "track_name=" + title]
             .concat(len > 0 ? ["--data-urlencode", "duration=" + Math.round(len)] : []);
         proc.running = false;

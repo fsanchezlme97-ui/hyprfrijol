@@ -71,7 +71,7 @@ QtObject {
             else if ("visible" in item) item.visible = false;
         }
     }
-    // Si el plugin se cierra solo (opened → false), la vista de hyprfrijol también
+    // Si el plugin se cierra solo (opened → false), la vista de hyprq también
     property Connections closer: Connections {
         target: inst.item && !inst.isService && inst.item.openedChanged !== undefined ? inst.item : null
         ignoreUnknownSignals: true

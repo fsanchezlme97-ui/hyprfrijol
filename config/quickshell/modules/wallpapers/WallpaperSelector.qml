@@ -2,9 +2,9 @@
 // Vista previa a pantalla completa del fondo elegido (fundido cruzado, WallBackdrop) y, abajo, su nombre, origen,
 // resolución y colores, una tira de miniaturas centrada en la elegida (WallTile) y la botonera
 // (pantalla · Aleatorio · Movimiento · Según la hora · Mis fondos · Wallhaven · Cancelar · Aplicar).
-// Fondos: tu carpeta (~/Imágenes/Fondos o Wallpapers) + los de hyprfrijol (assets/wallpapers) + la caché de Wallhaven
-// si es el origen elegido. `hf-wallpaper gallery` da la lista al momento y luego las miniaturas que falten
-// (~/.cache/hyprfrijol/thumbs, en paralelo); el modelo se actualiza en su sitio, sin rehacer las miniaturas.
+// Fondos: tu carpeta (~/Imágenes/Fondos o Wallpapers) + los de hyprq (assets/wallpapers) + la caché de Wallhaven
+// si es el origen elegido. `hq-wallpaper gallery` da la lista al momento y luego las miniaturas que falten
+// (~/.cache/hyprq/thumbs, en paralelo); el modelo se actualiza en su sitio, sin rehacer las miniaturas.
 // La vista previa es solo del selector: el fondo de verdad cambia al aplicar (Cancelar no toca nada).
 // Teclas: ← → (o rueda) cambiar · Re Pág / Av Pág de 5 en 5 · Inicio/Fin · escribir busca por nombre ("/" también)
 // · R aleatorio · Intro aplicar · Esc cancelar (o salir de la búsqueda).
@@ -49,7 +49,7 @@ Overlay {
     readonly property bool webOrigin: !!cur && (cur.origin === "wallhaven" || cur.origin === "unsplash")
     // Autor de la foto de Unsplash elegida (sus normas piden nombrarlo)
     property var credit: ({})
-    onCurChanged: { credit = ({}); if (cur && cur.origin === "unsplash") { creditProc.command = [Paths.script("hf-unsplash"), "credit", cur.path]; creditProc.running = true; } }
+    onCurChanged: { credit = ({}); if (cur && cur.origin === "unsplash") { creditProc.command = [Paths.script("hq-unsplash"), "credit", cur.path]; creditProc.running = true; } }
     Process {
         id: creditProc
         stdout: StdioCollector { onStreamFinished: { try { win.credit = JSON.parse(text); } catch (e) {} } }
@@ -85,7 +85,7 @@ Overlay {
     }
     function apply(): void {
         if (!cur) return;
-        const args = [Paths.script("hf-wallpaper")];
+        const args = [Paths.script("hq-wallpaper")];
         if (monitor !== "") args.push("-o", monitor);
         args.push(cur.path);
         Quickshell.execDetached(args);
@@ -152,7 +152,7 @@ Overlay {
     FileView { id: curFile; path: Paths.state + "/wallpaper-path"; printErrors: false }
     Process {
         id: galleryProc
-        command: [Paths.script("hf-wallpaper"), "gallery"]
+        command: [Paths.script("hq-wallpaper"), "gallery"]
         onStarted: { win.listing = true; win.fill = 0; win.where = {}; }
         stdout: SplitParser { onRead: line => win.onLine(line) }
         // por si el script falla antes de la línea "." (después de leer lo que quede en stdout)
@@ -165,7 +165,7 @@ Overlay {
     }
     Process {
         id: whProc
-        command: [Paths.script("hf-" + (win.online || "wallhaven")), "next"]
+        command: [Paths.script("hq-" + (win.online || "wallhaven")), "next"]
         stdout: StdioCollector { onStreamFinished: { const l = text.trim(); if (l) win.pendingSelect = l; } }
         onExited: win.reload()
     }
@@ -281,7 +281,7 @@ Overlay {
                         visible: win.webOrigin
                         Layout.leftMargin: 8
                         kind: "ghost"; h: 26; icon: "download"; text: "Guardar en mis fondos"
-                        onClicked: { addProc.command = [Paths.script("hf-wallpaper"), "add", win.cur.path]; addProc.running = true; }
+                        onClicked: { addProc.command = [Paths.script("hq-wallpaper"), "add", win.cur.path]; addProc.running = true; }
                     }
                 }
             }
@@ -368,7 +368,7 @@ Overlay {
                             const files = d.urls.map(u => decodeURIComponent(u.toString().replace(/^file:\/\//, "")))
                                                 .filter(f => /\.(jpe?g|png|webp|mp4|webm|mkv|mov|gif)$/i.test(f));
                             if (!files.length) return;
-                            addProc.command = [Paths.script("hf-wallpaper"), "add"].concat(files);
+                            addProc.command = [Paths.script("hq-wallpaper"), "add"].concat(files);
                             addProc.running = true;
                         }
                     }
@@ -395,13 +395,13 @@ Overlay {
                     text: on ? "En movimiento" : "Fondo quieto"
                     onClicked: {
                         Settings.set("wallpaperMotion", !on);
-                        Quickshell.execDetached(["sh", "-c", 'sleep 0.6; exec "$1" restore', "sh", Paths.script("hf-wallpaper")]);
+                        Quickshell.execDetached(["sh", "-c", 'sleep 0.6; exec "$1" restore', "sh", Paths.script("hq-wallpaper")]);
                     }
                 }
                 Btn {
                     readonly property bool on: Settings.get("wallpaperHora", false) === true
                     kind: on ? "tonal" : "ghost"; icon: "clock"; text: "Según la hora"
-                    onClicked: { win.showAdd = false; win.showHoras = !on; Settings.set("wallpaperHora", !on); if (!on) Quickshell.execDetached([Paths.script("hf-wallpaper"), "hora"]); }
+                    onClicked: { win.showAdd = false; win.showHoras = !on; Settings.set("wallpaperHora", !on); if (!on) Quickshell.execDetached([Paths.script("hq-wallpaper"), "hora"]); }
                 }
                 Btn { kind: win.showAdd ? "tonal" : "ghost"; icon: "plus"; text: "Mis fondos"; onClicked: { win.showAdd = !win.showAdd; win.showHoras = false; } }
                 Btn {

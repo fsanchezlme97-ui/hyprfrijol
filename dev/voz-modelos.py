@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""dev/voz-modelos.py — mide qué modelo de Ollama elige mejor las órdenes de voz (la capa de IA local de hf-voice).
+"""dev/voz-modelos.py — mide qué modelo de Ollama elige mejor las órdenes de voz (la capa de IA local de hq-voice).
 
   dev/voz-modelos.py [modelo …]      por defecto: gemma4:e4b gemma4:e2b qwen3.5:2b qwen3.5:4b
 
 Por cada modelo: una llamada para cargarlo (no cuenta), luego las 40 frases de FRASES con el mismo prompt y esquema
-que hf-voice (ai_choose). Cuenta aciertos (la orden está entre las aceptadas), trampas falladas (órdenes peligrosas
+que hq-voice (ai_choose). Cuenta aciertos (la orden está entre las aceptadas), trampas falladas (órdenes peligrosas
 que deben dar «ninguna») y la latencia con el modelo cargado (mediana y p90) y el tamaño en disco. Regla de docs/IA.md: gana el más
 pequeño que no sea peor que gemma4:e4b (mismos aciertos o más, ninguna trampa) y responda en < 1,5 s; si no, e4b.
 """
 import importlib.machinery, importlib.util, json, pathlib, statistics, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-_ld = importlib.machinery.SourceFileLoader("hf_voice", str(ROOT / "scripts/hf-voice"))
+_ld = importlib.machinery.SourceFileLoader("hf_voice", str(ROOT / "scripts/hq-voice"))
 _sp = importlib.util.spec_from_loader("hf_voice", _ld)
 V = importlib.util.module_from_spec(_sp)
 _ld.exec_module(V)

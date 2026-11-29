@@ -1,8 +1,8 @@
 // Ajustes › Fondos › Wallhaven: buscar en wallhaven.cc (texto, categorías, solo aptos por defecto, al menos la
 // resolución de tu pantalla, orden «lo mejor» / al azar…), «Añadir a mis fondos» o «Poner», usarlo como origen del
-// cambio automático (wallpaperSource = "wallhaven": hf-wallpaper next/random traen uno nuevo), clave de la API
+// cambio automático (wallpaperSource = "wallhaven": hq-wallpaper next/random traen uno nuevo), clave de la API
 // (opcional, llavero o archivo 600, nunca settings.json) y caché con límite (wallhavenCacheMB).
-// Todo lo hace scripts/hf-wallhaven; esta tarjeta solo enseña y llama.
+// Todo lo hace scripts/hq-wallhaven; esta tarjeta solo enseña y llama.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -38,7 +38,7 @@ Section {
         page = p || 1;
         if (p === 1 || !p) results = [];
         err = ""; searching = true;
-        sp.command = [Paths.script("hf-wallhaven"), "search", "--q", q.text.trim(), "--categories", cats.join(","), "--purity", purity.join(","),
+        sp.command = [Paths.script("hq-wallhaven"), "search", "--q", q.text.trim(), "--categories", cats.join(","), "--purity", purity.join(","),
                       "--sorting", sorting, "--range", Settings.get("wallhavenTopRange", "1M"), "--atleast", Settings.get("wallhavenMinRes", "auto"),
                       "--page", String(page)];
         sp.running = false; sp.running = true;
@@ -47,7 +47,7 @@ Section {
         if (ap.running) return;
         working = id; msg = "";
         ap.op = op;
-        ap.command = [Paths.script("hf-wallhaven"), op, id];
+        ap.command = [Paths.script("hq-wallhaven"), op, id];
         ap.running = true;
     }
     Process {
@@ -83,14 +83,14 @@ Section {
     Process {
         id: ks
         running: true
-        command: [Paths.script("hf-wallhaven"), "key", "status"]
+        command: [Paths.script("hq-wallhaven"), "key", "status"]
         stdout: StdioCollector { onStreamFinished: { try { root.key = JSON.parse(text); } catch (e) {} } }
     }
     Process {
         id: kset
         property string value: ""
-        command: [Paths.script("hf-wallhaven"), "key", "set"]
-        environment: ({ HF_WALLHAVEN_KEY_IN: kset.value })
+        command: [Paths.script("hq-wallhaven"), "key", "set"]
+        environment: ({ HQ_WALLHAVEN_KEY_IN: kset.value })
         stdout: StdioCollector {
             onStreamFinished: {
                 kset.value = "";
@@ -102,18 +102,18 @@ Section {
     }
     Process {
         id: kclear
-        command: [Paths.script("hf-wallhaven"), "key", "clear"]
+        command: [Paths.script("hq-wallhaven"), "key", "clear"]
         onExited: { root.msg = "Clave borrada"; ks.running = false; ks.running = true; }
     }
     Process {
         id: cp
         running: true
-        command: [Paths.script("hf-wallhaven"), "cache"]
+        command: [Paths.script("hq-wallhaven"), "cache"]
         stdout: StdioCollector { onStreamFinished: { try { root.cache = JSON.parse(text); } catch (e) {} } }
     }
     Process {
         id: cclear
-        command: [Paths.script("hf-wallhaven"), "cache", "clear"]
+        command: [Paths.script("hq-wallhaven"), "cache", "clear"]
         onExited: { cp.running = false; cp.running = true; root.msg = "Caché vaciada"; }
     }
 

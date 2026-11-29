@@ -1,6 +1,6 @@
 pragma Singleton
-// Exportar / importar los ajustes (~/.config/hyprfrijol/settings.json) — Ajustes › Sistema › Tus ajustes.
-//   SettingsIO.exportFile()          elige dónde con zenity (si no hay, ~/Documentos/hyprfrijol-ajustes-<fecha>.json)
+// Exportar / importar los ajustes (~/.config/hyprq/settings.json) — Ajustes › Sistema › Tus ajustes.
+//   SettingsIO.exportFile()          elige dónde con zenity (si no hay, ~/Documentos/hyprq-ajustes-<fecha>.json)
 //   SettingsIO.importFile()          elige el archivo (si no hay diálogo, la copia más reciente de Documentos)
 //   SettingsIO.exportFile(ruta) / importFile(ruta)   sin diálogo (IPC de pruebas: settings exportTo / importFrom)
 // Importar valida el JSON (un objeto; claves válidas y del mismo tipo que su valor por defecto), lo mezcla con
@@ -24,7 +24,7 @@ Singleton {
         if (busy) return;
         msg = "";
         exportProc.command = ["sh", "-c", docs
-            + "def=\"$d/hyprfrijol-ajustes-$(date +%F).json\"; f=$2; "
+            + "def=\"$d/hyprq-ajustes-$(date +%F).json\"; f=$2; "
             + "if [ -n \"$f\" ]; then :; "
             + "elif command -v zenity >/dev/null; then f=$(zenity --file-selection --save --confirm-overwrite --title='Exportar ajustes' --filename=\"$def\" --file-filter='JSON | *.json' 2>/dev/null) || { echo CANCEL; exit; }; "
             + "else mkdir -p \"$d\"; f=$def; fi; "
@@ -39,7 +39,7 @@ Singleton {
         importProc.command = ["sh", "-c", docs
             + "f=$1; if [ -n \"$f\" ]; then :; "
             + "elif command -v zenity >/dev/null; then f=$(zenity --file-selection --title='Importar ajustes' --filename=\"$d/\" --file-filter='JSON | *.json' 2>/dev/null) || { echo CANCEL; exit; }; "
-            + "else f=$(ls -t \"$d\"/hyprfrijol-ajustes-*.json 2>/dev/null | head -n1); [ -n \"$f\" ] || { echo NOFILE; exit; }; fi; "
+            + "else f=$(ls -t \"$d\"/hyprq-ajustes-*.json 2>/dev/null | head -n1); [ -n \"$f\" ] || { echo NOFILE; exit; }; fi; "
             + "[ -r \"$f\" ] || { echo \"NOREAD $f\"; exit; }; echo \"FILE $f\"; head -c 2000000 \"$f\"",
             "sh", path ?? ""];
         importProc.running = true;
@@ -49,7 +49,7 @@ Singleton {
     function importText(t: string): void {
         const nl = t.indexOf("\n"), head = nl < 0 ? t.trim() : t.slice(0, nl);
         if (head === "CANCEL" || head === "") return;
-        if (head === "NOFILE") return done("No hay ninguna copia en Documentos (hyprfrijol-ajustes-*.json)", true);
+        if (head === "NOFILE") return done("No hay ninguna copia en Documentos (hyprq-ajustes-*.json)", true);
         if (!head.startsWith("FILE ")) return done("No se pudo leer «" + head.replace(/^NOREAD /, "") + "»", true);
         const file = head.slice(5);
         let o;

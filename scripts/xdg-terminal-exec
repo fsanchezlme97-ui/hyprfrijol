@@ -2,10 +2,10 @@
 # xdg-terminal-exec — GLib (gio, gtk-launch, apps de la bandeja como Cachy-Update…) abre con esto los .desktop con
 # Terminal=true. Sin él no reconoce kitty («Imposible encontrar el terminal requerido») y el clic no hace nada.
 # Abre la terminal de Ajustes › Predeterminadas (clave «terminal»). scripts/ va delante en el PATH de la sesión
-# (config/hypr/frijol/env.lua): manda sobre un xdg-terminal-exec del sistema, a propósito.
+# (config/hypr/hq/env.lua): manda sobre un xdg-terminal-exec del sistema, a propósito.
 #   xdg-terminal-exec [-e] <orden> [args…]
 [ "${1:-}" = -e ] && shift
-t=$(jq -r '.terminal // empty' "$HOME/.config/hyprfrijol/settings.json" 2>/dev/null)
+t=$(jq -r '.terminal // empty' "$HOME/.config/hyprq/settings.json" 2>/dev/null)
 [ "$t" = gnome-console ] && t=kgx                 # el paquete se llama gnome-console; el programa, kgx
 command -v "${t:-kitty}" >/dev/null 2>&1 || t=kitty   # la terminal elegida ya no está instalada
 exec "${t:-kitty}" -e "$@"

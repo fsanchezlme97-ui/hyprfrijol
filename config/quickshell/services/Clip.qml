@@ -1,9 +1,9 @@
 pragma Singleton
 // Historial del portapapeles (cliphist) y fijados: los datos y acciones que comparten el Portapapeles
 // (Super + V, modules/clipboard) y el modo «:» del Spotlight.
-//   Clip.history  [{ id, line, text, kind, meta, img, file? }]   (img = miniatura en ~/.cache/hyprfrijol/clip/<id>.png;
+//   Clip.history  [{ id, line, text, kind, meta, img, file? }]   (img = miniatura en ~/.cache/hyprq/clip/<id>.png;
 //                 file = imagen copiada como archivo desde el gestor de archivos: la miniatura es el propio archivo)
-//   Clip.pins     [{ text, kind, meta, img, ts }]         (~/.local/share/hyprfrijol/clipboard-pins.json)
+//   Clip.pins     [{ text, kind, meta, img, ts }]         (~/.local/share/hyprq/clipboard-pins.json)
 //   Clip.refresh() · Clip.rows(q) → { pinned: [...], recent: [...] } (filas { pinned, pinIndex?, text, kind, meta, img, line? })
 //   Clip.copy(r, paste) · Clip.remove(r) · Clip.togglePin(r) · Clip.wipe() · Clip.classify(t) · Clip.glyphs · Clip.isMono(kind)
 // Requiere: cliphist + wl-clipboard (wl-paste --watch cliphist store en el autostart), wtype para pegar.
@@ -15,8 +15,8 @@ import ".."
 Singleton {
     id: root
 
-    readonly property string pinFile: Paths.home + "/.local/share/hyprfrijol/clipboard-pins.json"
-    readonly property string pinDir: Paths.home + "/.local/share/hyprfrijol/clipboard-pins"
+    readonly property string pinFile: Paths.home + "/.local/share/hyprq/clipboard-pins.json"
+    readonly property string pinDir: Paths.home + "/.local/share/hyprq/clipboard-pins"
     readonly property string imgCache: Paths.cache + "/clip"
     readonly property bool autoPaste: Settings.get("clipboardAutoPaste", true) !== false
 
@@ -103,7 +103,7 @@ Singleton {
             pins = pins.filter((_, i) => i !== r.pinIndex);
             if (p?.img) Quickshell.execDetached(["rm", "-f", p.img]);
         } else if (r.kind === "imagen") {
-            // Las imágenes fijadas se copian a ~/.local/share/hyprfrijol/clipboard-pins/ (la del archivo, tal cual:
+            // Las imágenes fijadas se copian a ~/.local/share/hyprq/clipboard-pins/ (la del archivo, tal cual:
             // así sigue fijada aunque se borre o mueva el original)
             const dest = pinDir + "/" + Date.now() + "." + (r.file ? r.file.split(".").pop().toLowerCase() : "png");
             Quickshell.execDetached(r.file ? ["sh", "-c", 'mkdir -p "$(dirname "$2")" && cp -- "$1" "$2"', "sh", r.file, dest]
@@ -148,7 +148,7 @@ Singleton {
             }
         }
     }
-    // Miniaturas de las imágenes del historial (se decodifican una vez a ~/.cache/hyprfrijol/clip/); imprime los ids listos.
+    // Miniaturas de las imágenes del historial (se decodifican una vez a ~/.cache/hyprq/clip/); imprime los ids listos.
     // grep -a: Chrome guarda algunos textos en UTF-16 (con bytes nulos) y, sin -a, grep tomaba la lista entera por
     // binaria y no devolvía ninguna imagen (el portapapeles se quedaba sin miniaturas).
     property var thumbIds: ({})

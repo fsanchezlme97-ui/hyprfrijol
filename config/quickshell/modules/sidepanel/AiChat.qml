@@ -1,28 +1,28 @@
 // Pestaña IA del panel lateral (diseño: Asistente.png / PanelHandoff.png).
-// Habla con scripts/hf-ai (proveedor en Ajustes › IA: aiProvider/aiModel/aiEndpoint).
+// Habla con scripts/hq-ai (proveedor en Ajustes › IA: aiProvider/aiModel/aiEndpoint).
 // Cuando el modelo propone cambios al shell salen como tarjeta con Aplicar / Descartar y, tras aplicar,
 // «✓ Aplicado al shell» + Deshacer. Los comandos de terminal piden confirmación antes de ejecutarse.
 // Ajustes › IA: aiContextCapture (chip «+ Captura» e imágenes adjuntas), aiConfirm (false → los cambios se
-// aplican solos, con Deshacer), aiHistory (la conversación se guarda en ~/.local/share/hyprfrijol/ai y se
-// recupera al volver a abrir). aiTerminal / aiControlShell / aiReadDesktop los aplica hf-ai.
+// aplican solos, con Deshacer), aiHistory (la conversación se guarda en ~/.local/share/hyprq/ai y se
+// recupera al volver a abrir). aiTerminal / aiControlShell / aiReadDesktop los aplica hq-ai.
 // El modelo puede consultar el escritorio antes de responder (ventanas, avisos, archivos…: «steps», se ven en
 // gris sobre la respuesta) y proponer un plan de varios pasos (ventanas, apps, ajustes, música, temporizadores…):
 // tarjeta con los pasos numerados, Aplicar / Descartar y Deshacer. Los pasos que no se pueden deshacer (cerrar
 // una ventana, borrar avisos) piden confirmación aunque aiConfirm esté apagado.
-// Aprobación: cada paso enseña qué cambia (plan[i].preview de hf-ai, p. ej. «abajo → arriba»); con varios pasos hay una
+// Aprobación: cada paso enseña qué cambia (plan[i].preview de hq-ai, p. ej. «abajo → arriba»); con varios pasos hay una
 // casilla por paso (sel) y solo se aplican los marcados; «Aprobar siempre esta acción» guarda plan[i].kind en
-// aiAlwaysApprove (Ajustes › IA lo revoca) y los planes con todo aprobado siempre se aplican solos (hf-ai: auto),
+// aiAlwaysApprove (Ajustes › IA lo revoca) y los planes con todo aprobado siempre se aplican solos (hq-ai: auto),
 // nunca los pasos sin vuelta atrás. La primera vez sale una tarjeta con lo que puede hacer y ejemplos (aiOnboarded).
-// setWindow({address, class, title}): abierto con Super+Ctrl+A (hf-ai summon) → la conversación va sobre esa ventana.
+// setWindow({address, class, title}): abierto con Super+Ctrl+A (hq-ai summon) → la conversación va sobre esa ventana.
 // Dictado: no tiene micrófono propio; el dictado global (Super + Alt + D o el botón «Dictar») escribe en la entrada.
 // Imágenes (si aiContextCapture): arrastrar archivos / imágenes de la web, Ctrl+V con una imagen en el portapapeles o el
 // clip (selector de archivos). Salen en miniatura sobre la entrada (× para quitarlas) y en la burbuja del mensaje;
-// van en messages[i].images y hf-ai las manda al modelo (o su OCR si no ve imágenes). `hf-ai attach` consigue las que
+// van en messages[i].images y hq-ai las manda al modelo (o su OCR si no ve imágenes). `hq-ai attach` consigue las que
 // no son archivos locales (portapapeles, URL, datos crudos del arrastre, selector).
-// En directo: `hf-ai chat` con "stream" escribe una línea {"partial": …} por trozo (se ve en una burbuja que crece,
+// En directo: `hq-ai chat` con "stream" escribe una línea {"partial": …} por trozo (se ve en una burbuja que crece,
 // liveText) y {"step": …} por consulta; la última línea es {"final": respuesta}. «Detener» corta y deja lo que llegó.
 // Bajo la última respuesta: Copiar, Regenerar y «Otro modelo» (repite con otro modelo del mismo proveedor:
-// `hf-ai models` da la lista y la petición lleva "model").
+// `hq-ai models` da la lista y la petición lleva "model").
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -54,21 +54,21 @@ Item {
     property string captureText: ""
     // Imágenes que se mandarán con el próximo mensaje (rutas locales)
     property var pending: []
-    // Documentos (PDF, texto, código, DOCX…) que se mandarán con el próximo mensaje: hf-ai lee su texto
+    // Documentos (PDF, texto, código, DOCX…) que se mandarán con el próximo mensaje: hq-ai lee su texto
     property var pendingDocs: []
     readonly property int maxDocs: 8
     property bool showHistory: false        // lista de conversaciones guardadas (botón del reloj en la cabecera)
-    property bool showLog: false            // registro del asistente (botón de la terminal en la cabecera; hf-ai activity)
-    property bool showMemory: false         // recuerdos de Emma (botón de la flor en la cabecera; hf-ai memory)
+    property bool showLog: false            // registro del asistente (botón de la terminal en la cabecera; hq-ai activity)
+    property bool showMemory: false         // recuerdos de Emma (botón de la flor en la cabecera; hq-ai memory)
     readonly property int maxImages: 6
     readonly property bool allowCapture: Settings.get("aiContextCapture", true) !== false
     readonly property bool confirmChanges: Settings.get("aiConfirm", true) !== false
     readonly property bool keepHistory: Settings.get("aiHistory", true) === true
-    readonly property string historyDir: Paths.home + "/.local/share/hyprfrijol/ai"
+    readonly property string historyDir: Paths.home + "/.local/share/hyprq/ai"
     property string historyFile: ""
     property bool capturing: false
     property var notice: null              // aviso del handoff { text, sub }
-    property var winInfo: null             // ventana desde la que se abrió (hf-ai summon)
+    property var winInfo: null             // ventana desde la que se abrió (hq-ai summon)
 
     readonly property var suggestions: root.winInfo
         ? ["Resume lo que hay en esta ventana", "Explica el error que se ve", "Pon esta ventana en pantalla completa", "Mándala al espacio 2"]
@@ -129,7 +129,7 @@ Item {
                  captureText: allowCapture ? captureText : "",
                  windowInfo: useWindow && desk && winInfo ? winInfo : null };
     }
-    // Tarea de la próxima petición: "quick" para lo que llega de Spotlight o de la voz (hf-ai usa aiModelQuick)
+    // Tarea de la próxima petición: "quick" para lo que llega de Spotlight o de la voz (hq-ai usa aiModelQuick)
     property string nextTask: ""
     function payload(extra) {
         const task = nextTask;
@@ -138,7 +138,7 @@ Item {
                                     .map(m => Object.assign({ role: m.role, text: String(m.text).slice(0, 6000) },
                                                             m.images?.length ? { images: m.images } : {},
                                                             m.files?.length ? { files: m.files } : {},
-                                                            m.steps?.length ? { queried: true } : {})),   // ver mcp_auto en hf-ai
+                                                            m.steps?.length ? { queried: true } : {})),   // ver mcp_auto en hq-ai
                                 context: context(), voice: Shell.convOn }, extra ?? {}));
     }
 
@@ -190,7 +190,7 @@ Item {
     }
     function attachFrom(srcs) {
         if (!allowCapture || !srcs.length) return;
-        attachProc.command = [Paths.script("hf-ai"), "attach"].concat(srcs);
+        attachProc.command = [Paths.script("hq-ai"), "attach"].concat(srcs);
         attachProc.running = true;
     }
     function attachResult(text) {
@@ -220,11 +220,11 @@ Item {
         attachProc.paste = true;
         attachFrom(["clipboard"]);
     }
-    // Datos crudos de un arrastre (navegadores): base64 por stdin a `hf-ai attach -`
+    // Datos crudos de un arrastre (navegadores): base64 por stdin a `hq-ai attach -`
     property string rawB64: ""
     Process {
         id: rawProc
-        command: [Paths.script("hf-ai"), "attach", "-"]
+        command: [Paths.script("hq-ai"), "attach", "-"]
         stdinEnabled: true
         onStarted: { write(root.rawB64); root.rawB64 = ""; stdinEnabled = false; }
         stdout: StdioCollector { onStreamFinished: root.attachResult(text) }
@@ -278,7 +278,7 @@ Item {
         liveText = ""; liveSteps = []; gotFinal = false; modelMenu = -1;
         // La conversación va por la entrada estándar: como argumento, una larga pasa del límite del sistema (128 KB)
         chatProc.sendIn = payload(Object.assign({ stream: true }, model !== undefined ? { model: model } : {}));
-        chatProc.command = [Paths.script("hf-ai"), "chat", "-"];
+        chatProc.command = [Paths.script("hq-ai"), "chat", "-"];
         chatProc.stdinEnabled = true;
         chatProc.running = true;
         Qt.callLater(scrollEnd);
@@ -310,8 +310,8 @@ Item {
         messages = messages.slice(0, i + 1);
         send(model);
     }
-    // «Otro modelo»: lista de `hf-ai models` (se pide al abrir el menú; modelMenu = índice del mensaje, -1 cerrado).
-    // Con OpenCode la lista trae «Automático» (el que elige OpenCode por su cuenta: hf-ai "auto").
+    // «Otro modelo»: lista de `hq-ai models` (se pide al abrir el menú; modelMenu = índice del mensaje, -1 cerrado).
+    // Con OpenCode la lista trae «Automático» (el que elige OpenCode por su cuenta: hq-ai "auto").
     property int modelMenu: -1
     property var modelList: []
     property string modelErr: ""
@@ -323,7 +323,7 @@ Item {
     }
     Process {
         id: modelsProc
-        command: [Paths.script("hf-ai"), "models"]
+        command: [Paths.script("hq-ai"), "models"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try { const j = JSON.parse(text); root.modelList = j.models ?? []; root.modelErr = j.error ?? ""; root.modelAuto = j.auto ?? ""; }
@@ -343,8 +343,8 @@ Item {
     function reply(r) {
         root.busy = false;
         root.liveText = ""; root.liveSteps = [];
-        if (!r || typeof r !== "object") r = { error: "Respuesta no válida de hf-ai" };
-        // «No, gracias» a una oferta (hf-ai "end"): se despide sin llamar al modelo
+        if (!r || typeof r !== "object") r = { error: "Respuesta no válida de hq-ai" };
+        // «No, gracias» a una oferta (hq-ai "end"): se despide sin llamar al modelo
         if (r.end && !r.error) { root.push({ role: "ai", text: r.text || "Vale." }); return; }
         if (r.error) {
             root.push({ role: "ai", text: r.error, error: true });
@@ -353,7 +353,7 @@ Item {
         } else {
             root.push({ role: "ai", text: r.text || (r.actions?.length ? "Puedo hacerlo. Estos son los pasos:" : "…"), ms: Date.now() - root.sentAt,
                         actions: r.actions ?? [], labels: r.labels ?? [], plan: r.plan ?? [],
-                        // filtro de secretos de hf-ai: se avisa cuántos datos sensibles no salieron del equipo
+                        // filtro de secretos de hq-ai: se avisa cuántos datos sensibles no salieron del equipo
                         steps: (r.steps ?? []).concat(r.redacted ? [(r.redacted === 1 ? "Se ocultó 1 dato sensible" : "Se ocultaron " + r.redacted + " datos sensibles") + " del contexto"] : []),
                         code: r.code ?? "", state: "", sel: (r.actions ?? []).map(() => true), auto: !!r.auto, model: r.model ?? "",
                         fallback: !!r.fallback,          // respondió el respaldo: el principal no contestó (cuota, caída…)
@@ -376,7 +376,7 @@ Item {
             if (root.killed > 0) { root.killed--; return; }    // lo cortamos nosotros (stop, clear, otra conversación)
             if (root.gotFinal || !root.busy) return;
             // por reply(): el error se ve en el panel (y en una notificación si está cerrado)
-            root.reply({ error: code !== 0 ? "hf-ai falló (código " + code + ")." : "hf-ai terminó sin responder." });
+            root.reply({ error: code !== 0 ? "hq-ai falló (código " + code + ")." : "hq-ai terminó sin responder." });
         }
     }
 
@@ -392,7 +392,7 @@ Item {
         if (!acts.length) { discard(i); return; }
         applyingIdx = i;
         applyProc.sendIn = JSON.stringify(acts);
-        applyProc.command = [Paths.script("hf-ai"), "apply", "-"];
+        applyProc.command = [Paths.script("hq-ai"), "apply", "-"];
         applyProc.stdinEnabled = true;
         applyProc.running = true;
     }
@@ -427,7 +427,7 @@ Item {
             onStreamFinished: {
                 let r = {};
                 try { r = JSON.parse(text); } catch (e) {}
-                if (!text.trim()) r = { error: "hf-ai apply no respondió: no se aplicó nada." };
+                if (!text.trim()) r = { error: "hq-ai apply no respondió: no se aplicó nada." };
                 if (root.convApplySay) { root.convApplySay = false; root.convSay(r.error ? "No pude hacerlo: " + r.error : "Hecho."); }
                 if (r.error) { root.applyingIdx = -1; root.push({ role: "ai", text: r.error, error: true, local: true }); }
                 else {
@@ -442,11 +442,11 @@ Item {
     }
     function discard(i) {
         patch(i, { state: "discarded" });
-        if ((messages[i].actions ?? []).some(a => a.type === "pointer")) Quickshell.execDetached([Paths.script("hf-screen"), "hide"]);
+        if ((messages[i].actions ?? []).some(a => a.type === "pointer")) Quickshell.execDetached([Paths.script("hq-screen"), "hide"]);
         push({ role: "ai", text: "De acuerdo, no cambié nada.", local: true });
     }
     function undo(i) {
-        if (messages[i].undo) Quickshell.execDetached([Paths.script("hf-ai"), "undo", messages[i].undo]);
+        if (messages[i].undo) Quickshell.execDetached([Paths.script("hq-ai"), "undo", messages[i].undo]);
         patch(i, { state: "undone" });
     }
     // ---- «Ejecutar»: el comando corre aquí y su salida sale debajo (messages[i].out / exit / stopped). Sin terminal no
@@ -488,20 +488,20 @@ Item {
         Quickshell.execDetached([term, "-e", "sh", "-c", code + '\necho; printf "Pulsa Intro para cerrar…"; read _']);
     }
 
-    // ---- handoff «Seguir en <herramienta> ↗» (Ajustes › Asistente de IA › Integraciones: aiHandoff; hf-ai handoff-targets)
+    // ---- handoff «Seguir en <herramienta> ↗» (Ajustes › Asistente de IA › Integraciones: aiHandoff; hq-ai handoff-targets)
     property var handoffTo: null          // { id, label } o null: sin botón
     readonly property string handoffKey: Settings.get("aiHandoff", "auto") + "|" + Settings.get("aiHandoffCmd", "") + "|" + Settings.get("aiHandoffLabel", "") + "|" + Settings.get("aiProvider", "")
     onHandoffKeyChanged: { targetsProc.running = false; targetsProc.running = true; }
     Process {
         id: targetsProc
         running: true
-        command: [Paths.script("hf-ai"), "handoff-targets"]
+        command: [Paths.script("hq-ai"), "handoff-targets"]
         stdout: StdioCollector { onStreamFinished: { try { root.handoffTo = JSON.parse(text).current; } catch (e) { root.handoffTo = null; } } }
     }
     function handoff() {
         // por la entrada estándar, como el chat: como argumento, una conversación larga pasa del límite (128 KB)
         handoffProc.sendIn = payload();
-        handoffProc.command = [Paths.script("hf-ai"), "handoff", "-"];
+        handoffProc.command = [Paths.script("hq-ai"), "handoff", "-"];
         handoffProc.stdinEnabled = true;
         handoffProc.running = true;
     }
@@ -525,7 +525,7 @@ Item {
     Timer { id: capTimer; interval: 450; onTriggered: { capProc.running = true; } }
     Process {
         id: capProc
-        command: [Paths.script("hf-ai"), "capture"]
+        command: [Paths.script("hq-ai"), "capture"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let r = {};
@@ -576,28 +576,28 @@ Item {
     function toggleHistory() { showHistory = !showHistory; showLog = false; showMemory = false; if (showHistory) { histQuery = ""; loadHistory(); } else focusInput(); }
 
     // ---- recuerdos (aiMemory): lo que Emma guardó con tu aprobación (acción remember) y el resumen de la conversación
-    // anterior. Solo van al modelo si es local (hf-ai memory_doc). Aquí se ven, se corrigen y se borran.
+    // anterior. Solo van al modelo si es local (hq-ai memory_doc). Aquí se ven, se corrigen y se borran.
     readonly property bool memoryOn: Settings.get("aiMemory", true) !== false
     property var memList: []
     property var memRecap: ({})
     property string memEditing: ""          // id del recuerdo que se está corrigiendo
     property bool memWipeArmed: false       // «Olvidar todo» pide una segunda pulsación
     function toggleMemory() { showMemory = !showMemory; showHistory = false; showLog = false; memEditing = ""; if (showMemory) memCall([]); else focusInput(); }
-    function memCall(args) { memProc.running = false; memProc.command = [Paths.script("hf-ai"), "memory"].concat(args); memProc.running = true; }
+    function memCall(args) { memProc.running = false; memProc.command = [Paths.script("hq-ai"), "memory"].concat(args); memProc.running = true; }
     Process {
         id: memProc
-        command: [Paths.script("hf-ai"), "memory"]
+        command: [Paths.script("hq-ai"), "memory"]
         stdout: StdioCollector { onStreamFinished: {
             try { const d = JSON.parse(text); root.memList = (d.items ?? []).slice().reverse(); root.memRecap = d.recap ?? {}; }
             catch (e) { root.memList = []; root.memRecap = {}; }
         } }
     }
     Timer { id: memWipeTimer; interval: 3000; onTriggered: root.memWipeArmed = false }
-    // «+» (nueva conversación): antes de vaciar, Emma resume la que se cierra (hf-ai recap: solo el texto, en segundo
+    // «+» (nueva conversación): antes de vaciar, Emma resume la que se cierra (hq-ai recap: solo el texto, en segundo
     // plano) para retomarla en la siguiente. Borrar una conversación del historial no la resume, ni se resume la que leyó
     // datos de fuera (capturas, imágenes, documentos o consultas): el resumen va en cada prompt y podría traer órdenes.
     // ---- conversación por voz (Shell.convOn; Dictado.qml oye la frase y la manda con Shell.convAsk)
-    // Lo que dices va como un mensaje más; la respuesta se lee en voz alta (hf-ai speak, que espera a terminar) y al
+    // Lo que dices va como un mensaje más; la respuesta se lee en voz alta (hq-ai speak, que espera a terminar) y al
     // acabar Shell.convTurnDone hace que Dictado vuelva a escuchar. Con un plan esperando, «sí» lo aplica y «no» lo descarta.
     property bool convReply: false
     function plain(t) { return String(t ?? "").toLowerCase().replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim(); }
@@ -609,7 +609,7 @@ Item {
         // la misma frase pedida dos veces seguidas no suena dos veces
         if (t === lastSay && Date.now() - lastSayAt < 5000 && sayProc.running) return;
         lastSay = t; lastSayAt = Date.now();
-        sayProc.running = false; sayProc.command = [Paths.script("hf-ai"), "speak", t]; sayProc.running = true;
+        sayProc.running = false; sayProc.command = [Paths.script("hq-ai"), "speak", t]; sayProc.running = true;
     }
     Process { id: sayProc; onExited: Shell.convTurnDone() }
     // Primera frase en cuanto está completa (con más texto detrás): suena mientras el resto se genera y luego se lee lo que falta
@@ -622,7 +622,7 @@ Item {
         if (!m) return;
         convEarly = m[1].trim(); convRest = null; convFinalSeen = false;
         lastSay = convEarly; lastSayAt = Date.now();
-        sayEarly.running = false; sayEarly.command = [Paths.script("hf-ai"), "speak", convEarly]; sayEarly.running = true;
+        sayEarly.running = false; sayEarly.command = [Paths.script("hq-ai"), "speak", convEarly]; sayEarly.running = true;
     }
     Process {
         id: sayEarly
@@ -636,7 +636,7 @@ Item {
         t = String(t ?? "").trim();
         if (!t) { Shell.convTurnDone(); return; }
         lastSay = t; lastSayAt = Date.now();
-        sayProc.running = false; sayProc.command = [Paths.script("hf-ai"), "speak", t]; sayProc.running = true;
+        sayProc.running = false; sayProc.command = [Paths.script("hq-ai"), "speak", t]; sayProc.running = true;
     }
     // la respuesta acabó: si ya sonó la primera frase, solo se lee el resto (esperando a que termine de sonar)
     function convSayFinal(full) {
@@ -650,7 +650,7 @@ Item {
     }
     // El plan que Emma leyó en voz alta con «¿Lo hago?»: solo ese se aprueba por voz (no uno viejo que nunca se leyó)
     property int convPlanIdx: -1
-    property bool convApplySay: false       // decir «Hecho.» cuando hf-ai apply termine, no antes
+    property bool convApplySay: false       // decir «Hecho.» cuando hq-ai apply termine, no antes
     Connections {
         target: Shell
         function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; root.convApplySay = false; root.convEarly = ""; root.convRest = null; root.convFinalSeen = false; } }
@@ -687,7 +687,7 @@ Item {
         const ms = messages.filter(m => (m.role === "user" || m.role === "ai") && !m.error && !m.local && String(m.text ?? "").trim() !== "")
             .slice(-20).map(m => ({ role: m.role, text: String(m.text).slice(0, 600) }));
         if (keepHistory && memoryOn && !outside && ms.some(m => m.role === "user") && ms.some(m => m.role === "ai"))
-            Quickshell.execDetached(["sh", "-c", 'printf %s "$2" | "$1" recap >/dev/null 2>&1', "sh", Paths.script("hf-ai"), JSON.stringify(ms)]);
+            Quickshell.execDetached(["sh", "-c", 'printf %s "$2" | "$1" recap >/dev/null 2>&1', "sh", Paths.script("hq-ai"), JSON.stringify(ms)]);
         clear();
     }
 
@@ -717,7 +717,7 @@ Item {
     }
     Process {
         id: logProc
-        command: [Paths.script("hf-ai"), "activity", "200"]
+        command: [Paths.script("hq-ai"), "activity", "200"]
         stdout: StdioCollector { onStreamFinished: { try { root.logList = JSON.parse(text); } catch (e) { root.logList = []; } } }
     }
     readonly property var srcNames: ({ panel: "Panel", voz: "Voz", terminal: "Terminal" })
@@ -1361,9 +1361,9 @@ print(json.dumps(out[:300]))
                                     Layout.fillWidth: true
                                     text: visible ? (msg.modelData.text ?? "") : ""
                                 }
-                                // «¿Cuál?» (hf-ai ask_choice): un botón por sitio posible, con los mismos números que se
+                                // «¿Cuál?» (hq-ai ask_choice): un botón por sitio posible, con los mismos números que se
                                 // ven en la pantalla; elegir sigue el plan con ese (también vale escribir «el 2»).
-                                // Con "say" (hf-ai ask_screen: «Sí, mírala» / «No») el botón manda esa respuesta tal cual
+                                // Con "say" (hq-ai ask_screen: «Sí, mírala» / «No») el botón manda esa respuesta tal cual
                                 Flow {
                                     visible: (msg.modelData.choices?.length ?? 0) > 0
                                     Layout.fillWidth: true
@@ -1714,7 +1714,7 @@ print(json.dumps(out[:300]))
         }
 
         // ---------------------------------------------------- voz: dictar (escribe donde esté el cursor) y conversar con Emma
-        // (por voz; las órdenes que hf-voice conoce se hacen al momento, lo demás lo contesta ella en voz alta)
+        // (por voz; las órdenes que hq-voice conoce se hacen al momento, lo demás lo contesta ella en voz alta)
         RowLayout {
             visible: !onboard.visible && !root.showHistory && !root.showLog && !root.showMemory
             Layout.fillWidth: true
@@ -1794,11 +1794,11 @@ print(json.dumps(out[:300]))
                 IconBtn { icon: "refresh"; iconSize: 12; fg: Theme.tv; implicitWidth: 26; implicitHeight: 26; tooltip: "Actualizar"; onClicked: root.loadLog() }
                 IconBtn {
                     icon: "copy"; iconSize: 12; fg: Theme.tv; implicitWidth: 26; implicitHeight: 26; tooltip: "Copiar el registro (JSON)"
-                    onClicked: Quickshell.execDetached(["sh", "-c", '"$1" activity 200 | wl-copy', "sh", Paths.script("hf-ai")])
+                    onClicked: Quickshell.execDetached(["sh", "-c", '"$1" activity 200 | wl-copy', "sh", Paths.script("hq-ai")])
                 }
                 IconBtn {
                     icon: "trash"; iconSize: 12; fg: Theme.tv; implicitWidth: 26; implicitHeight: 26; tooltip: "Vaciar el registro de peticiones"
-                    onClicked: { Quickshell.execDetached([Paths.script("hf-ai"), "activity", "clear"]); clearLater.restart(); }
+                    onClicked: { Quickshell.execDetached([Paths.script("hq-ai"), "activity", "clear"]); clearLater.restart(); }
                     Timer { id: clearLater; interval: 400; onTriggered: root.loadLog() }
                 }
                 IconBtn { icon: "x"; iconSize: 12; fg: Theme.tv; implicitWidth: 26; implicitHeight: 26; onClicked: root.toggleLog() }
@@ -2159,7 +2159,7 @@ print(json.dumps(out[:300]))
                     onClicked: {
                         if (!sendBtn.halt) { root.ask(input.text); return; }
                         if (root.busy) root.stop();
-                        if (Shell.aiSpeaking) Quickshell.execDetached([Paths.script("hf-ai"), "speak", "--stop"]);
+                        if (Shell.aiSpeaking) Quickshell.execDetached([Paths.script("hq-ai"), "speak", "--stop"]);
                         if (Shell.convOn) Shell.aiStop();      // en la conversación también corta lo que falta por decir y vuelve a escuchar
                     }
                 }

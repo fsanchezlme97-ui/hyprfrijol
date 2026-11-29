@@ -1,8 +1,3 @@
-#!/usr/bin/env bash
-# hf-lock — bloquea la sesión con la pantalla de bloqueo de hyprfrijol (Quickshell, módulo «lock»).
-# Si el shell no está en marcha (o no responde), usa hyprlock como respaldo. Una sola instancia.
-ROOT="${HF_ROOT:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}"
-case "${1:-}" in -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
-if [ "${HF_TRY:-}" = 1 ]; then echo "[hf-lock] (HF_TRY) bloquear"; exit 0; fi
-timeout 3 qs -p "$ROOT/config/quickshell" ipc call lock lock >/dev/null 2>&1 && exit 0
-pidof hyprlock >/dev/null || exec hyprlock -c "$ROOT/config/hypr/hyprlock.conf" "$@"
+#!/bin/sh
+# Alias de hq-lock: el nombre de antes del cambio hyprfrijol → hyprq (los enlaces y atajos viejos lo siguen usando).
+exec "$(dirname "$(readlink -f "$0")")/hq-lock" "$@"

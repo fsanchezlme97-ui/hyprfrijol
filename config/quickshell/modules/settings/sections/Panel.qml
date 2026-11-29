@@ -14,7 +14,7 @@ ColumnLayout {
     spacing: 12
     AiTabs { current: "panel" }   // Asistente | Privacidad | Dictado | Panel (una sola entrada en la lista)
     readonly property var apps: Settings.get("sidePanelApps", ["ia"])
-    readonly property var catalog: [["ia", "", "Asistente de IA", "hf-ai", ""]]
+    readonly property var catalog: [["ia", "", "Asistente de IA", "hq-ai", ""]]
     function toggleTab(k, v) { Settings.set("sidePanelApps", v ? apps.concat([k]) : apps.filter(x => x !== k)); }
     readonly property string corner: Settings.get("pipCorner", "sup-der")
     readonly property var sizes: ({ minimo: [192, 108], pequeno: [256, 144], mediano: [320, 180], grande: [400, 225] })

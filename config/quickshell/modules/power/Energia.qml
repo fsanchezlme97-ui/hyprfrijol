@@ -1,6 +1,6 @@
 // Menú de energía (vista "energia", Super + Esc): Bloquear · Suspender · [Hibernar] · Cerrar sesión · Reiniciar · Apagar
 // Teclas: L/S/H/E/R/P directas · ←/→ (o Tab) para moverse · Intro para elegir · Esc para cancelar.
-// En pruebas (HF_TRY=1, dev/try.sh) no ejecuta nada: imprime el comando.
+// En pruebas (HQ_TRY=1, dev/try.sh) no ejecuta nada: imprime el comando.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -17,7 +17,7 @@ Overlay {
     panelWidth: card.implicitWidth
     panelHeight: card.implicitHeight
 
-    readonly property bool dry: Quickshell.env("HF_TRY") === "1"
+    readonly property bool dry: Quickshell.env("HQ_TRY") === "1"
     property bool canHibernate: false
     property int sel: -1
 
@@ -34,12 +34,12 @@ Overlay {
     }
 
     function sh(cmd: string): void {
-        if (dry) { console.info("[energia] (HF_TRY) " + cmd); return; }
+        if (dry) { console.info("[energia] (HQ_TRY) " + cmd); return; }
         Quickshell.execDetached(["sh", "-c", cmd]);
     }
-    function lock(): void { sh(Paths.script("hf-lock")); }
+    function lock(): void { sh(Paths.script("hq-lock")); }
     function logout(): void {
-        if (dry) { console.info("[energia] (HF_TRY) hl.dsp.exit()"); return; }
+        if (dry) { console.info("[energia] (HQ_TRY) hl.dsp.exit()"); return; }
         Shell.dispatch("hl.dsp.exit()");
     }
     function choose(i: int): void {

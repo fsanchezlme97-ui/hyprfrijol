@@ -40,7 +40,7 @@ RowLayout {
             + "  printf 'u\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' \"$n\" \"$id\" \"${g%%,*}\" \"$h\" \"$(id -nG \"$n\" 2>/dev/null | tr ' ' ',')\" \"$(ic $id)\"; done; "
             + "test -s \"$HOME/.face\" && echo face:yes; echo greetd:$(systemctl is-enabled greetd 2>/dev/null); "
             + "awk '/^\\[initial_session\\]/{s=1;next} /^\\[/{s=0} s && /^ *user *=/{gsub(/.*= *\"?|\"? *$/,\"\"); print \"auto:\"$0}' /etc/greetd/config.toml 2>/dev/null; "
-            + "f=/usr/share/wayland-sessions/hyprfrijol.desktop; [ -f \"$f\" ] || f=/usr/share/wayland-sessions/hyprland.desktop; sed -n 's/^Exec=/exec:/p' \"$f\" 2>/dev/null | head -1"]
+            + "f=/usr/share/wayland-sessions/hyprq.desktop; [ -f \"$f\" ] || f=/usr/share/wayland-sessions/hyprland.desktop; sed -n 's/^Exec=/exec:/p' \"$f\" 2>/dev/null | head -1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n");
@@ -69,12 +69,12 @@ RowLayout {
         command: ["sh", "-c", "f=$(zenity --file-selection --title='Elige tu foto' --file-filter='Imágenes | *.png *.jpg *.jpeg *.webp *.gif *.bmp' 2>/dev/null) || exit 1; [ -f \"$f\" ] || exit 1; "
             + "if command -v magick >/dev/null; then magick \"$f\"'[0]' -auto-orient -thumbnail '256x256^' -gravity center -extent 256x256 png:\"$HOME/.face\"; else cp -f \"$f\" \"$HOME/.face\"; fi; "
             + "ln -sf .face \"$HOME/.face.icon\"; busctl --system call --allow-interactive-authorization org.freedesktop.Accounts \"/org/freedesktop/Accounts/User$(id -u)\" org.freedesktop.Accounts.User SetIconFile s \"$HOME/.face\" >/dev/null 2>&1; echo ok"]
-        // Al terminar, la foto se copia también al login (hf-greeter-sync --auto, sin contraseña)
-        onExited: code => { if (code === 0) Quickshell.execDetached([Paths.script("hf-greeter-sync"), "--auto"]); }
+        // Al terminar, la foto se copia también al login (hq-greeter-sync --auto, sin contraseña)
+        onExited: code => { if (code === 0) Quickshell.execDetached([Paths.script("hq-greeter-sync"), "--auto"]); }
         stdout: StdioCollector { onStreamFinished: if (text.includes("ok")) { root.faceTick++; later.restart(); } }
     }
     function removeFace() {
-        Quickshell.execDetached(["sh", "-c", "rm -f \"$HOME/.face\" \"$HOME/.face.icon\"; busctl --system call --allow-interactive-authorization org.freedesktop.Accounts \"/org/freedesktop/Accounts/User$(id -u)\" org.freedesktop.Accounts.User SetIconFile s ''; exec \"$1\" --auto", "sh", Paths.script("hf-greeter-sync")]);
+        Quickshell.execDetached(["sh", "-c", "rm -f \"$HOME/.face\" \"$HOME/.face.icon\"; busctl --system call --allow-interactive-authorization org.freedesktop.Accounts \"/org/freedesktop/Accounts/User$(id -u)\" org.freedesktop.Accounts.User SetIconFile s ''; exec \"$1\" --auto", "sh", Paths.script("hq-greeter-sync")]);
         faceTick++; later.restart();
     }
     function setAutoLogin(on) {
@@ -189,7 +189,7 @@ RowLayout {
             SwRow {
                 separator: false
                 label: "Iniciar sesión automáticamente"
-                sub: root.greetd !== "enabled" ? "solo con greetd (el inicio de sesión de HyprFrijol) · ahora no está activo"
+                sub: root.greetd !== "enabled" ? "solo con greetd (el inicio de sesión de hyprQ) · ahora no está activo"
                     : root.autoUser && root.autoUser !== root.me.name ? "ahora entra automáticamente «" + root.autoUser + "»"
                     : "al encender, entra sin pedir contraseña (greetd)"
                 enabled: root.greetd === "enabled" && root.sessionCmd !== ""

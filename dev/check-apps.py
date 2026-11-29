@@ -13,7 +13,7 @@ import datetime, json, pathlib, re, sys, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CAT = ROOT / "install/apps.json"
-UA = {"User-Agent": "hyprfrijol-catalog-check/1.0 (+https://github.com/fsanchezlme97-ui/hyprfrijol)"}
+UA = {"User-Agent": "hyprq-catalog-check/1.0 (+https://github.com/fsanchezlme97-ui/hyprq)"}
 _cache = {}
 
 

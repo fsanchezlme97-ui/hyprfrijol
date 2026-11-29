@@ -1,7 +1,7 @@
 // Centro de control: UN panel lateral junto a la barra (vista "ajustes"; alias "agenda", "notificaciones" y "centro",
 // ver Shell.aliases), a toda la altura y en una sola columna (como la barra lateral derecha de illogical-impulse):
 //   · ajustes rápidos (diseño «AjustesRapidos»): cabecera (usuario, batería, ajustes/bloquear/apagar) · brillo y
-//     volumen · mosaicos · modo de energía · teléfono (Valent, scripts/hf-phone · scrcpy)
+//     volumen · mosaicos · modo de energía · teléfono (Valent, scripts/hq-phone · scrcpy)
 //   · notificaciones (recientes por app e historial: ../notifications/NotifCenter.qml; ocupan el sitio que sobre)
 //   · agenda (calendario, eventos del día, relojes del mundo: ../agenda/AgendaCard.qml)
 // Las mini apps (pomodoro, notas, tareas, captura, portapapeles…) están en la 2.ª página, «Herramientas».
@@ -45,9 +45,9 @@ Overlay {
     property bool nightOn: false
     property bool vncAvailable: false
     property bool vncOn: false
-    property bool vncAuth: false        // ~/.config/wayvnc con contraseña: solo así se escucha en la red (hf-remote)
+    property bool vncAuth: false        // ~/.config/wayvnc con contraseña: solo así se escucha en la red (hq-remote)
     readonly property bool vncNet: vncAuth && Settings.get("vncListen", "127.0.0.1") !== "127.0.0.1"
-    property var phone: null                  // el primer móvil conectado { id, name, battery } o null (hf-phone)
+    property var phone: null                  // el primer móvil conectado { id, name, battery } o null (hq-phone)
     property string phoneBackend: ""          // "valent" | "kdeconnect" (alternativa) | "" (sin instalar)
     property bool phoneRunning: false
     // Modo de ventanas del espacio actual: el general (WinMode, ajuste "windowMode") o la excepción que pongas
@@ -58,12 +58,12 @@ Overlay {
 
     function setNight(on) {
         nightOn = on;
-        Shell.exec(on ? [Paths.script("hf-sunset"), "set", String(Settings.get("nightTemp", 4000))] : [Paths.script("hf-sunset"), "off"]);
+        Shell.exec(on ? [Paths.script("hq-sunset"), "set", String(Settings.get("nightTemp", 4000))] : [Paths.script("hq-sunset"), "off"]);
     }
     function setVnc(on) {
         if (!vncAvailable) return;
         vncOn = on;
-        Shell.exec([Paths.script("hf-remote"), "server", on ? "start" : "stop"]);
+        Shell.exec([Paths.script("hq-remote"), "server", on ? "start" : "stop"]);
     }
     function lock() { Shell.close(); Shell.exec("qs -p '" + Paths.root + "/config/quickshell' ipc call lock lock || loginctl lock-session"); }
 
@@ -84,12 +84,12 @@ Overlay {
     }
     Process {
         id: nightCheck
-        command: [Paths.script("hf-sunset"), "status"]
+        command: [Paths.script("hq-sunset"), "status"]
         onExited: code => win.nightOn = code === 0
     }
     Process {
         id: phoneCheck
-        command: [Paths.script("hf-phone"), "status", "--json"]
+        command: [Paths.script("hq-phone"), "status", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let r = {};
@@ -509,7 +509,7 @@ Overlay {
                                         sub: "Super + Mayús + C"
                                         onClicked: Shell.open("color")
                                     }
-                                    // Teléfono (Valent o KDE Connect, hf-phone): clic abre la app; el desplegable, sonar y enviar archivo
+                                    // Teléfono (Valent o KDE Connect, hq-phone): clic abre la app; el desplegable, sonar y enviar archivo
                                     AjusteTile {
                                         Layout.fillWidth: true; Layout.preferredWidth: 10
                                         icon: "phone"
@@ -521,7 +521,7 @@ Overlay {
                                             : win.phoneRunning ? "Ningún móvil enlazado" : "Valent no está en marcha"
                                         expandable: win.phone !== null
                                         expanded: win.expanded === "phone"
-                                        onClicked: { Shell.close(); Quickshell.execDetached([Paths.script("hf-phone"), "open"].concat(win.phone ? [win.phone.id] : [])); }
+                                        onClicked: { Shell.close(); Quickshell.execDetached([Paths.script("hq-phone"), "open"].concat(win.phone ? [win.phone.id] : [])); }
                                         onExpand: win.expanded = win.expanded === "phone" ? "" : "phone"
                                     }
                                     // Duplicar la pantalla del móvil con scrcpy (adb por USB o Wi‑Fi)
@@ -631,9 +631,9 @@ Overlay {
                         sourceComponent: RowLayout {
                             spacing: 4
                             Btn { Layout.fillWidth: true; h: 28; padX: 6; icon: "bell"; text: "Hacer sonar"
-                                  onClicked: Quickshell.execDetached([Paths.script("hf-phone"), "ring", win.phone.id]) }
+                                  onClicked: Quickshell.execDetached([Paths.script("hq-phone"), "ring", win.phone.id]) }
                             Btn { Layout.fillWidth: true; h: 28; padX: 6; icon: "upload"; text: "Enviar archivo"
-                                  onClicked: { Shell.close(); Quickshell.execDetached([Paths.script("hf-phone"), "share", win.phone.id]); } }
+                                  onClicked: { Shell.close(); Quickshell.execDetached([Paths.script("hq-phone"), "share", win.phone.id]); } }
                         }
                     }
                     // Modo de energía

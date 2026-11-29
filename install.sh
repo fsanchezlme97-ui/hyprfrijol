@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# hyprfrijol — instalador para cualquier distro, también sin escritorio (instalación mínima o servidor)
+# hyprq — instalador para cualquier distro, también sin escritorio (instalación mínima o servidor)
 #
-#   ./install.sh                  dependencias + arranque mínimo del sistema + scripts + sesión «Hyprland (HyprFrijol)»
+#   ./install.sh                  dependencias + arranque mínimo del sistema + scripts + sesión «Hyprland (hyprQ)»
 #   ./install.sh --dry-run        enseña los comandos exactos sin ejecutar nada
 #   ./install.sh --yes            sin preguntas: acepta lo recomendado (los opcionales, solo con --full)
 #   ./install.sh --full           también los opcionales (VMs, contenedores, VPN, escáner, Bluetooth, Valent, fondos
-#                                 animados…); después, uno a uno: hf-deps install <función> (lista: hf-deps list)
+#                                 animados…); después, uno a uno: hq-deps install <función> (lista: hq-deps list)
 #   ./install.sh --no-deps        sin paquetes ni repositorios extra
 #   ./install.sh --no-system      sin tocar servicios ni grupos (NetworkManager, PipeWire, logind, grupo video…)
 #   ./install.sh --no-session     sin la entrada en el gestor de inicio
 #   ./install.sh --uninstall      quita enlaces, lanzadores y la entrada de sesión (tus ajustes se quedan)
-#   ./install.sh --uninstall --purge   además borra ajustes, estado y caché de hyprfrijol
+#   ./install.sh --uninstall --purge   además borra ajustes, estado y caché de hyprq
 #   ./install.sh --greeter        (opcional) login visual con greetd; guarda el gestor actual para volver
 #   ./install.sh --greeter-off    vuelve al gestor de inicio que había antes
-#   ./install.sh --greeter-sync   copia tu tema y tu fondo al login (scripts/hf-greeter-sync)
-#   ./install.sh --perfil=ARCHIVO al terminar, deja el equipo como ese perfil (scripts/hf-perfil: paquetes, apps,
+#   ./install.sh --greeter-sync   copia tu tema y tu fondo al login (scripts/hq-greeter-sync)
+#   ./install.sh --perfil=ARCHIVO al terminar, deja el equipo como ese perfil (scripts/hq-perfil: paquetes, apps,
 #                                 servicios, acceso remoto, voz, dictado, modelos locales, login y tus ajustes)
-#   ./install.sh --perfil=RESPALDO.tar.gz   igual, desde el respaldo de hf-perfil respaldo: además tus datos, tus fondos
+#   ./install.sh --perfil=RESPALDO.tar.gz   igual, desde el respaldo de hq-perfil respaldo: además tus datos, tus fondos
 #                                 y el idioma, teclado y hora del sistema (todo menos contraseñas y claves)
 #   ./install.sh --perfil         lo mismo con el perfil público del repo (perfil/perfil.json, sin datos personales)
 #   ./install.sh --acceso-remoto  con --perfil: activa el acceso remoto del perfil sin preguntar (si no, se pregunta)
@@ -24,15 +24,15 @@
 #                                 gpu = gráfica dedicada de 6 GB o más (IA y dictado en la GPU), cpu = sin ella
 #                                 (portátiles de oficina: todo en la CPU), ninguno = sin IA. Sin la opción, lo
 #                                 detecta y lo pregunta (con --yes, lo detectado)
-#   ./install.sh --apps=serie,productividad   apps por nivel (install/apps.json, scripts/hf-apps): serie (por defecto),
+#   ./install.sh --apps=serie,productividad   apps por nivel (install/apps.json, scripts/hq-apps): serie (por defecto),
 #                                 productividad, destacada, creativa, experimental, all; --apps=none o --no-apps: ninguna
 #
-# Pruebas: HF_DISTRO=<id> [HF_DISTRO_VERSION=<versión o nombre>] simula otra distro (úsalo con --dry-run);
-#          HF_INIT=systemd|runit|openrc fuerza el sistema de arranque; HF_NO_COLORS=1 no genera los colores iniciales. HF_MEMINFO=<archivo> simula otra RAM (--equipo=cpu). Ids: arch cachyos endeavouros manjaro garuda
+# Pruebas: HQ_DISTRO=<id> [HQ_DISTRO_VERSION=<versión o nombre>] simula otra distro (úsalo con --dry-run);
+#          HQ_INIT=systemd|runit|openrc fuerza el sistema de arranque; HQ_NO_COLORS=1 no genera los colores iniciales. HQ_MEMINFO=<archivo> simula otra RAM (--equipo=cpu). Ids: arch cachyos endeavouros manjaro garuda
 #          fedora rocky almalinux opensuse-tumbleweed opensuse-leap debian ubuntu pop linuxmint void gentoo nixos.
 #
 # Se puede repetir sin miedo: solo hace lo que falta. No toca ~/.config/hypr, ~/.config/quickshell ni
-# ~/.config/matugen: hyprfrijol se ejecuta desde esta carpeta como una sesión aparte.
+# ~/.config/matugen: hyprq se ejecuta desde esta carpeta como una sesión aparte.
 set -euo pipefail
 
 DRY=0 YES=0 FULL=0 DEPS=1 SYSTEM=1 SESSION=1 UNINSTALL=0 PURGE=0 GREETER="" PERFIL="" REMOTO=0
@@ -64,7 +64,7 @@ for a in "$@"; do
 done
 [ "$PURGE" = 1 ] && [ "$UNINSTALL" = 0 ] && { echo "--purge va con --uninstall" >&2; exit 1; }
 
-# La carpeta del repo, esté donde esté clonado (~/hyprfrijol, ~/.local/src/hyprfrijol…), aunque se llame por un enlace
+# La carpeta del repo, esté donde esté clonado (~/hyprq, ~/.local/src/hyprq…), aunque se llame por un enlace
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PKG_TABLE="$HERE/install/packages.tsv"
 [ "$PERFIL" = publico ] && PERFIL="$HERE/perfil/perfil.json"
@@ -74,10 +74,10 @@ if [ -n "$PERFIL" ]; then
   [ -f "$PERFIL" ] || { echo "No existe el perfil o respaldo $PERFIL" >&2; exit 1; }
 fi
 BIN="$HOME/.local/bin"
-USERCFG="$HOME/.config/hyprfrijol"
-STATE="$HOME/.local/state/hyprfrijol"
-SESSION_FILE=/usr/share/wayland-sessions/hyprfrijol.desktop
-SAFE_SESSION_FILE=/usr/share/wayland-sessions/hyprfrijol-seguro.desktop   # «HyprFrijol (modo seguro)» (hf-safe)
+USERCFG="$HOME/.config/hyprq"
+STATE="$HOME/.local/state/hyprq"
+SESSION_FILE=/usr/share/wayland-sessions/hyprq.desktop
+SAFE_SESSION_FILE=/usr/share/wayland-sessions/hyprq-seguro.desktop   # «hyprQ (modo seguro)» (hq-safe)
 MIN_HYPR=0.57
 MIN_QS=0.3
 
@@ -133,13 +133,13 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # version_ge A B → A ≥ B
 version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; }
 
-if [ "$(id -u)" = 0 ] && [ "$DRY" = 0 ] && [ -z "${HF_ALLOW_ROOT:-}" ]; then
+if [ "$(id -u)" = 0 ] && [ "$DRY" = 0 ] && [ -z "${HQ_ALLOW_ROOT:-}" ]; then
   err "Ejecútalo con tu usuario, no como root: instala en tu \$HOME y pide sudo solo para lo del sistema."
   exit 1
 fi
 
 # ---------- Distro ----------
-# Detección (compartida con scripts/hf-apps): load_os_release, family_of
+# Detección (compartida con scripts/hq-apps): load_os_release, family_of
 . "$HERE/install/distro.sh"
 FAMILY=unknown
 detect_distro() {
@@ -165,7 +165,7 @@ detect_distro() {
     debian|ubuntu) PM=apt-get COL=6 ;; void) PM=xbps-install COL=7 ;; *) PM="" COL="" ;;
   esac
   # Sistema de arranque
-  if [ -n "${HF_INIT:-}" ]; then INIT="$HF_INIT"
+  if [ -n "${HQ_INIT:-}" ]; then INIT="$HQ_INIT"
   elif [ "$SIMULATED" = 1 ]; then case "$FAMILY" in void) INIT=runit ;; gentoo) INIT=openrc ;; *) INIT=systemd ;; esac
        [ "$OS_ID" = artix ] && INIT=openrc
   elif [ -d /run/systemd/system ]; then INIT=systemd
@@ -296,7 +296,7 @@ setup_sources() {
       [ "$OS_ID" = manjaro ] && HYPR_SRC="repos de Manjaro (la rama estable puede ir por detrás)"
       have paru && AURH=paru
       [ -z "$AURH" ] && have yay && AURH=yay
-      [ "$SIMULATED" = 1 ] && AURH="${HF_AUR_HELPER:-}" ;;
+      [ "$SIMULATED" = 1 ] && AURH="${HQ_AUR_HELPER:-}" ;;
     fedora)
       if [ -n "$OS_VER" ] && [ "${OS_VER%%.*}" -lt 44 ] 2>/dev/null; then
         warn "Fedora $OS_VER: el COPR $COPR_HYPR solo publica para Fedora 44, 45 y rawhide."
@@ -409,12 +409,12 @@ collect_packages() {
   [ "$WANT_OPTIONAL" = 1 ] && levels="$levels optional"
   [ "$WANT_GREETD" = 1 ] && levels="$levels greeter"
   if [ "$WANT_OPTIONAL" = 0 ]; then
-    skip_ "opcionales (${#OPTIONAL_IDS[@]}; todos con --full). Añade luego lo que quieras con  hf-deps install <función>  (estado: hf-deps status):"
+    skip_ "opcionales (${#OPTIONAL_IDS[@]}; todos con --full). Añade luego lo que quieras con  hq-deps install <función>  (estado: hq-deps status):"
     while IFS=$'\t' read -r k label ids; do skip_ "  $k — $label: $ids"; done < <(opt_features optional)
   fi
   # «manual»: solo para cierto hardware o arranque; nunca se instala sola
   ids="$(opt_features manual | cut -f3 | tr '\n' ' ')"
-  [ -n "${ids// /}" ] && skip_ "según hardware (no se instalan solos, ni con --full): ${ids% } → hf-deps install <id>"
+  [ -n "${ids// /}" ] && skip_ "según hardware (no se instalan solos, ni con --full): ${ids% } → hq-deps install <id>"
   while IFS=$'\t' read -r id pk desc lvl; do
     # Sin fuente válida (p. ej. Hyprland demasiado antiguo en los repos): no se instala la versión vieja
     case "$id" in
@@ -478,7 +478,7 @@ install_packages() {
     else
       warn "Paquetes de AUR (${AURPKGS[*]}) y no hay paru ni yay."
       if ask "¿Instalar paru (compila paru-bin desde AUR; necesita base-devel y git)?" n; then
-        local tmp; tmp="$(mktemp -d 2>/dev/null || echo /tmp/hf-paru)"
+        local tmp; tmp="$(mktemp -d 2>/dev/null || echo /tmp/hq-paru)"
         root pacman -S --needed base-devel git
         run git clone https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin"
         if [ "$DRY" = 1 ]; then printf '  [dry-run] (cd %q && makepkg -si)\n' "$tmp/paru-bin"; else (cd "$tmp/paru-bin" && makepkg -si); fi
@@ -528,16 +528,16 @@ ensure_hyprland_version() {
     warn "Hyprland no está instalado. Cómo conseguir ≥ $MIN_HYPR aquí:"; hypr_help
     todo_ "instalar Hyprland ≥ $MIN_HYPR (ver arriba)"
   elif ! version_ge "$v" "$MIN_HYPR"; then
-    warn "Tienes Hyprland $v: hyprfrijol necesita $MIN_HYPR o posterior (la configuración es Lua). Cómo actualizar:"; hypr_help
+    warn "Tienes Hyprland $v: hyprq necesita $MIN_HYPR o posterior (la configuración es Lua). Cómo actualizar:"; hypr_help
     todo_ "actualizar Hyprland $v → ≥ $MIN_HYPR"
   else
     say "Hyprland $v ✓"
-    have start-hyprland || { warn "Falta start-hyprland (viene con Hyprland ≥ 0.53; hf-session lo usa)."; todo_ "start-hyprland (paquete de Hyprland incompleto)"; }
+    have start-hyprland || { warn "Falta start-hyprland (viene con Hyprland ≥ 0.53; hq-session lo usa)."; todo_ "start-hyprland (paquete de Hyprland incompleto)"; }
   fi
   local q=""
   have qs && q="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)"
   if [ -z "$q" ]; then warn "Quickshell no está instalado: https://quickshell.org/docs/master/guide/install-setup/"; todo_ "instalar Quickshell ≥ $MIN_QS"
-  elif ! version_ge "$q" "$MIN_QS"; then warn "Quickshell $q es antiguo: hyprfrijol está probado con $MIN_QS o posterior."; todo_ "actualizar Quickshell $q → ≥ $MIN_QS"
+  elif ! version_ge "$q" "$MIN_QS"; then warn "Quickshell $q es antiguo: hyprq está probado con $MIN_QS o posterior."; todo_ "actualizar Quickshell $q → ≥ $MIN_QS"
   else say "Quickshell $q ✓"; fi
   return 0
 }
@@ -656,12 +656,12 @@ network_setup() {
 }
 
 # ---------- Login (greetd) ----------
-# Guarda el gestor anterior en /etc/greetd/hf-previous-dm para poder volver con --greeter-off.
-greeter_sync() {   # (en --dry-run solo se enseña: hf-greeter-sync --dry-run sí prepara archivos temporales)
-  run env HF_ROOT="$HERE" HF_PRIV="${SUDO[*]:-sudo}" "$HERE/scripts/hf-greeter-sync" || warn "No se pudo sincronizar el tema del login (prueba: scripts/hf-greeter-sync --dry-run)"
+# Guarda el gestor anterior en /etc/greetd/hq-previous-dm para poder volver con --greeter-off.
+greeter_sync() {   # (en --dry-run solo se enseña: hq-greeter-sync --dry-run sí prepara archivos temporales)
+  run env HQ_ROOT="$HERE" HQ_PRIV="${SUDO[*]:-sudo}" "$HERE/scripts/hq-greeter-sync" || warn "No se pudo sincronizar el tema del login (prueba: scripts/hq-greeter-sync --dry-run)"
 }
 greeter() {
-  local PREV_FILE=/etc/greetd/hf-previous-dm
+  local PREV_FILE=/etc/greetd/hq-previous-dm
   if [ "$FAMILY" = nixos ]; then
     warn "NixOS: el login se declara en configuration.nix:"
     note "services.greetd = { enable = true; settings.default_session = { command = \"start-hyprland -- --config /etc/greetd/hyprland-greeter.lua\"; user = \"greeter\"; }; };" \
@@ -670,11 +670,13 @@ greeter() {
   fi
   if [ "$1" = sync ]; then greeter_sync; exit 0; fi
   if [ "$1" = off ]; then
+    [ -e "$PREV_FILE" ] || PREV_FILE=/etc/greetd/hf-previous-dm      # el nombre de antes del cambio a hyprq
     local prev; prev="$(cat "$PREV_FILE" 2>/dev/null || true)"
     [ -n "$prev" ] || { warn "No sé qué gestor había antes. Actívalo a mano (systemd: sudo systemctl enable --force <sddm|gdm|…>)."; exit 1; }
     svc_disable greetd
     if [ "$INIT" = systemd ]; then root systemctl enable --force "$prev"; else svc_enable "$prev"; fi
-    [ -f /etc/greetd/config.toml.antes-hyprfrijol ] && root cp /etc/greetd/config.toml.antes-hyprfrijol /etc/greetd/config.toml
+    [ -f /etc/greetd/config.toml.antes-hyprq ] && root cp /etc/greetd/config.toml.antes-hyprq /etc/greetd/config.toml
+    [ -f /etc/greetd/config.toml.antes-hyprfrijol ] && [ ! -f /etc/greetd/config.toml.antes-hyprq ] && root cp /etc/greetd/config.toml.antes-hyprfrijol /etc/greetd/config.toml
     say "Vuelve a usarse $prev al reiniciar."
     exit 0
   fi
@@ -697,9 +699,9 @@ greeter() {
   root install -Dm644 "$HERE/greeter/hyprland-greeter.lua" /etc/greetd/hyprland-greeter.lua
   root install -d /etc/greetd/quickshell
   local f; for f in shell.qml Landscape.qml VideoBackdrop.qml palettes.json; do root install -m644 "$HERE/greeter/quickshell/$f" "/etc/greetd/quickshell/$f"; done
-  if [ "$DRY" = 1 ] || [ -f /etc/greetd/config.toml ]; then root cp -n /etc/greetd/config.toml /etc/greetd/config.toml.antes-hyprfrijol; fi
+  if [ "$DRY" = 1 ] || [ -f /etc/greetd/config.toml ]; then root cp -n /etc/greetd/config.toml /etc/greetd/config.toml.antes-hyprq; fi
   printf '%s\n' '[terminal]' 'vt = 1' '' '[default_session]' \
-    '# Login visual de hyprfrijol. Si fallara, desde otra TTY (Ctrl+Alt+F3):  ./install.sh --greeter-off' \
+    '# Login visual de hyprq. Si fallara, desde otra TTY (Ctrl+Alt+F3):  ./install.sh --greeter-off' \
     'command = "start-hyprland -- --config /etc/greetd/hyprland-greeter.lua"' "user = \"$gu\"" | root_write /etc/greetd/config.toml 644
   # Que la contraseña del login desbloquee el llavero (si no, Chrome la pide al abrirse). optional: si falla, se entra igual.
   if compgen -G '/usr/lib*/security/pam_gnome_keyring.so' >/dev/null || compgen -G '/usr/lib/*/security/pam_gnome_keyring.so' >/dev/null || compgen -G '/lib/*/security/pam_gnome_keyring.so' >/dev/null \
@@ -709,14 +711,14 @@ greeter() {
   if [ -n "$cur" ] && [ "$cur" != greetd ]; then svc_disable "$cur"; fi
   svc_enable greetd
   greeter_sync
-  say "Login de hyprfrijol activado para el próximo arranque (reinicia para verlo). Para volver: ./install.sh --greeter-off"
-  say "Si cambias de tema o de fondo, vuelve a copiarlo al login con: hf-greeter-sync"
+  say "Login de hyprq activado para el próximo arranque (reinicia para verlo). Para volver: ./install.sh --greeter-off"
+  say "Si cambias de tema o de fondo, vuelve a copiarlo al login con: hq-greeter-sync"
   exit 0
 }
 
 # ---------- Instalación de usuario ----------
 SCRIPTS=()
-for f in "$HERE"/scripts/hf-*; do [ -f "$f" ] && SCRIPTS+=("$(basename "$f")"); done
+for f in "$HERE"/scripts/hq-*; do [ -f "$f" ] && SCRIPTS+=("$(basename "$f")"); done
 user_install() {
   hdr "Instalación de usuario"
   run mkdir -p "$BIN" "$USERCFG" "$STATE"
@@ -728,32 +730,42 @@ user_install() {
     run ln -sfn "$HERE/scripts/$s" "$BIN/$s"; linked=$((linked + 1))
   done
   say "Scripts en ~/.local/bin → $HERE/scripts (${#SCRIPTS[@]}, $linked nuevos o actualizados)"
-  done_ "enlaces ~/.local/bin/hf-* → $HERE/scripts"
+  # Nombres de antes (hf-*, del cambio de hyprfrijol a hyprq): siguen funcionando como alias de los hq-* (tus atajos, la entrada
+  # de sesión del sistema y los lanzadores viejos los usan)
+  for s in "${SCRIPTS[@]}"; do
+    if [ ! -e "$BIN/hf-${s#hq-}" ] || [ -L "$BIN/hf-${s#hq-}" ]; then run ln -sfn "$HERE/scripts/$s" "$BIN/hf-${s#hq-}"; fi
+  done
+  done_ "enlaces ~/.local/bin/hq-* (y los hf-* de antes como alias) → $HERE/scripts"
   case ":$PATH:" in *":$BIN:"*) ;; *) warn "~/.local/bin no está en tu PATH: añádelo en tu ~/.profile (dentro de la sesión no hace falta)." ;; esac
   # Configuración inicial (nunca se sobrescribe)
-  [ -e "$USERCFG/local.lua" ] || { run cp "$HERE/config/defaults/local.lua" "$USERCFG/local.lua"; done_ "~/.config/hyprfrijol/local.lua (plantilla)"; }
+  [ -e "$USERCFG/local.lua" ] || { run cp "$HERE/config/defaults/local.lua" "$USERCFG/local.lua"; done_ "~/.config/hyprq/local.lua (plantilla)"; }
   [ -e "$STATE/colors.json" ] || run cp "$HERE/config/defaults/colors.json" "$STATE/colors.json"
   # Entrada de sesión para el gestor de inicio
   if [ "$SESSION" = 1 ] && command -v pacman >/dev/null && pacman -Qqo "$SESSION_FILE" >/dev/null 2>&1; then
     say "Entrada de sesión ✓ (la pone el paquete $(pacman -Qqo "$SESSION_FILE" 2>/dev/null))"
   elif [ "$SESSION" = 1 ] && [ "$FAMILY" = nixos ]; then
-    warn "NixOS: /usr/share es de solo lectura; arranca con hf-session desde una TTY o declara la sesión en tu configuración."
+    warn "NixOS: /usr/share es de solo lectura; arranca con hq-session desde una TTY o declara la sesión en tu configuración."
   elif [ "$SESSION" = 1 ]; then
-    local want; want="$(printf '%s\n' '[Desktop Entry]' 'Name=Hyprland (HyprFrijol)' 'Comment=Hyprland con el shell HyprFrijol' \
-      "Exec=$BIN/hf-session" 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=tiling;wayland;compositor;')"
+    local want; want="$(printf '%s\n' '[Desktop Entry]' 'Name=Hyprland (hyprQ)' 'Comment=Hyprland con el shell hyprQ' \
+      "Exec=$BIN/hq-session" 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=tiling;wayland;compositor;')"
     if [ -f "$SESSION_FILE" ] && [ "$(cat "$SESSION_FILE")" = "$want" ]; then say "Entrada de sesión ✓"
-    else say "Entrada de sesión $SESSION_FILE (pide sudo)"; printf '%s\n' "$want" | root_write "$SESSION_FILE" 644 && done_ "entrada de sesión «Hyprland (HyprFrijol)»"; fi
-    # Modo seguro: Hyprland mínimo sin shell, plugins ni local.lua, con el menú «Restaurar ajustes» (hf-safe)
-    want="$(printf '%s\n' '[Desktop Entry]' 'Name=HyprFrijol (modo seguro)' 'Comment=Hyprland mínimo para reparar HyprFrijol: sin shell ni plugins' \
-      "Exec=$BIN/hf-session --safe" 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=recovery;safe;rescue;')"
+    else say "Entrada de sesión $SESSION_FILE (pide sudo)"; printf '%s\n' "$want" | root_write "$SESSION_FILE" 644 && done_ "entrada de sesión «Hyprland (hyprQ)»"; fi
+    # Modo seguro: Hyprland mínimo sin shell, plugins ni local.lua, con el menú «Restaurar ajustes» (hq-safe)
+    want="$(printf '%s\n' '[Desktop Entry]' 'Name=hyprQ (modo seguro)' 'Comment=Hyprland mínimo para reparar hyprQ: sin shell ni plugins' \
+      "Exec=$BIN/hq-session --safe" 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=recovery;safe;rescue;')"
     if [ -f "$SAFE_SESSION_FILE" ] && [ "$(cat "$SAFE_SESSION_FILE")" = "$want" ]; then say "Entrada de modo seguro ✓"
-    else printf '%s\n' "$want" | root_write "$SAFE_SESSION_FILE" 644 && done_ "entrada de sesión «HyprFrijol (modo seguro)»"; fi
+    else printf '%s\n' "$want" | root_write "$SAFE_SESSION_FILE" 644 && done_ "entrada de sesión «hyprQ (modo seguro)»"; fi
+    # Las entradas de antes (hyprfrijol): si arrancan la sesión de este usuario, se quitan para no tener dos
+    local old
+    for old in /usr/share/wayland-sessions/hyprfrijol.desktop /usr/share/wayland-sessions/hyprfrijol-seguro.desktop; do
+      if [ -f "$old" ] && grep -qsE "^Exec=$BIN/hf-session( --safe)?\$" "$old"; then root rm "$old" && done_ "entrada de sesión de antes $old quitada"; fi
+    done
   else
     skip_ "entrada de sesión (--no-session)"
   fi
   # Colores iniciales a partir del fondo
-  if [ "$DRY" = 0 ] && [ -z "${HF_NO_COLORS:-}" ] && have matugen; then
-    "$HERE/scripts/hf-wallpaper" restore >/dev/null 2>&1 || warn "Pon imágenes en ~/Imágenes/Fondos (o ~/Imágenes/Wallpapers) y ejecuta hf-wallpaper next."
+  if [ "$DRY" = 0 ] && [ -z "${HQ_NO_COLORS:-}" ] && have matugen; then
+    "$HERE/scripts/hq-wallpaper" restore >/dev/null 2>&1 || warn "Pon imágenes en ~/Imágenes/Fondos (o ~/Imágenes/Wallpapers) y ejecuta hq-wallpaper next."
   fi
   return 0
 }
@@ -762,38 +774,40 @@ user_install() {
 uninstall() {
   hdr "Desinstalar"
   local s l t
-  for l in "$BIN"/hf-*; do
+  for l in "$BIN"/hq-* "$BIN"/hf-*; do
     [ -L "$l" ] || continue
     t="$(readlink "$l")"
     case "$(basename "$l")" in
-      hf-*) case "$t" in */scripts/"$(basename "$l")") run rm "$l" ;; esac ;;     # también si el repo se movió
+      hq-*) case "$t" in */scripts/"$(basename "$l")") run rm "$l" ;; esac ;;     # también si el repo se movió
+      hf-*) case "$t" in */scripts/hq-*|*/scripts/"$(basename "$l")") run rm "$l" ;; esac ;;   # alias de antes del cambio de nombre
     esac
   done
   done_ "enlaces de ~/.local/bin"
   # Lanzadores que crea el shell (web apps, firmar) y entradas de inicio
-  for l in "$HOME"/.local/share/applications/hf-*.desktop "$HOME"/.config/autostart/hf-*.desktop; do
-    [ -f "$l" ] && grep -qs 'hf-\|hyprfrijol' "$l" && run rm "$l"
+  for l in "$HOME"/.local/share/applications/hq-*.desktop "$HOME"/.config/autostart/hq-*.desktop \
+           "$HOME"/.local/share/applications/hf-*.desktop "$HOME"/.config/autostart/hf-*.desktop; do
+    [ -f "$l" ] && grep -qs 'hq-\|hf-\|hyprq\|hyprfrijol' "$l" && run rm "$l"
   done
   have update-desktop-database && run update-desktop-database -q "$HOME/.local/share/applications" 2>/dev/null || true
-  # Menú «HyprFrijol» de Nautilus (enlace de hf-apps extension); las apps instaladas se quedan (hf-apps remove …)
-  l="$HOME/.local/share/nautilus-python/extensions/hyprfrijol.py"
-  [ -L "$l" ] && case "$(readlink "$l")" in */config/nautilus/hyprfrijol.py) run rm "$l"; done_ "menú de Nautilus" ;; esac
+  # Menú «hyprQ» de Nautilus (enlace de hq-apps extension); las apps instaladas se quedan (hq-apps remove …)
+  l="$HOME/.local/share/nautilus-python/extensions/hyprq.py"
+  [ -L "$l" ] && case "$(readlink "$l")" in */config/nautilus/hyprq.py) run rm "$l"; done_ "menú de Nautilus" ;; esac
   # La entrada de sesión es del sistema: solo se quita si arranca la sesión de ESTE usuario
   local sf
   for sf in "$SESSION_FILE" "$SAFE_SESSION_FILE"; do
     [ -e "$sf" ] || continue
-    if grep -qsE "^Exec=$BIN/hf-session( --safe)?\$" "$sf"; then root rm "$sf"; done_ "entrada de sesión $sf"
+    if grep -qsE "^Exec=$BIN/hq-session( --safe)?\$" "$sf"; then root rm "$sf"; done_ "entrada de sesión $sf"
     else warn "$sf arranca la sesión de otro usuario o carpeta: no la toco"; fi
   done
-  if [ -e /etc/greetd/hf-previous-dm ] || grep -qs hyprland-greeter /etc/greetd/config.toml; then
-    warn "El login de hyprfrijol (greetd) sigue activo: vuelve a tu gestor con ./install.sh --greeter-off"
+  if [ -e /etc/greetd/hq-previous-dm ] || [ -e /etc/greetd/hf-previous-dm ] || grep -qs hyprland-greeter /etc/greetd/config.toml; then
+    warn "El login de hyprq (greetd) sigue activo: vuelve a tu gestor con ./install.sh --greeter-off"
   fi
   if [ "$PURGE" = 1 ]; then
-    if ask "¿Borrar también tus ajustes, estado y caché de hyprfrijol?" n || [ "$YES" = 1 ] || [ "$DRY" = 1 ]; then
+    if ask "¿Borrar también tus ajustes, estado y caché de hyprq?" n || [ "$YES" = 1 ] || [ "$DRY" = 1 ]; then
       # Quita el tema de las apps (kitty, GTK, Qt, btop, iconos) antes de borrar el estado
-      if [ -d "$USERCFG" ]; then run env HF_ROOT="$HERE" "$HERE/scripts/hf-apply" set themeApps=false themeIcons=false --no-reload || true; fi
+      if [ -d "$USERCFG" ]; then run env HQ_ROOT="$HERE" "$HERE/scripts/hq-apply" set themeApps=false themeIcons=false --no-reload || true; fi
       [ -x "$HOME/.local/bin/matugen" ] && [ -f "$HOME/.local/.crates.toml" ] && grep -qs '^"matugen ' "$HOME/.local/.crates.toml" && run cargo uninstall --root "$HOME/.local" matugen
-      for s in "$USERCFG" "$STATE" "$HOME/.cache/hyprfrijol" "$HOME/.local/share/hyprfrijol"; do
+      for s in "$USERCFG" "$STATE" "$HOME/.cache/hyprq" "$HOME/.local/share/hyprq"; do
         [ -e "$s" ] || [ -L "$s" ] || continue
         case "$HERE/" in "$s"/*) warn "No borro $s: contiene este repo"; continue ;; esac
         run rm -rf "$s"
@@ -801,7 +815,7 @@ uninstall() {
       done_ "ajustes, estado y caché"
     fi
   else
-    say "Tus ajustes siguen en ~/.config/hyprfrijol y ~/.local/state/hyprfrijol (bórralos con --uninstall --purge)."
+    say "Tus ajustes siguen en ~/.config/hyprq y ~/.local/state/hyprq (bórralos con --uninstall --purge)."
   fi
   say "Los paquetes del sistema no se desinstalan. El repo sigue en $HERE (bórralo si quieres)."
   return 0
@@ -821,15 +835,15 @@ summary() {
   if [ ${#TODO[@]} -gt 0 ]; then echo "  ${C3}Te toca${C0}:"; for x in "${TODO[@]}"; do echo "    → $x"; done; fi
   echo
   if [ -n "${HAS_DM:-}" ]; then
-    echo "  · Cierra sesión y elige «Hyprland (HyprFrijol)» en $HAS_DM, o pruébalo antes en una ventana: hf-session --nested"
+    echo "  · Cierra sesión y elige «Hyprland (hyprQ)» en $HAS_DM, o pruébalo antes en una ventana: hq-session --nested"
   else
-    echo "  · Sin gestor de inicio: entra en una TTY con tu usuario y ejecuta  hf-session"
+    echo "  · Sin gestor de inicio: entra en una TTY con tu usuario y ejecuta  hq-session"
     echo "    Para que arranque solo al entrar en tty1, añade a ~/.bash_profile (o ~/.profile):"
-    echo "      [ -z \"\$WAYLAND_DISPLAY\" ] && [ \"\$(tty)\" = /dev/tty1 ] && exec \"\$HOME/.local/bin/hf-session\""
+    echo "      [ -z \"\$WAYLAND_DISPLAY\" ] && [ \"\$(tty)\" = /dev/tty1 ] && exec \"\$HOME/.local/bin/hq-session\""
     echo "    O un login visual: ./install.sh --greeter"
   fi
-  echo "  · Qué tiene cada función y qué falta: hf-deps status · añadir una: hf-deps install <función> (p. ej. impresoras)"
-  echo "  · Tus ajustes: ~/.config/hyprfrijol/local.lua · Desinstalar: ./install.sh --uninstall"
+  echo "  · Qué tiene cada función y qué falta: hq-deps status · añadir una: hq-deps install <función> (p. ej. impresoras)"
+  echo "  · Tus ajustes: ~/.config/hyprq/local.lua · Desinstalar: ./install.sh --uninstall"
 }
 
 # =================== Inicio ===================
@@ -837,7 +851,7 @@ detect_distro
 
 if [ "$UNINSTALL" = 1 ]; then uninstall; exit 0; fi
 
-say "hyprfrijol desde $HERE"
+say "hyprq desde $HERE"
 say "Distro: ${OS_PRETTY:-desconocida} · familia: $FAMILY · gestor: ${PM:-ninguno} · arranque: $INIT"
 [ "$DRY" = 1 ] && say "Modo prueba (--dry-run): solo se enseñan los comandos."
 
@@ -873,7 +887,7 @@ if [ "$DEPS" = 1 ]; then
       awk -F'\t' '!/^#/ && NF>=8 && ($2=="required"||$2=="recommended") {printf "    %-12s %-18s %s\n", $2, $1, $8}' "$PKG_TABLE"
       echo "  Lo imprescindible: Hyprland ≥ $MIN_HYPR (con start-hyprland), Quickshell ≥ $MIN_QS, matugen, python3, jq, wl-clipboard."
       echo "  Después vuelve a ejecutar:  ./install.sh --no-deps"
-      echo "  (o simula una familia conocida para ver los comandos: HF_DISTRO=arch|fedora|opensuse-tumbleweed|debian|void ./install.sh --dry-run)"
+      echo "  (o simula una familia conocida para ver los comandos: HQ_DISTRO=arch|fedora|opensuse-tumbleweed|debian|void ./install.sh --dry-run)"
       exit 2 ;;
   esac
 fi
@@ -898,13 +912,13 @@ elif [ "$FAMILY" != nixos ]; then skip_ "servicios y grupos (--no-system)"; fi
 
 user_install
 
-# ---------- Apps por nivel (install/apps.json → scripts/hf-apps) ----------
+# ---------- Apps por nivel (install/apps.json → scripts/hq-apps) ----------
 apps_install() {
   local tiers="$APPS" ans a=()
   if [ -z "$tiers" ]; then
     tiers=serie
     if [ "$YES" = 0 ] && [ "$DRY" = 0 ]; then
-      say "Apps de hyprfrijol por nivel (lista: scripts/hf-apps list):"
+      say "Apps de hyprq por nivel (lista: scripts/hq-apps list):"
       note "serie          Dolphin, kitty, Falkon, Kate, Gwenview, Okular, Haruna, Elisa, Ark, KCalc, Partition Manager, Plasma System Monitor, KBackup, Discover" \
            "productividad  ONLYOFFICE, KMail, KeePassXC, LocalSend, KGet, VS Code" \
            "destacada      Morrow (notas), Sung (música, se compila), Orchard (Apple Music, beta), Heronite (juegos)" \
@@ -919,13 +933,13 @@ apps_install() {
   hdr "Apps ($tiers)"
   [ "$DRY" = 1 ] && a+=(--dry-run)
   [ "$YES" = 1 ] && a+=(--yes)
-  if HF_ROOT="$HERE" "$HERE/scripts/hf-apps" install "$tiers" ${a[@]+"${a[@]}"}; then done_ "apps: $tiers (hf-apps)"
-  else warn "Alguna app no se instaló: revisa arriba o usa Ajustes › Aplicaciones"; todo_ "apps: hf-apps install $tiers"; fi
+  if HQ_ROOT="$HERE" "$HERE/scripts/hq-apps" install "$tiers" ${a[@]+"${a[@]}"}; then done_ "apps: $tiers (hq-apps)"
+  else warn "Alguna app no se instaló: revisa arriba o usa Ajustes › Aplicaciones"; todo_ "apps: hq-apps install $tiers"; fi
   return 0
 }
 [ "$DEPS" = 1 ] && apps_install || { [ "$DEPS" = 0 ] && skip_ "apps por nivel (--no-deps)"; }
 
-# ---------- Asistente y dictado según el equipo (perfil/equipo-*.json → scripts/hf-perfil) ----------
+# ---------- Asistente y dictado según el equipo (perfil/equipo-*.json → scripts/hq-perfil) ----------
 # Medido el 2026-11-17 (docs/IA.md): con gráfica, gemma4:e4b en la GPU (~0,5 s por orden) y dictado híbrido con
 # whisper turbo; sin ella, todo en la CPU con Parakeet (0,7 s por frase) y gemma4:e4b (2–4,5 s por orden; la
 # primera ~1 min) o, con menos de 16 GB de RAM, gemma4:e2b (1,6–2,4 s; la primera ~17 s; algo menos preciso).
@@ -943,13 +957,13 @@ vram_gib() {   # la mayor VRAM dedicada en GiB redondeados (una de 6 GB da 5,98)
   fi
   echo "$m"
 }
-ram_gib() { awk '/^MemTotal:/ {printf "%d", ($2 + 524288) / 1048576}' ${HF_MEMINFO:-/proc/meminfo}; }
+ram_gib() { awk '/^MemTotal:/ {printf "%d", ($2 + 524288) / 1048576}' ${HQ_MEMINFO:-/proc/meminfo}; }
 equipo_perfil() {
   # sin gráfica y con menos de 16 GB: gemma4:e2b (4,7 GB de RAM) en vez de e4b (6,8 GB, casi todo un portátil de 8)
   local f="equipo-$1"; [ "$1" = cpu ] && [ "$(ram_gib)" -lt 15 ] && f=equipo-cpu-poca-ram
   local pf=(aplicar "$HERE/perfil/$f.json")
   [ "$DRY" = 1 ] && pf+=(--dry-run); [ "$YES" = 1 ] && pf+=(--yes)
-  HF_ROOT="$HERE" "$HERE/scripts/hf-perfil" "${pf[@]}"
+  HQ_ROOT="$HERE" "$HERE/scripts/hq-perfil" "${pf[@]}"
 }
 equipo_install() {
   local eq="$EQUIPO" v det ans again=0
@@ -985,8 +999,8 @@ equipo_install() {
       run sh -c 'curl -fsSL https://opencode.ai/install | bash'
     fi
   fi
-  if [ "$eq" = gpu ] && [ "$DRY" = 0 ] && [ "$("$HERE/scripts/hf-dictate" status 2>/dev/null | jq -r .vosk)" != true ]; then
-    run "$HERE/scripts/hf-dictate" install-vosk && again=1   # el híbrido escribe en vivo con Vosk
+  if [ "$eq" = gpu ] && [ "$DRY" = 0 ] && [ "$("$HERE/scripts/hq-dictate" status 2>/dev/null | jq -r .vosk)" != true ]; then
+    run "$HERE/scripts/hq-dictate" install-vosk && again=1   # el híbrido escribe en vivo con Vosk
   fi
   [ "$again" = 1 ] && { equipo_perfil "$eq" || true; }
   if have ollama || [ "$DRY" = 1 ]; then done_ "asistente y dictado: equipo $eq"
@@ -1002,5 +1016,5 @@ if [ -n "$PERFIL" ]; then
   [ -f "$PERFIL" ] || { warn "No existe el perfil $PERFIL"; exit 1; }
   hdr "Tu perfil ($PERFIL)"
   pf=(aplicar "$PERFIL"); [ "$DRY" = 1 ] && pf+=(--dry-run); [ "$YES" = 1 ] && pf+=(--yes); [ "$REMOTO" = 1 ] && pf+=(--acceso-remoto)
-  HF_ROOT="$HERE" "$HERE/scripts/hf-perfil" "${pf[@]}"
+  HQ_ROOT="$HERE" "$HERE/scripts/hq-perfil" "${pf[@]}"
 fi

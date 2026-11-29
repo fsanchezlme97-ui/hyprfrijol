@@ -1,0 +1,9 @@
+post_install() {
+  echo ":: hyprQ está en /opt/hyprq. Cada usuario, una vez (sin paquetes ni sesión, que ya pone el paquete):"
+  echo "     /opt/hyprq/install.sh --no-deps --no-session"
+  echo "   Luego elige «Hyprland (hyprQ)» en el gestor de inicio. Las actualizaciones llegan con tu ayudante del AUR."
+}
+
+post_upgrade() {
+  echo ":: hyprQ actualizado: dentro de la sesión, Ctrl + Super + R reinicia el shell (o cierra sesión y vuelve a entrar)."
+}

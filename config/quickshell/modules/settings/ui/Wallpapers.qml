@@ -1,4 +1,4 @@
-// Fondos disponibles (hf-wallpaper list) y el actual (~/.local/state/hyprfrijol/wallpaper-path).
+// Fondos disponibles (hq-wallpaper list) y el actual (~/.local/state/hyprq/wallpaper-path).
 //   Wallpapers { id: wp }  wp.files · wp.images · wp.animated · wp.current · wp.set(file[, pantalla]) · wp.refresh()
 //   wp.own(pantalla): su fondo propio (imagen o vídeo; "" si usa el general) · wp.reset(pantalla): quitárselo
 //   wp.deps { mpvpaper, ffmpeg, ffmpegthumbnailer, "linux-wallpaperengine" } (instalado o no) · wp.tick (miniaturas de
@@ -22,10 +22,10 @@ Item {
     function name(f: string): string { return String(f).split("/").pop().replace(/\.[^.]+$/, ""); }
     function isVideo(f: string): bool { return /\.(mp4|webm|mkv|mov|gif)$/i.test(f); }
     function set(f: string, mon: string): void {
-        if (mon) { Quickshell.execDetached([Paths.script("hf-wallpaper"), "-o", mon, f]); return; }
-        current = f; Quickshell.execDetached([Paths.script("hf-wallpaper"), f]);
+        if (mon) { Quickshell.execDetached([Paths.script("hq-wallpaper"), "-o", mon, f]); return; }
+        current = f; Quickshell.execDetached([Paths.script("hq-wallpaper"), f]);
     }
-    function reset(mon: string): void { Quickshell.execDetached([Paths.script("hf-wallpaper"), "-o", mon, "reset"]); }
+    function reset(mon: string): void { Quickshell.execDetached([Paths.script("hq-wallpaper"), "-o", mon, "reset"]); }
     // Fondo propio de una pantalla (wallpaper.json: el vídeo en motions; la imagen en monitors)
     function own(mon: string): string { return (wj.motions ?? {})[mon] ?? (wj.monitors ?? {})[mon] ?? ""; }
     FileView {
@@ -40,7 +40,7 @@ Item {
     Process {
         id: lister
         running: true
-        command: [Paths.script("hf-wallpaper"), "list"]
+        command: [Paths.script("hq-wallpaper"), "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.files = text.split("\n").filter(Boolean);
@@ -51,13 +51,13 @@ Item {
     // Miniaturas de los vídeos/GIF (primer cuadro); al terminar se recargan las tarjetas
     Process {
         id: thumber
-        command: [Paths.script("hf-wallpaper"), "vthumbs"]
+        command: [Paths.script("hq-wallpaper"), "vthumbs"]
         stdout: StdioCollector { onStreamFinished: root.tick++ }
     }
     Process {
         id: depsProc
         running: true
-        command: [Paths.script("hf-wallpaper"), "deps"]
+        command: [Paths.script("hq-wallpaper"), "deps"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const d = {};
@@ -68,7 +68,7 @@ Item {
     }
     Process {
         id: picker
-        command: [Paths.script("hf-wallpaper"), "pick-animated"]
+        command: [Paths.script("hq-wallpaper"), "pick-animated"]
         stderr: StdioCollector { id: pickErr }
         onExited: code => { if (code !== 0 && pickErr.text.trim() !== "") root.error = pickErr.text.trim().split("\n").pop(); root.refresh(); }
     }

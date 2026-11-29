@@ -1,10 +1,10 @@
--- hyprfrijol · Hyprland (0.57+, configuración en Lua)
+-- hyprq · Hyprland (0.57+, configuración en Lua)
 --
--- Se arranca con la sesión «Hyprland (HyprFrijol)» o con `hf-session`, que ejecuta:
+-- Se arranca con la sesión «Hyprland (hyprQ)» o con `hq-session`, que ejecuta:
 --   start-hyprland -- --config <repo>/config/hypr/hyprland.lua
 -- No usa ~/.config/hypr, así que convive con cualquier otra configuración de Hyprland.
 --
--- Tus cambios personales van en ~/.config/hyprfrijol/local.lua (nunca se sobrescribe).
+-- Tus cambios personales van en ~/.config/hyprq/local.lua (nunca se sobrescribe).
 
 -- Carpeta de este archivo → raíz del repo
 local here = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "."
@@ -13,8 +13,8 @@ local HOME = os.getenv("HOME")
 HF = {
     root  = here:gsub("/config/hypr$", ""),
     hypr  = here,
-    state = HOME .. "/.local/state/hyprfrijol",   -- colores, fondo y estado generados
-    user  = HOME .. "/.config/hyprfrijol",        -- ajustes del usuario
+    state = HOME .. "/.local/state/hyprq",   -- colores, fondo y estado generados
+    user  = HOME .. "/.config/hyprq",        -- ajustes del usuario
 }
 -- Rutas para órdenes de shell: con espacios o paréntesis en la carpeta del proyecto se escapan con «\» (vale también
 -- dentro de sh -c '…'). HF.scriptsDir es la ruta tal cual (PATH). Sin caracteres raros, quedan igual.
@@ -32,23 +32,23 @@ function HF.load(path)
     f:close()
     local ok, res = pcall(dofile, path)
     if not ok then
-        hl.notification.create({ text = "HyprFrijol: error en " .. path .. ": " .. tostring(res), timeout = 8000 })
+        hl.notification.create({ text = "hyprQ: error en " .. path .. ": " .. tostring(res), timeout = 8000 })
         return nil
     end
     return res
 end
 
--- Colores base (Grafito). hf-apply genera settings.lua con la paleta y el estilo elegidos.
-HF.colors = require("frijol.colors_default")
+-- Colores base (Grafito). hq-apply genera settings.lua con la paleta y el estilo elegidos.
+HF.colors = require("hq.colors_default")
 
-require("frijol.env")
-require("frijol.input")
-require("frijol.look")
-require("frijol.rules")
-require("frijol.binds")
-require("frijol.floatsnap")    -- encajar ventanas flotantes al soltarlas en un borde (Snap.qml: snap drop)
-require("frijol.autostart")
+require("hq.env")
+require("hq.input")
+require("hq.look")
+require("hq.rules")
+require("hq.binds")
+require("hq.floatsnap")    -- encajar ventanas flotantes al soltarlas en un borde (Snap.qml: snap drop)
+require("hq.autostart")
 
-HF.load(HF.state .. "/settings.lua")  -- generado por hf-apply desde ~/.config/hyprfrijol/settings.json
-require("frijol.workspaces")          -- espacios por pantalla (usa HF.wsPrimary / HF.wsKnown de settings.lua)
+HF.load(HF.state .. "/settings.lua")  -- generado por hq-apply desde ~/.config/hyprq/settings.json
+require("hq.workspaces")          -- espacios por pantalla (usa HF.wsPrimary / HF.wsKnown de settings.lua)
 HF.load(HF.user .. "/local.lua")      -- ajustes personales

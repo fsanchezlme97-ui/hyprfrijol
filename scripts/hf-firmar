@@ -1,7 +1,3 @@
-#!/usr/bin/env bash
-# hf-firmar [archivo] — abre «Firmar documentos» (con un PDF o una imagen, si se da). Lo usa hf-firmar.desktop.
-ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-f="${1:-}"
-case "$f" in -h|--help) sed -n '2,2p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
-[ -n "$f" ] && f="$(readlink -f -- "$f")"
-exec qs -p "$ROOT/config/quickshell" ipc call firmar open "$f"
+#!/bin/sh
+# Alias de hq-firmar: el nombre de antes del cambio hyprfrijol → hyprq (los enlaces y atajos viejos lo siguen usando).
+exec "$(dirname "$(readlink -f "$0")")/hq-firmar" "$@"

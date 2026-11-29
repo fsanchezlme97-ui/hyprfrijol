@@ -1,13 +1,13 @@
 # Efectos fuera de Hyprland (no devuelve líneas):
-#  · reduceMotion → ~/.local/state/hyprfrijol/reduce-motion (lo lee hf-wallpaper)
+#  · reduceMotion → ~/.local/state/hyprq/reduce-motion (lo lee hq-wallpaper)
 #  · themeApps    → importa los colores en GTK 3/4 (themeGtk; línea marcada, se quita al desactivarlo)
 #  · bigCursor    → XCURSOR_SIZE/HYPRCURSOR_SIZE (hl.env) — devuelve líneas
 #  · protonWayland → copia del lanzador de Epic con PROTON_ENABLE_WAYLAND=1 (Wine en Wayland nativo para sus juegos)
 import pathlib
 
 HOME = pathlib.Path.home()
-STATE = HOME / ".local/state/hyprfrijol"
-MARK = "hyprfrijol (Ajustes › Apariencia)"
+STATE = HOME / ".local/state/hyprq"
+MARK = "hyprq (Ajustes › Apariencia)"
 
 def _line_file(path, line, want):
     path = pathlib.Path(path)
@@ -29,12 +29,12 @@ def _firmar_desktop():
     """Lanzador «Firmar documentos» en el menú de apps y en «Abrir con» de los PDF."""
     text = (
         "[Desktop Entry]\nType=Application\nName=Firmar documentos\n"
-        "Comment=Firma PDF e imágenes con tu firma (hyprfrijol)\n"
-        f'Exec="{ROOT}/scripts/hf-firmar" %f\n'
+        "Comment=Firma PDF e imágenes con tu firma (hyprq)\n"
+        f'Exec="{ROOT}/scripts/hq-firmar" %f\n'
         "Icon=org.gnome.Keysign\nTerminal=false\nCategories=Office;\n"
         "MimeType=application/pdf;image/png;image/jpeg;\nKeywords=firma;firmar;pdf;signature;\n"
     )
-    path = HOME / ".local/share/applications/hf-firmar.desktop"
+    path = HOME / ".local/share/applications/hq-firmar.desktop"
     try:
         if not path.exists() or path.read_text() != text:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -46,12 +46,12 @@ def _tareas_desktop():
     """Lanzador de la app «Tareas» (menú de apps y Spotlight)."""
     text = (
         "[Desktop Entry]\nType=Application\nName=Tareas\n"
-        "Comment=Tu lista de pendientes con fecha (hyprfrijol)\n"
-        f'Exec="{ROOT}/scripts/hf-tareas"\n'
+        "Comment=Tu lista de pendientes con fecha (hyprq)\n"
+        f'Exec="{ROOT}/scripts/hq-tareas"\n'
         "Icon=org.gnome.Todo\nTerminal=false\nCategories=Office;Utility;\n"
         "Keywords=tareas;pendientes;todo;lista;recordatorio;tasks;\n"
     )
-    path = HOME / ".local/share/applications/hf-tareas.desktop"
+    path = HOME / ".local/share/applications/hq-tareas.desktop"
     try:
         if not path.exists() or path.read_text() != text:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -63,17 +63,17 @@ def _view_desktops():
     """Lanzadores de las apps sueltas que abren una vista del shell (modules/apps): menú de apps y Spotlight."""
     qs = f'qs -p "{ROOT}/config/quickshell" ipc call'      # entre comillas: la carpeta puede llevar espacios
     apps = [
-        ("hf-remoto", "Conexiones remotas", "Escritorios de otros equipos (RDP, VNC, SSH)", "remoto", "preferences-desktop-remote-desktop",
+        ("hq-remoto", "Conexiones remotas", "Escritorios de otros equipos (RDP, VNC, SSH)", "remoto", "preferences-desktop-remote-desktop",
          "Network;RemoteAccess;", "remoto;rdp;vnc;ssh;remmina;escritorio remoto;conexión;windows;"),
-        ("hf-maquinas", "Máquinas virtuales", "Tus máquinas virtuales y contenedores", "maquinas", "computer",
+        ("hq-maquinas", "Máquinas virtuales", "Tus máquinas virtuales y contenedores", "maquinas", "computer",
          "System;Emulator;", "máquinas virtuales;vm;qemu;kvm;libvirt;virsh;distrobox;contenedor;podman;"),
-        ("hf-impresion", "Cola de impresión", "Trabajos esperando para imprimirse", "impresion", "printer",
+        ("hq-impresion", "Cola de impresión", "Trabajos esperando para imprimirse", "impresion", "printer",
          "System;Printing;", "imprimir;cola;impresora;trabajos;cups;cancelar;"),
-        ("hf-restauracion", "Puntos de restauración", "Instantáneas del sistema con snapper", "restauracion", "yast-snapper",
+        ("hq-restauracion", "Puntos de restauración", "Instantáneas del sistema con snapper", "restauracion", "yast-snapper",
          "System;", "restaurar;snapper;snapshot;instantánea;btrfs;punto de restauración;volver atrás;"),
     ]
     for fid, name, comment, view, icon, cats, kw in apps:
-        text = (f"[Desktop Entry]\nType=Application\nName={name}\nComment={comment} (hyprfrijol)\n"
+        text = (f"[Desktop Entry]\nType=Application\nName={name}\nComment={comment} (hyprq)\n"
                 f"Exec={qs} {view} open\nIcon={icon}\nTerminal=false\nCategories={cats}\nKeywords={kw}\n")
         path = HOME / f".local/share/applications/{fid}.desktop"
         try:
@@ -88,7 +88,7 @@ PW_MARK = "X-HF-ProtonWayland=true"
 
 def _proton_wayland(on):
     """Copia de usuario del lanzador de Epic que arranca con PROTON_ENABLE_WAYLAND=1. Un hl.env no llegaría: el shell
-    lanza las apps con su propio entorno. Se rehace desde la del sistema en cada hf-apply y se borra al desactivarlo;
+    lanza las apps con su propio entorno. Se rehace desde la del sistema en cada hq-apply y se borra al desactivarlo;
     una copia que no es nuestra (sin la marca) no se toca."""
     user = HOME / ".local/share/applications" / EPIC
     try:

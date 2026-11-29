@@ -1,0 +1,1180 @@
+#!/usr/bin/env python3
+"""hq-voice — comandos de voz de hyprq: entiende frases en español («Reproduce Walk de los Foo Fighters desde
+YouTube», «sube el volumen al 50 por ciento», «lee el archivo notas.md»…) y las ejecuta. Primero expresiones
+regulares; lo que no entienden se lo pregunta a la IA local (Ollama, en este equipo) o, con OpenCode de proveedor del
+asistente, primero a OpenCode (sin herramientas; si falla, Ollama), que solo puede elegir
+una de las órdenes de ORDENES (nunca un comando suyo). Si tampoco es ninguna, va escrito al asistente del panel lateral.
+
+  hq-voice parse "<frase>"          imprime la intención en JSON sin ejecutar nada (prueba en seco)
+  hq-voice turn "<frase>"           conversación por voz: si las reglas la conocen la ejecuta → {"chat": false, …}; si no,
+                                    {"chat": true} (va a Emma, sin pasar por la IA de las órdenes)
+  hq-voice run "<frase>" [--no-ai] [--dry-run]
+                                    la ejecuta → {"ok", "intent", "label", "msg", "fallback"}
+  hq-voice youtube "<búsqueda>" [--service youtube|music|spotify] [--print]
+                                    busca la primera canción/vídeo (yt-dlp; si falta, la página de resultados) y la abre
+  hq-voice browser <op> [valor] [--print]
+                                    new-tab · close-tab · next-tab · prev-tab · back · forward · reload · scroll-down ·
+                                    scroll-up · top · bottom · fullscreen · find <texto> · search <texto> · open <sitio|url>
+  hq-voice intents                  lista de intenciones admitidas (para Ajustes y la documentación)
+  hq-voice ai "<frase>" [--model m] [--timeout s]
+                                    qué orden elige la IA local y cuánto tarda → {"orden","valor","intent","label","ms","error"}
+  hq-voice warm                     carga el modelo de la IA local (hq-dictate lo lanza al empezar una orden)
+  hq-voice selftest [--ai]          comprueba las frases de ejemplo y las plantillas (--ai: también la IA local); 1 si falla
+  hq-voice test                     prueba el analizador con frases de ejemplo (en seco)
+
+Ajustes: voiceLocalAI (true: lo que no entienden las reglas se lo pregunta a la IA local) · voiceLocalModel (su modelo
+de Ollama; vacío: aiModel si el proveedor es ollama, si no gemma4:e4b; si lo eliges, la voz no pasa por OpenCode) ·
+voiceAiFallback (true: lo no entendido va al asistente) · voiceMusicService youtube|music|spotify (al decir
+«pon X» sin decir dónde) · dictationWakeWord (palabra de activación, «Distro»: «Distro, …», «oye Distro …») ·
+voiceCommands (órdenes propias: [{"phrase":"modo cine","do":"run|app|url|orden","value":"…"}], «*» en la frase → {x})
+· voiceAliases ({"toca":"reproduce"}: palabras tuyas para las órdenes de serie). Van antes que las de serie.
+Pruebas: HQ_VOICE_OPEN="<orden>" abre las direcciones con esa orden en lugar de xdg-open (la dirección va al final);
+HQ_VOICE_NO_NET=1 no consulta YouTube (usa la búsqueda).
+"""
+import difflib, json, os, pathlib, re, shlex, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request
+
+HOME = pathlib.Path.home()
+ROOT = pathlib.Path(os.environ.get("HQ_ROOT") or pathlib.Path(__file__).resolve().parent.parent)
+SETTINGS = HOME / ".config/hyprq/settings.json"
+QS = ["qs", "-p", str(ROOT / "config/quickshell")]
+
+def load(p, d=None):
+    try:
+        return json.loads(pathlib.Path(p).read_text())
+    except Exception:
+        return d
+
+def settings():
+    s = dict(load(ROOT / "config/defaults/settings.json", {}) or {})
+    s.update(load(SETTINGS, {}) or {})
+    return s
+
+# ---------------------------------------------------------------- texto
+def fold(s):
+    """minúsculas y sin tildes, carácter a carácter (misma longitud: los índices valen en el original)."""
+    out = []
+    for c in s:
+        d = unicodedata.normalize("NFD", c)
+        out.append((d[0] if d else c).lower())       # ñ → n también (las expresiones van sin tildes ni eñes)
+    return "".join(out)
+
+def clean(s):
+    s = re.sub(r"[¿?¡!«»\"“”…]", " ", s or "")
+    s = re.sub(r"(?<!\d)[.,;:](?!\d)|[.,;:](?=\s|$)", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+UNITS = {"cero": 0, "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7,
+         "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15,
+         "dieciseis": 16, "diecisiete": 17, "dieciocho": 18, "diecinueve": 19, "veinte": 20, "veintiun": 21,
+         "veintiuno": 21, "veintiuna": 21, "veintidos": 22, "veintitres": 23, "veinticuatro": 24, "veinticinco": 25,
+         "veintiseis": 26, "veintisiete": 27, "veintiocho": 28, "veintinueve": 29, "cien": 100, "ciento": 100}
+TENS = {"treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90}
+NUM_RE = r"(\d{1,3}|(?:treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)(?: y (?:un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve))?|" \
+         + "|".join(sorted(UNITS, key=len, reverse=True)) + ")"
+
+def num(w):
+    w = fold(w or "").strip()
+    if w.isdigit():
+        return int(w)
+    m = re.fullmatch(r"(\w+)(?: y (\w+))?", w)
+    if not m:
+        return None
+    if m.group(1) in TENS:
+        return TENS[m.group(1)] + (UNITS.get(m.group(2) or "cero", 0))
+    return UNITS.get(w)
+
+WAKE_DEFAULT = "distro"     # en homenaje a las distribuciones de Linux; se cambia en Ajustes › Dictado
+# cómo suele escribir «Distro» el reconocedor. Las que son palabras corrientes («diestro», «distrito»…) solo valen
+# con «oye/hey» delante, con coma detrás o si lo que sigue es una orden que se entiende (wake_split).
+WAKE_ALTS = {"distro": {"distro", "distros", "distró", "dis tro", "disto", "destro", "dystro", "distra", "distrou"},
+             "frijol": {"frijol", "frijoles", "frejol", "frijo", "fri jol", "free jol", "frijolito"},
+             "harper": {"harper", "jarper", "harpe", "jarpe", "arper", "har per", "jar per"},
+             "emma": {"emma", "ema", "enma", "hemma", "hema", "emá"}}
+WAKE_LOOSE = {"distro": {"diestro", "distrito", "bistro", "dextro", "de stro", "de tro", "district"}}
+WAKE_PRE = r"(?:(?:oye|hey|ey|ok|okey|eh|hola|vale)[\s,]+)"
+
+def wake_word(word=None):
+    return fold(word or settings().get("dictationWakeWord") or WAKE_DEFAULT).strip() or WAKE_DEFAULT
+
+def _alt(words):
+    return "|".join(sorted((re.escape(a) for a in words), key=len, reverse=True))
+
+def wake_re(word=None):
+    w = wake_word(word)
+    return re.compile(r"^\W*" + WAKE_PRE + r"?(?:" + _alt({w} | WAKE_ALTS.get(w, set())) + r")\b[\s,.:;!¡-]*", re.I)
+
+def strip_wake(text, word=None, loose=False):
+    """(True, resto) si la frase empieza por la palabra de activación («Distro, …», «oye Distro …», «hey Distro»).
+    loose=True: también las parecidas sin coma (quien llama comprueba que el resto sea una orden)."""
+    t = text or ""
+    f = fold(t)
+    m = wake_re(word).match(f)
+    if m:
+        return True, t[m.end():].strip()
+    w = wake_word(word)
+    lw = WAKE_LOOSE.get(w, set())
+    if lw:   # «oye diestro, …» o «distrito, …»
+        m = re.match(r"^\W*(?:" + WAKE_PRE + r"(?:" + _alt(lw) + r")\b|(?:" + _alt(lw) + r")\s*[,:])[\s,.:;!¡-]*", f)
+        if m:
+            return True, t[m.end():].strip()
+    # parecida («Distor», «Bistró»): sola al principio y con coma, como se dice «Distro, …»
+    m = re.match(r"^\W*" + WAKE_PRE + r"?([a-z]+)\s*[,:]\s*", f)
+    if m and difflib.SequenceMatcher(None, m.group(1), w).ratio() >= 0.75:
+        return True, t[m.end():].strip()
+    if loose:
+        m = re.match(r"^\W*" + WAKE_PRE + r"?([a-z]+(?: [a-z]+)?)\b[\s,.:;!¡-]*", f)
+        if m:
+            first = m.group(1).split(" ")[0]
+            cand = [m.group(1).replace(" ", ""), first]
+            if any(c in lw or difflib.SequenceMatcher(None, c, w).ratio() >= 0.8 for c in cand):
+                end = m.end() if m.group(1).replace(" ", "") in lw | {w} or difflib.SequenceMatcher(None, m.group(1).replace(" ", ""), w).ratio() >= 0.8 \
+                    else m.start(1) + len(first)
+                return True, t[end:].strip(" ,.:;")
+    return False, t
+
+def wake_split(text, word=None, s=None):
+    """¿Es una orden dentro del dictado? Exacta → sí. Parecida sin coma → solo si el resto es una orden conocida."""
+    ok, rest = strip_wake(text, word)
+    if ok:
+        return True, rest
+    ok, rest = strip_wake(text, word, loose=True)
+    if ok and rest and parse(rest, s, wake=False)["intent"] not in ("unknown", "none"):
+        return True, rest
+    return False, text
+
+# ---------------------------------------------------------------- órdenes propias (Ajustes › Dictado)
+def aliases(s):
+    """voiceAliases: {"toca": "reproduce", "dale": "pon"} → palabra que dices → palabra que entiende el analizador."""
+    a = s.get("voiceAliases") or {}
+    return {fold(k).strip(): fold(v).strip() for k, v in a.items() if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip()} \
+        if isinstance(a, dict) else {}
+
+def apply_aliases(o, s):
+    """Cambia en la frase original las palabras (o grupos) de voiceAliases; se buscan sin tildes ni mayúsculas."""
+    for k, v in sorted(aliases(s).items(), key=lambda kv: -len(kv[0])):
+        spans = [m.span() for m in re.finditer(r"(?<![\w])" + re.escape(k) + r"(?![\w])", fold(o))]
+        for a, b in reversed(spans):
+            o = o[:a] + v + o[b:]
+    return o
+
+CUSTOM_KINDS = {"run": "Ejecutar", "app": "Abrir app", "url": "Abrir web", "orden": "Equivale a"}
+
+def custom(t, o, s):
+    """voiceCommands: [{"phrase":"modo cine","do":"run|app|url|orden","value":"…"}]. «*» en la frase recoge el resto
+    («busca * en mi wiki» → {x} en value). Devuelve la intención o None."""
+    for c in s.get("voiceCommands") or []:
+        if not isinstance(c, dict) or not str(c.get("phrase") or "").strip() or c.get("do") not in CUSTOM_KINDS:
+            continue
+        ph = clean(fold(str(c["phrase"])))
+        rx = r"\s*".join("(.+?)" if w == "*" else re.escape(w) for w in ph.split(" "))
+        m = re.fullmatch(rx, t)
+        x = o[m.start(1):m.end(1)].strip() if m and m.groups() else ""
+        if not m and "*" not in ph and len(ph) >= 6 and difflib.SequenceMatcher(None, ph, t).ratio() >= 0.88:
+            m = True                                   # casi igual («modo sine» → «modo cine»)
+        if not m:
+            continue
+        v = str(c.get("value") or "")
+        lab = str(c.get("label") or c["phrase"])
+        if c["do"] == "orden":
+            it = parse(v.replace("{x}", x), s, custom_ok=False)
+            return {**it, "label": f"{lab} → {it['label']}", "custom": c["phrase"]}
+        if c["do"] == "url":
+            return I("url", lab, url=v.replace("{x}", urllib.parse.quote_plus(x)), custom=c["phrase"])
+        if c["do"] == "app":
+            return I("launch", lab, app=v.replace("{x}", x), custom=c["phrase"])
+        return I("run", lab, command=v.replace("{x}", shlex.quote(x)) if x else v.replace("{x}", ""), custom=c["phrase"])
+    return None
+
+# ---------------------------------------------------------------- intenciones
+SITES = {
+    "youtube": "https://www.youtube.com", "youtube music": "https://music.youtube.com", "google": "https://www.google.com",
+    "gmail": "https://mail.google.com", "correo": "https://mail.google.com", "google drive": "https://drive.google.com",
+    "drive": "https://drive.google.com", "google maps": "https://maps.google.com", "maps": "https://maps.google.com",
+    "mapas": "https://maps.google.com", "calendario de google": "https://calendar.google.com", "traductor": "https://translate.google.com",
+    "google translate": "https://translate.google.com", "wikipedia": "https://es.wikipedia.org", "github": "https://github.com",
+    "twitter": "https://x.com", "equis": "https://x.com", "facebook": "https://www.facebook.com", "instagram": "https://www.instagram.com",
+    "reddit": "https://www.reddit.com", "amazon": "https://www.amazon.es", "netflix": "https://www.netflix.com",
+    "twitch": "https://www.twitch.tv", "whatsapp web": "https://web.whatsapp.com", "linkedin": "https://www.linkedin.com",
+    "outlook": "https://outlook.live.com", "chatgpt": "https://chatgpt.com", "claude": "https://claude.ai",
+    "pinterest": "https://www.pinterest.com", "tiktok": "https://www.tiktok.com", "spotify web": "https://open.spotify.com",
+    "duckduckgo": "https://duckduckgo.com", "el pais": "https://elpais.com", "marca": "https://www.marca.com",
+    "stack overflow": "https://stackoverflow.com", "arch wiki": "https://wiki.archlinux.org",
+}
+SEARCH = {"google": "https://www.google.com/search?q={}", "youtube": "https://www.youtube.com/results?search_query={}",
+          "youtube music": "https://music.youtube.com/search?q={}", "wikipedia": "https://es.wikipedia.org/w/index.php?search={}",
+          "amazon": "https://www.amazon.es/s?k={}", "github": "https://github.com/search?q={}",
+          "duckduckgo": "https://duckduckgo.com/?q={}", "google maps": "https://www.google.com/maps/search/{}",
+          "maps": "https://www.google.com/maps/search/{}", "mapas": "https://www.google.com/maps/search/{}",
+          "spotify": "spotify:search:{}"}
+# apps del escritorio por su nombre hablado (lo demás se lo pasa hq-ai launch_app, que busca en los .desktop)
+APPS = {"terminal": "kitty", "la terminal": "kitty", "archivos": "nautilus", "el explorador de archivos": "nautilus",
+        "navegador": "@browser", "el navegador": "@browser", "calculadora": "gnome-calculator", "editor de texto": "@editor"}
+VIEWS = {"ajustes": "ajustesapp", "configuracion": "ajustesapp", "las opciones": "ajustesapp", "los ajustes": "ajustesapp",
+         "ajustes rapidos": "ajustes", "el centro de control": "ajustes", "notificaciones": "notificaciones",
+         "las notificaciones": "notificaciones", "el portapapeles": "portapapeles", "portapapeles": "portapapeles",
+         "los fondos": "fondos", "fondos de pantalla": "fondos", "el selector de fondos": "fondos", "la agenda": "agenda",
+         "el calendario": "agenda", "spotlight": "spotlight", "el lanzador": "spotlight", "los widgets": "widgets",
+         "la vista general": "vista", "el menu de energia": "energia", "el asistente": "@ia", "la ia": "@ia",
+         "el chat": "@ia", "las actualizaciones": "actualizaciones", "las herramientas": "herramientas"}
+
+BROWSER_KEYS = {   # op → teclas de wtype
+    "new-tab": ["-M", "ctrl", "-k", "t", "-m", "ctrl"], "close-tab": ["-M", "ctrl", "-k", "w", "-m", "ctrl"],
+    "reopen-tab": ["-M", "ctrl", "-M", "shift", "-k", "t", "-m", "shift", "-m", "ctrl"],
+    "next-tab": ["-M", "ctrl", "-k", "Tab", "-m", "ctrl"], "prev-tab": ["-M", "ctrl", "-M", "shift", "-k", "Tab", "-m", "shift", "-m", "ctrl"],
+    "back": ["-M", "alt", "-k", "Left", "-m", "alt"], "forward": ["-M", "alt", "-k", "Right", "-m", "alt"],
+    "reload": ["-k", "F5"], "scroll-down": ["-k", "Page_Down"], "scroll-up": ["-k", "Page_Up"],
+    "top": ["-k", "Home"], "bottom": ["-k", "End"], "fullscreen": ["-k", "F11"],
+    "zoom-in": ["-M", "ctrl", "-k", "plus", "-m", "ctrl"], "zoom-out": ["-M", "ctrl", "-k", "minus", "-m", "ctrl"],
+    "zoom-reset": ["-M", "ctrl", "-k", "0", "-m", "ctrl"],
+}
+BROWSER_LABELS = {"new-tab": "Nueva pestaña", "close-tab": "Cerrar la pestaña", "reopen-tab": "Reabrir la pestaña cerrada",
+                  "next-tab": "Pestaña siguiente", "prev-tab": "Pestaña anterior", "back": "Atrás", "forward": "Adelante",
+                  "reload": "Recargar la página", "scroll-down": "Bajar la página", "scroll-up": "Subir la página",
+                  "top": "Ir al principio", "bottom": "Ir al final", "fullscreen": "Pantalla completa",
+                  "zoom-in": "Acercar", "zoom-out": "Alejar", "zoom-reset": "Tamaño normal", "find": "Buscar en la página"}
+BROWSERS = ("firefox", "librewolf", "zen", "floorp", "waterfox", "chromium", "chrome", "google-chrome", "brave", "vivaldi",
+            "microsoft-edge", "opera", "epiphany", "org.gnome.epiphany", "qutebrowser", "thorium", "helium")
+
+VERBS = ["reproduce", "reproduceme", "pon", "ponme", "toca", "abre", "abreme", "busca", "buscame", "sube", "baja",
+         "cierra", "pausa", "para", "silencia", "recarga", "actualiza", "vuelve", "cambia", "activa", "desactiva", "bloquea",
+         "haz", "captura", "siguiente", "anterior", "reanuda", "continua", "maximiza", "minimiza", "mueve", "llevame", "quita"]
+
+def I(intent, label, **kw):
+    return dict(intent=intent, label=label, **kw)
+
+def music_service(word, s=None):
+    w = fold(word or "")
+    if "spotify" in w:
+        return "spotify"
+    if "music" in w or "musica" in w:
+        return "music"
+    if "youtube" in w or "you tube" in w:
+        return "youtube"
+    return (s or settings()).get("voiceMusicService") or "youtube"
+
+SVC_NAMES = {"youtube": "YouTube", "music": "YouTube Music", "spotify": "Spotify"}
+
+# extensiones que se dicen sueltas («notas md», «el pdf de la factura»); clean() quita el punto de «notas.md»
+FILE_EXTS = "md txt pdf json py sh log csv conf ini yaml yml toml odt docx xlsx html css js qml lua xml".split()
+FILE_KINDS = {"pdf": "pdf", "texto": "txt", "markdown": "md", "json": "json", "script": "sh", "hoja de calculo": "xlsx", "documento de texto": "odt"}
+
+def file_query(x):
+    """«el pdf de la factura» → ("factura", "pdf"); «notas md» → ("notas.md", ""); quita artículos y relleno."""
+    x = re.sub(r"\s+punto\s+", ".", x.strip(), flags=re.I)
+    ext = ""
+    f = fold(x)
+    for k in sorted(FILE_KINDS, key=len, reverse=True):
+        m = re.match(r"(?:(?:el|la|los|las|un|una|mi|mis) )?" + k + r"s? (?:de |del |con |sobre )?", f)
+        if m:
+            ext, x = FILE_KINDS[k], x[m.end():]
+            break
+    x = re.sub(r"\s(" + "|".join(FILE_EXTS) + r")$", r".\1", x.strip(), flags=re.I)
+    x = re.sub(r"^(?:(?:el|la|los|las|un|una|mi|mis|de|del)\s+)+", "", x, flags=re.I)
+    return x.strip(" .,") or x, ext
+
+_HFAI = None
+def hfai():
+    """scripts/hq-ai como módulo (find_files, file_ok): la misma búsqueda y los mismos límites que el asistente."""
+    global _HFAI
+    if _HFAI is None:
+        import importlib.machinery, importlib.util
+        ld = importlib.machinery.SourceFileLoader("hf_ai_mod", str(ROOT / "scripts/hq-ai"))
+        sp = importlib.util.spec_from_loader("hf_ai_mod", ld)
+        _HFAI = importlib.util.module_from_spec(sp)
+        ld.exec_module(_HFAI)
+    return _HFAI
+
+TLDS = "com|es|org|net|io|dev|app|ai|tv|mx|ar|co|eu|info"
+PLACES = {"escritorio": "el escritorio", "documentos": "Documentos", "descargas": "Descargas", "imagenes": "Imágenes", "fotos": "Imágenes",
+          "musica": "Música", "videos": "Vídeos", "carpeta personal": "", "inicio": "", "home": ""}
+
+def web_target(what, wo):
+    """«youtube», «elpais punto com», «github com» (el punto ya viene quitado por clean) → (etiqueta, url); None si no es una web."""
+    if what in SITES:
+        return wo, SITES[what]
+    dom = re.fullmatch(r"([a-z0-9ñ\- ]+?)(?:\s*punto\s*|\s*\.\s*|\s+(?=(?:com|org|net|io)$))(" + TLDS + ")", what)
+    if dom:
+        host = re.sub(r"[^a-z0-9\-]", "", dom.group(1).replace("ñ", "n"))
+        if host:
+            return f"{host}.{dom.group(2)}", f"https://{host}.{dom.group(2)}"
+    return None
+
+def parse(text, s=None, wake=True, custom_ok=True, fix=True):
+    """Frase → intención (dict). Nunca ejecuta nada. intent == "unknown" si no la entiende."""
+    s = s or settings()
+    raw = text or ""
+    is_wake, raw = strip_wake(raw, s.get("dictationWakeWord")) if wake else (False, raw)
+    o = clean(raw)
+    t = fold(o)
+    t = re.sub(r"^(?:(?:por favor|porfa|oye|venga|vale|ahora|me (?:puedes|podrias)|(?:puedes|podrias)(?: por favor)?|quiero que)\s+)+", "", t)
+    o = o[len(o) - len(t):] if len(t) <= len(o) else o
+    t = re.sub(r"\s+(?:por favor|porfa)$", "", t)
+    o = o[:len(t)]
+    if aliases(s):                                  # «toca» → «reproduce» (Ajustes › Dictado › Palabras)
+        o = apply_aliases(o, s); t = fold(o)
+    if custom_ok:                                   # órdenes propias antes que las de serie
+        c = custom(t, o, s)
+        if c:
+            return c
+    # el reconocedor a veces tuerce el verbo («Repromuze», «Abrí»): se corrige la primera palabra si se parece mucho
+    first = t.split(" ", 1)[0]
+    if fix and first not in VERBS and len(first) >= 4:
+        near = difflib.get_close_matches(first, VERBS, 1, 0.75)
+        if near:
+            t = near[0] + t[len(first):]
+            o = near[0] + o[len(first):]
+    def q(m, g=1):           # grupo de la frase original (con mayúsculas y tildes)
+        return o[m.start(g):m.end(g)].strip()
+    if not t:
+        return I("none", "Nada que hacer")
+    if re.fullmatch(r"(?:cancela(?:r)?|nada|olvidalo|da igual|dejalo|no importa)", t):
+        return I("none", "Cancelado")
+
+    # --- archivos: buscar (Spotlight «/») y leer (ventana con bat)
+    m = re.fullmatch(r"(?:busca(?:me)?|encuentra(?:me)?|localiza(?:me)?)\s+(?:el |los |un |mi |mis )?(?:archivo|fichero|documento)s?"
+                     r"(?: (?:de|del|llamado|que se llama))?\s+(.+)|(?:donde (?:esta|estan|tengo|guarde|deje))\s+(.+)", t)
+    if m:
+        g = 1 if m.group(1) else 2
+        qq, ext = file_query(q(m, g))
+        return I("findfile", f"Buscar el archivo «{qq}»" + (f" ({ext})" if ext else ""), query=qq, ext=ext)
+    m = re.fullmatch(r"(?:leeme|lee|abre y lee)\s+(?:el |la |mi )?(?:archivo|fichero|documento)?\s*(?:de |del |llamado )?(.+)|"
+                     r"(?:ensename|muestrame|ensena|muestra)\s+(?:el contenido de(?:l)?|lo que (?:pone|hay|dice) en(?: el)?|"
+                     r"(?:el |la )?(?:archivo|fichero|documento))\s+(?:archivo |fichero |documento )?(.+)", t)
+    if m:
+        g = 1 if m.group(1) else 2
+        qq, ext = file_query(q(m, g))
+        return I("readfile", f"Leer «{qq}»" + (f" ({ext})" if ext else ""), query=qq, ext=ext)
+
+    SVC = r"(youtube music|youtube|you tube|spotify)"
+    # --- música en YouTube / YouTube Music / Spotify
+    m = re.fullmatch(r"(?:reproduce(?:me)?|pon(?:me)?|toca|escuchar?|quiero (?:escuchar|oir|ver)|busca y (?:reproduce|pon)|"
+                     r"play)\s+(?:la cancion |el video |el tema |la musica de |musica de |algo de )?(.+?)\s+"
+                     r"(?:en|desde|de|con|por|des de|ves de|es de|dese)\s+(?:el |la )?" + SVC + r"$", t)
+    if m:
+        svc = music_service(m.group(2), s)
+        return I("play", f"Reproducir «{q(m)}» en {SVC_NAMES[svc]}", query=q(m), service=svc)
+    m = re.fullmatch(r"(?:busca|buscar)\s+(.+?)\s+en\s+" + SVC + r"$", t)
+    if m:
+        svc = music_service(m.group(2), s)
+        if svc == "spotify":
+            return I("play", f"Buscar «{q(m)}» en Spotify", query=q(m), service="spotify")
+        key = "youtube music" if svc == "music" else "youtube"
+        return I("url", f"Buscar «{q(m)}» en {SVC_NAMES[svc]}", url=SEARCH[key].format(urllib.parse.quote_plus(q(m))))
+
+    # --- reproducción (MPRIS)
+    if re.fullmatch(r"(?:pausa(?:r)?|pon(?: la)? pausa|para(?:r)?(?: la (?:musica|cancion|reproduccion))?|deten(?: la musica)?|"
+                    r"detener|stop|silencia la musica|pausa la (?:musica|cancion|reproduccion|video))", t):
+        return I("media", "Pausar", op="pause")
+    if re.fullmatch(r"(?:reanuda(?:r)?|continua(?:r)?|sigue|play|reproduce|reproducir|dale al play|pon(?: la)? musica|"
+                    r"reanuda la (?:musica|cancion|reproduccion)|quita la pausa)", t):
+        return I("media", "Reproducir", op="play")
+    if re.fullmatch(r"(?:(?:la )?(?:siguiente|proxima)(?: cancion| pista| tema| video)?|pasa(?: de)?(?: la)? cancion|"
+                    r"salta(?: la)?(?: cancion)?|cambia de cancion|otra cancion|(?:pon|reproduce) la siguiente(?: cancion)?|next)", t):
+        return I("media", "Siguiente pista", op="next")
+    if re.fullmatch(r"(?:(?:la )?(?:cancion |pista )?anterior(?: cancion| pista)?|vuelve a la (?:cancion )?anterior|"
+                    r"(?:pon|reproduce) la anterior(?: cancion)?|previous)", t):
+        return I("media", "Pista anterior", op="previous")
+
+    # --- volumen
+    m = re.fullmatch(r"(?:(?:sube|baja|pon|ajusta|cambia|deja)(?: el)? volumen|volumen)\s+(?:a|al|en|hasta(?: el)?)\s+" + NUM_RE +
+                     r"(?:\s*(?:%|por ?ciento))?", t)
+    if m and num(m.group(1)) is not None:
+        n = max(0, min(100, num(m.group(1))))
+        return I("volume", f"Volumen al {n} %", value=n)
+    m = re.fullmatch(r"(sube|subir|aumenta|mas|baja|bajar|reduce|disminuye|menos)(?: el| un poco el| un poco)? (?:volumen|sonido)(?: un poco| mas)?"
+                     r"(?: (?:en )?" + NUM_RE + r"(?:\s*(?:%|por ?ciento|puntos))?)?", t)
+    if m:
+        up = m.group(1) in ("sube", "subir", "aumenta", "mas")
+        n = num(m.group(2)) if m.group(2) else 10
+        return I("volume", ("Subir" if up else "Bajar") + f" el volumen {n} %", value=("+" if up else "-") + str(n))
+    if re.fullmatch(r"(?:(?:pon|sube|subir)(?: el)? volumen (?:a tope|al maximo)|volumen (?:a tope|al maximo))", t):
+        return I("volume", "Volumen al 100 %", value=100)
+    m = re.fullmatch(r"(silencia(?:r)?|apaga(?:r)?|mutea(?:r)?|desactiva(?:r)?|activa(?:r)?|enciende|quita(?:r)? el silencio (?:a|al|del))(?: el)? (?:micro|microfono|mic)", t)
+    if m:
+        on = m.group(1).startswith(("activa", "enciende", "quita"))
+        return I("mic", "Activar el micrófono" if on else "Silenciar el micrófono", value=not on)
+    if re.fullmatch(r"(?:silencia(?:r)?(?: el (?:sonido|audio|volumen|equipo))?|silencio|mute|quita(?:r)? el sonido|"
+                    r"sin sonido|mutea)", t):
+        return I("volume", "Silenciar", value="mute")
+    if re.fullmatch(r"(?:activa(?:r)? el sonido|quita(?:r)? el silencio|desilencia|unmute|pon(?: el)? sonido)", t):
+        return I("volume", "Quitar el silencio", value="unmute")
+
+    # --- brillo
+    m = re.fullmatch(r"(?:(?:sube|baja|pon|ajusta|cambia)(?: el)? brillo|brillo)\s+(?:a|al|en|hasta(?: el)?)\s+" + NUM_RE +
+                     r"(?:\s*(?:%|por ?ciento))?", t)
+    if m and num(m.group(1)) is not None:
+        n = max(1, min(100, num(m.group(1))))
+        return I("brightness", f"Brillo al {n} %", value=n)
+    m = re.fullmatch(r"(sube|subir|aumenta|mas|baja|bajar|reduce|menos)(?: el| un poco el)? brillo(?: un poco| de la pantalla)?", t)
+    if m:
+        up = m.group(1) in ("sube", "subir", "aumenta", "mas")
+        return I("brightness", ("Subir" if up else "Bajar") + " el brillo", value="+10" if up else "-10")
+
+    # --- navegador (teclas a la ventana del navegador)
+    BR = [(r"(?:abre |nueva |abrir )?(?:una )?(?:nueva )?pestana(?: nueva)?", "new-tab"),
+          (r"(?:cierra|cerrar|quita)(?: (?:la|esta))? pestana(?: actual)?", "close-tab"),
+          (r"(?:reabre|recupera|vuelve a abrir) la (?:ultima )?pestana(?: cerrada)?", "reopen-tab"),
+          (r"(?:(?:ve a|cambia a|pasa a) )?(?:la )?(?:siguiente pestana|pestana siguiente)", "next-tab"),
+          (r"(?:(?:ve a|cambia a|vuelve a) )?(?:la )?pestana anterior", "prev-tab"),
+          (r"(?:vuelve|volver|ve|ir|regresa)(?: hacia)? atras|atras|(?:vuelve a la |ve a la )?pagina anterior", "back"),
+          (r"(?:ve|ir|avanza)(?: hacia)? adelante|adelante|(?:ve a la )?pagina siguiente", "forward"),
+          (r"(?:recarga(?:r)?|actualiza(?:r)?|refresca(?:r)?)(?: la (?:pagina|web))?", "reload"),
+          (r"(?:baja|bajar|desplazate hacia abajo|desplaza hacia abajo|scroll abajo|mas abajo|hacia abajo)(?: la pagina)?(?: un poco)?", "scroll-down"),
+          (r"(?:sube|subir|desplazate hacia arriba|desplaza hacia arriba|scroll arriba|mas arriba|hacia arriba)(?: la pagina)?(?: un poco)?", "scroll-up"),
+          (r"(?:ve |ir |vuelve )?al (?:principio|inicio) de la pagina|arriba del todo", "top"),
+          (r"(?:ve |ir )?al final de la pagina|abajo del todo", "bottom"),
+          (r"(?:acerca(?:r)?|amplia(?:r)?|mas grande|zoom mas)(?: la pagina)?", "zoom-in"),
+          (r"(?:aleja(?:r)?|reduce(?: la pagina)?|mas pequeno|zoom menos)", "zoom-out")]
+    for rx, op in BR:
+        if re.fullmatch(rx, t):
+            return I("browser", BROWSER_LABELS[op], op=op)
+    m = re.fullmatch(r"busca\s+(.+?)\s+en (?:la|esta) pagina", t)
+    if m:
+        return I("browser", f"Buscar «{q(m)}» en la página", op="find", value=q(m))
+    m = re.fullmatch(r"(?:busca(?:r)?|buscame|googlea|investiga)\s+(.+?)(?:\s+en\s+(google|wikipedia|amazon|github|duckduckgo|google maps|maps|mapas|internet|la web))?", t)
+    if m:
+        eng = m.group(2) if m.group(2) and m.group(2) not in ("internet", "la web") else "google"
+        return I("url", f"Buscar «{q(m)}» en " + {"google": "Google", "wikipedia": "Wikipedia", "amazon": "Amazon",
+                 "github": "GitHub", "duckduckgo": "DuckDuckGo"}.get(eng, "Google Maps"),
+                 url=SEARCH[eng].format(urllib.parse.quote_plus(q(m))))
+    m = re.fullmatch(r"(?:como (?:llego|ir) a|llevame a|ruta (?:a|hasta))\s+(.+)", t)
+    if m:
+        return I("url", f"Ruta a «{q(m)}»", url="https://www.google.com/maps/dir/?api=1&destination=" + urllib.parse.quote_plus(q(m)))
+
+    # --- preguntas que se contestan aquí
+    if re.fullmatch(r"(?:que hora es|(?:me dices |dime )?la hora|que horas son|hora)", t):
+        return I("say", "La hora", what="hora")
+    if re.fullmatch(r"(?:que dia es(?: hoy)?|a que (?:dia|fecha) estamos(?: hoy)?|(?:dime )?la fecha(?: de hoy)?|que fecha es(?: hoy)?)", t):
+        return I("say", "La fecha", what="fecha")
+
+    # --- tareas («recuérdame …» sin hora: tarea con fecha si dice hoy/mañana/pasado mañana)
+    m = re.fullmatch(r"(?:(?:anade|apunta|crea|anota|pon)(?: una)?(?: nueva)? tarea(?: de| para| que)?|apunta(?:me)?|anota(?:me)?|"
+                     r"recuerdame(?: que)?|no me dejes olvidar(?: que)?)\s+(.+?)(?:\s+(hoy|manana|pasado manana|esta tarde|esta noche))?", t)
+    if m and not re.search(r"\b(?:a las|en \d|dentro de)\b", m.group(1)):
+        when = {"hoy": 0, "esta tarde": 0, "esta noche": 0, "manana": 1, "pasado manana": 2}.get(m.group(2) or "")
+        due = time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400 * when)) if when is not None else None
+        return I("task", f"Nueva tarea: {q(m)}" + (f" ({o[m.start(2):m.end(2)]})" if due else ""), text=q(m)[:1].upper() + q(m)[1:], due=due)
+
+    # --- energía: nunca directo; abre el menú con la opción marcada (Intro o clic para confirmar)
+    PW = [(r"(?:apaga(?:r)?|apagame)(?: el (?:equipo|ordenador|portatil|pc|sistema)| todo)?|apagado", "apagar", "Apagar"),
+          (r"(?:reinicia(?:r)?|reiniciame)(?: el (?:equipo|ordenador|portatil|pc|sistema))?", "reiniciar", "Reiniciar"),
+          (r"(?:suspende(?:r)?|duerme|a dormir|pon a dormir)(?: el (?:equipo|ordenador|portatil|pc))?", "suspender", "Suspender"),
+          (r"hiberna(?:r)?(?: el (?:equipo|ordenador|portatil|pc))?", "hibernar", "Hibernar"),
+          (r"(?:cierra(?:r)?|sal de|salir de)(?: la)? sesion|desconectate", "salir", "Cerrar sesión")]
+    for rx, key, lab in PW:
+        if re.fullmatch(rx, t):
+            return I("power", f"{lab} (confírmalo en el menú)", value=key)
+
+    # --- escritorio
+    if re.fullmatch(r"(?:haz(?: una)?|hazme(?: una)?|toma(?: una)?|saca(?: una)?)? ?captura(?: de pantalla)?|pantallazo|captura la pantalla", t):
+        return I("screenshot", "Captura de pantalla")
+    if re.fullmatch(r"(?:recorta|captura) (?:una )?(?:zona|region|parte de la pantalla)", t):
+        return I("screenshot", "Recortar una zona", region=True)
+    if re.fullmatch(r"bloquea(?:r)?(?: (?:la pantalla|el (?:equipo|ordenador|portatil|pc)|la sesion))?", t):
+        return I("lock", "Bloquear la pantalla")
+    m = re.fullmatch(r"(activa(?:r)?|pon(?:er)?|enciende|quita(?:r)?|desactiva(?:r)?|apaga)?(?: el)? (?:modo )?no molestar"
+                     r"(?: (?:durante|por|una?) " + NUM_RE + r" (minutos?|horas?))?", t) if "molestar" in t else None
+    if m:
+        on = not (m.group(1) or "").startswith(("quita", "desactiva", "apaga"))
+        mins = (num(m.group(2)) or 0) * (60 if (m.group(3) or "").startswith("hora") else 1) if m.group(2) else None
+        return I("dnd", ("Activar" if on else "Desactivar") + " No molestar" + (f" {mins} min" if mins else ""), value=on, minutes=mins)
+    m = re.fullmatch(r"(?:cambia(?:r)?|ve|vete|ir|pasa|salta|muevete|llevame|vamos)(?: me)? (?:al|a el|a)(?: espacio| escritorio| escrito(?: yo)?)?(?: de trabajo)?"
+                     r"(?: numero)? " + NUM_RE, t) or re.fullmatch(r"(?:escritorio|espacio)(?: de trabajo)?(?: numero)? " + NUM_RE, t)
+    if m and num(m.group(1)) and 1 <= num(m.group(1)) <= 20:
+        n = num(m.group(1))
+        return I("workspace", f"Ir al escritorio {n}", value=n)
+    m = re.fullmatch(r"(?:mueve|manda|lleva|envia)(?: (?:la|esta) ventana| esto)? al? (?:espacio|escritorio) " + NUM_RE, t)
+    if m and num(m.group(1)):
+        n = num(m.group(1))
+        return I("window", f"Mover la ventana al escritorio {n}", op="move", workspace=n)
+    WIN = [(r"(?:cierra|cerrar|quita)(?: (?:la|esta))? (?:ventana|aplicacion|app)(?: actual| activa)?", "close", "Cerrar la ventana"),
+           (r"(?:pon(?: la ventana)? en |modo )?pantalla completa(?: la ventana)?", "fullscreen", "Pantalla completa"),
+           (r"maximiza(?:r)?(?: (?:la|esta) ventana)?", "maximize", "Maximizar la ventana"),
+           (r"minimiza(?:r)?(?: (?:la|esta) ventana)?", "minimize", "Minimizar la ventana"),
+           (r"(?:haz flotar|pon flotante|flota)(?: (?:la|esta) ventana)?", "float", "Ventana flotante"),
+           (r"fija(?:r)? (?:la|esta) ventana", "pin", "Fijar la ventana")]
+    for rx, op, lab in WIN:
+        if re.fullmatch(rx, t):
+            return I("window", lab, op=op)
+    if re.fullmatch(r"(?:(?:pon(?: el)?|cambia(?: el)?|siguiente) fondo(?: de pantalla)?(?: siguiente)?|fondo siguiente|"
+                    r"cambia(?: el)? fondo de pantalla|otro fondo|nuevo fondo)", t):
+        return I("wallpaper", "Siguiente fondo", value="next")
+    if re.fullmatch(r"(?:fondo|pon el fondo) anterior", t):
+        return I("wallpaper", "Fondo anterior", value="prev")
+    if re.fullmatch(r"(?:pon(?: un)?|elige(?: un)?) fondo (?:al azar|aleatorio)", t):
+        return I("wallpaper", "Fondo al azar", value="random")
+    m = re.fullmatch(r"(?:pon|activa|enciende|usa|cambia a|cambia al)(?: el)? (?:modo|tema) (oscuro|claro|automatico|noche)", t)
+    if m:
+        v = {"noche": "oscuro", "automatico": "auto"}.get(m.group(1), m.group(1))
+        return I("set", f"Tema {v}", key="themeMode", value=v)
+    m = re.fullmatch(r"(?:pon(?:me)?|crea|activa)(?: un)? (?:temporizador|alarma|cuenta atras)(?: de)? " + NUM_RE + r" (minutos?|segundos?|horas?)(?: para (.+))?", t)
+    if m and num(m.group(1)):
+        n = num(m.group(1)); u = m.group(2)
+        mins = n * 60 if u.startswith("hora") else n / 60 if u.startswith("seg") else n
+        return I("timer", f"Temporizador de {n} {u}", minutes=round(mins, 2), what=q(m, 3) if m.group(3) else "")
+    m = re.fullmatch(r"(activa|pon|quita|desactiva)(?: la)? cafeina", t)
+    if m:
+        on = m.group(1) in ("activa", "pon")
+        return I("caffeine", ("Activar" if on else "Desactivar") + " la cafeína", value=on)
+    m = re.fullmatch(r"(activa|entra en|pon|quita|desactiva|sal del?)(?: el)? modo (?:sin distracciones|concentracion|enfoque)", t)
+    if m:
+        on = m.group(1) in ("activa", "entra en", "pon")
+        return I("focus", ("Entrar en" if on else "Salir del") + " modo sin distracciones", value=on)
+
+    # --- crear una carpeta: «crea una carpeta llamada Pruebas en el escritorio»
+    m = re.fullmatch(r"(?:crea(?:me)?|crear|haz(?:me)?|hacer|genera|anade|agrega)\s+(?:una\s+)?(?:nueva\s+)?carpeta(?:\s+nueva)?"
+                     r"(?:\s+(?:llamada|que se llame|que se llama|con (?:el )?nombre(?: de)?|de nombre|titulada))?\s+(.+?)"
+                     r"(?:\s+(?:en|dentro de|dentro)\s+(?:la carpeta\s+(?:de\s+)?)?(?:el |la |mi |mis |tu |los |las )?(" + "|".join(sorted(PLACES, key=len, reverse=True)) + r"))?", t)
+    if m and not re.match(r"(?:en|dentro|con|de|que|llamada)\b", m.group(1)):
+        name = re.sub(r"[/\\]+", " ", q(m, 1)).strip(" .,;:¿?¡!\"'«»“”")[:80].strip()
+        if name:
+            where = m.group(2) or ""
+            return I("mkdir", f"Crear la carpeta «{name}»" + (f" en {PLACES[where] or 'tu carpeta personal'}" if where else ""),
+                     name=name, where=PLACES.get(where, ""), path=(where + "/" if where in PLACES and PLACES[where] else "~/") + name)
+
+    # --- crear un archivo vacío: «crea un archivo de texto llamado notas en documentos»
+    m = re.fullmatch(r"(?:crea(?:me)?|crear|haz(?:me)?|hacer|genera|anade|agrega)\s+(?:un\s+)?(?:nuevo\s+)?(?:archivo|fichero|documento)(?:\s+(?:de texto|vacio|en blanco|nuevo))*"
+                     r"(?:\s+(?:llamado|que se llame|que se llama|con (?:el )?nombre(?: de)?|de nombre|titulado))?\s+(.+?)"
+                     r"(?:\s+(?:en|dentro de|dentro)\s+(?:la carpeta\s+(?:de\s+)?)?(?:el |la |mi |mis |tu |los |las )?(" + "|".join(sorted(PLACES, key=len, reverse=True)) + r"))?", t)
+    if m and not re.match(r"(?:en|dentro|con|de|que|llamado)\b", m.group(1)) and m.group(1) not in ("nuevo", "vacio", "en blanco", "de texto"):
+        raw_name = re.sub(r"[/\\]+", " ", q(m, 1)).strip(" .,;:¿?¡!\"'«»“”")[:80].strip()
+        name, ext = file_query(raw_name)
+        name = re.sub(r"\s+", " ", name).strip()
+        if name:
+            name = name if "." in name.strip(".") else f"{name}.{ext or 'txt'}"
+            where = m.group(2) or ""
+            return I("mkfile", f"Crear el archivo «{name}»" + (f" en {PLACES[where] or 'tu carpeta personal'}" if where else ""),
+                     name=name, where=PLACES.get(where, ""), path=(where + "/" if where in PLACES and PLACES[where] else "~/") + name)
+
+    # --- el navegador con una página: «abre el navegador en YouTube», «abre Chrome y ve a github.com»
+    m = re.fullmatch(r"(?:(?:abre(?:me)?|abrir|lanza|inicia|arranca|ve a|ir a|entra en|llevame a)\s+)?(?:el |mi )?"
+                     r"(?:navegador|google chrome|chrome|firefox|brave|chromium|internet)\s+(en|con|y ve a|y abre|y entra en|e ir a|y busca|y buscame)\s+(.+)", t)
+    if m:
+        what, wo = m.group(2), q(m, 2)
+        what = re.sub(r"^(?:(?:la )?pagina(?: web)?(?: de| del)? |(?:la )?web(?: de| del)? |el sitio(?: de| del)? |la direccion )", "", what)
+        wo = wo[len(wo) - len(what):]
+        if not m.group(1).startswith("y busca"):
+            w = web_target(what, wo)
+            if w:
+                return I("url", f"Abrir {w[0]}", url=w[1])
+            if " " not in what and re.fullmatch(r"[a-z0-9\-]{3,}", what):
+                return I("url", f"Abrir {wo}", url=f"https://www.{what}.com")
+        return I("url", f"Buscar «{wo}» en Google", url=SEARCH["google"].format(urllib.parse.quote_plus(wo)))
+
+    # --- abrir algo (vista del shell, web o app)
+    m = re.fullmatch(r"(?:abre(?:me)?|abrir|lanza|ejecuta|inicia|arranca|muestra(?:me)?|ensename|ve a|ir a|entra en|llevame a)\s+(.+)", t)
+    if m:
+        what, wo = m.group(1), q(m)
+        what = re.sub(r"^(?:la app(?:licacion)? |el programa |la web(?: de)? |la pagina(?: de)? |el sitio(?: de)? )", "", what)
+        wo = wo[len(wo) - len(what):]
+        if what in VIEWS:
+            v = VIEWS[what]
+            return I("ia" if v == "@ia" else "view", f"Abrir {wo}", value=v)
+        if (w := web_target(what, wo)):
+            return I("url", f"Abrir {w[0]}", url=w[1])
+        if what in APPS:
+            return I("launch", f"Abrir {wo}", app=APPS[what])
+        return I("launch", f"Abrir {wo}", app=wo, guess_url="https://www." + re.sub(r"[^a-z0-9\-]", "", what.replace("ñ", "n")) + ".com")
+
+    # --- «pon X» sin decir dónde: música en el servicio de Ajustes
+    m = re.fullmatch(r"(?:reproduce(?:me)?|pon(?:me)?|(?:me )?pones|toca|quiero escuchar)\s+(?:la cancion |el tema |musica de |algo de |la musica de )?(.{2,})", t)
+    if m and not re.match(r"(?:el|la|los|las|un|una)? ?(?:volumen|brillo|fondo|modo|temporizador|alarma|pantalla)\b", m.group(1)):
+        svc = music_service("", s)
+        return I("play", f"Reproducir «{q(m)}» en {SVC_NAMES[svc]}", query=q(m), service=svc)
+    return I("unknown", f"Preguntar a la IA: «{o}»", text=o, wake=is_wake)
+
+# ---------------------------------------------------------------- ejecutar
+def run(cmd, timeout=20, **kw):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **kw)
+    except Exception as e:
+        return subprocess.CompletedProcess(cmd, 127, "", str(e))
+
+def open_url(url, dry=False):
+    over = os.environ.get("HQ_VOICE_OPEN")
+    cmd = (shlex.split(over) if over else ["xdg-open"]) + [url]
+    if dry:
+        return cmd
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return cmd
+
+def yt_id(query):
+    """id del primer resultado de YouTube: yt-dlp, o la página de resultados; ("", cómo)."""
+    if os.environ.get("HQ_VOICE_NO_NET"):
+        return "", "sin red"
+    if shutil.which("yt-dlp"):
+        r = run(["yt-dlp", "--no-warnings", "--no-playlist", "--get-id", "--default-search", "ytsearch", "ytsearch1:" + query], timeout=25)
+        vid = (r.stdout or "").strip().splitlines()[:1]
+        if r.returncode == 0 and vid and re.fullmatch(r"[\w-]{11}", vid[0]):
+            return vid[0], "yt-dlp"
+    try:
+        req = urllib.request.Request("https://www.youtube.com/results?hl=es&search_query=" + urllib.parse.quote_plus(query),
+                                     headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0",
+                                              "Accept-Language": "es-ES,es;q=0.9", "Cookie": "SOCS=CAI; CONSENT=YES+1"})
+        html = urllib.request.urlopen(req, timeout=10).read(3_000_000).decode("utf-8", "replace")
+        m = re.search(r'"videoRenderer":\{"videoId":"([\w-]{11})"', html) or re.search(r'"videoId":"([\w-]{11})"', html)
+        if m:
+            return m.group(1), "página de resultados"
+    except Exception:
+        pass
+    return "", "búsqueda"
+
+def spotify_running():
+    r = run(["playerctl", "-l"], timeout=3)
+    return "spotify" in (r.stdout or "").lower()
+
+def play(query, service="youtube", dry=False):
+    """Abre la primera canción/vídeo de «query»: YouTube (watch?v=… arranca sola), YouTube Music o Spotify."""
+    if service == "spotify":
+        uri = "spotify:search:" + urllib.parse.quote(query)
+        if not dry and spotify_running() and shutil.which("dbus-send"):
+            run(["dbus-send", "--print-reply", "--dest=org.mpris.MediaPlayer2.spotify", "/org/mpris/MediaPlayer2",
+                 "org.mpris.MediaPlayer2.Player.OpenUri", f"string:{uri}"], timeout=5)
+            return {"ok": True, "url": uri, "how": "MPRIS", "msg": "Abierto en Spotify"}
+        if not shutil.which("spotify") and not dry:
+            url = "https://open.spotify.com/search/" + urllib.parse.quote(query)
+            return {"ok": True, "url": url, "how": "web", "cmd": open_url(url), "msg": "Abierto en Spotify (web)"}
+        return {"ok": True, "url": uri, "how": "uri", "cmd": open_url(uri, dry), "msg": "Abierto en Spotify"}
+    vid, how = ("", "prueba en seco") if dry else yt_id(query)
+    host = "https://music.youtube.com" if service == "music" else "https://www.youtube.com"
+    if vid:
+        url = f"{host}/watch?v={vid}"
+    else:
+        url = (f"{host}/search?q=" if service == "music" else f"{host}/results?search_query=") + urllib.parse.quote_plus(query)
+    return {"ok": True, "url": url, "id": vid, "how": how, "cmd": open_url(url, dry),
+            "msg": "Reproduciendo en " + SVC_NAMES.get(service, "YouTube") if vid else "Abrí la búsqueda en " + SVC_NAMES.get(service, "YouTube")}
+
+def hyprj(*args):
+    r = run(["hyprctl", *args, "-j"], timeout=4)
+    try:
+        return json.loads(r.stdout or "null")
+    except Exception:
+        return None
+
+def is_browser(c):
+    cl = ((c or {}).get("class") or "").lower() + " " + ((c or {}).get("initialClass") or "").lower()
+    return any(b in cl for b in BROWSERS)
+
+def browser(op, value="", dry=False):
+    """Teclas al navegador: si la ventana con foco no es un navegador, enfoca el último usado."""
+    if op == "search":
+        return {"ok": True, "cmd": open_url(SEARCH["google"].format(urllib.parse.quote_plus(value)), dry), "msg": "Hecho"}
+    if op == "open":
+        v = value.strip()
+        url = v if re.match(r"^[a-z]+://", v) else SITES.get(fold(v)) or ("https://" + v if "." in v else "https://www." + re.sub(r"\W", "", fold(v)) + ".com")
+        return {"ok": True, "url": url, "cmd": open_url(url, dry), "msg": "Hecho"}
+    if op not in BROWSER_KEYS and op != "find":
+        return {"ok": False, "msg": f"No sé hacer «{op}» en el navegador"}
+    keys = BROWSER_KEYS.get(op) or ["-M", "ctrl", "-k", "f", "-m", "ctrl", "-s", "150", value]
+    if op == "find" and value:
+        keys = ["-M", "ctrl", "-k", "f", "-m", "ctrl", "-s", "200", "--", value]
+    plan = {"keys": keys}
+    if dry:
+        return {"ok": True, "dry": True, "wtype": ["wtype"] + keys}
+    act = hyprj("activewindow")
+    if not is_browser(act):
+        cands = sorted((c for c in (hyprj("clients") or []) if is_browser(c)), key=lambda c: c.get("focusHistoryID", 99))
+        if not cands:
+            return {"ok": False, "msg": "No hay ningún navegador abierto"}
+        run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{cands[0]["address"]}" }})'], timeout=4)
+        time.sleep(0.25)
+        plan["focused"] = cands[0].get("class")
+    if not shutil.which("wtype"):
+        return {"ok": False, "msg": "Falta wtype para mandar teclas al navegador"}
+    time.sleep(0.12)                       # que se suelten las teclas del atajo
+    r = run(["wtype"] + keys, timeout=10)
+    return {"ok": r.returncode == 0, "msg": "Hecho" if r.returncode == 0 else "No pude mandar las teclas (wtype)", **plan}
+
+def hf_ai(actions):
+    """Acciones validadas de hq-ai (con deshacer); las pidió el usuario por voz, así que no hay tarjeta de aprobación."""
+    r = run([str(ROOT / "scripts/hq-ai"), "apply", json.dumps(actions, ensure_ascii=False)], timeout=60)
+    try:
+        j = json.loads(r.stdout or "{}")
+    except Exception:
+        j = {}
+    if j.get("error") or (r.returncode != 0 and not j):
+        return {"ok": False, "msg": j.get("error") or (r.stderr or "hq-ai falló").strip().splitlines()[-1][:160]}
+    errs = j.get("errors") or []
+    if not j.get("labels") and not errs:
+        return {"ok": False, "msg": "No pude hacerlo (¿existe esa app o ventana?)"}
+    return {"ok": not errs, "msg": "; ".join(errs) if errs else "; ".join(j.get("results") or []) or "Hecho", "undo": j.get("undo")}
+
+def ask_ai(text):
+    r = run(QS + ["ipc", "call", "sidepanel", "ask", text], timeout=8)
+    if r.returncode != 0:
+        return {"ok": False, "msg": "No pude abrir el asistente"}
+    return {"ok": True, "msg": "Se lo pregunté al asistente"}
+
+READ_MAX = 2 * 1024 * 1024        # «lee <archivo>»: más grande no se abre (un registro enorme no es para leerlo así)
+TEXT_MIME = re.compile(r"^(text/|application/(json|xml|x-empty|javascript|x-shellscript|toml|yaml|x-yaml|sql)|inode/x-empty)")
+
+def file_hits(query, ext=""):
+    """Archivos que se pueden enseñar (file_ok de hq-ai: nada oculto ni credenciales), los más parecidos primero."""
+    h = hfai()
+    words = h.file_words(query) or [w for w in re.findall(r"[\w.\-]+", fold(query)) if len(w) >= 2][:3]
+    rows = h.find_files(" ".join(words), ext) or []
+    out = []
+    for r in rows:
+        p = h.file_ok(r.split(" · ")[0])
+        if p and os.path.isfile(p) and p not in out:
+            out.append(p)
+    return out, words
+
+def spot_query(query, ext, words=None):
+    """Lo que se escribe en Spotlight «/»: busca el texto tal cual (fd -F), así que va la palabra más distintiva."""
+    words = words if words is not None else (hfai().file_words(query) or [query])
+    return "/" + (max(words, key=len) if words else query)
+
+def pick_file(query, hits):
+    """El archivo de «lee <x>» si no hay duda: uno solo, o uno cuyo nombre (con o sin extensión) es justo lo dicho."""
+    if len(hits) == 1:
+        return hits[0]
+    f = fold(query).strip()
+    same = [p for p in hits if fold(pathlib.Path(p).name) == f or fold(pathlib.Path(p).stem) == f]
+    return same[0] if len(same) == 1 else None
+
+def reader_cmd(path):
+    """kitty flotante (clase hq-lector, regla en rules.lua) con bat; sin bat, less."""
+    view = 'bat --paging=always --style=plain --color=always -- "$1"' if shutil.which("bat") else 'less -R -- "$1"'
+    return ["kitty", "--class", "hq-lector", "--title", pathlib.Path(path).name, "sh", "-c", view, "sh", path]
+
+def read_file(query, ext="", dry=False):
+    hits, words = file_hits(query, ext)
+    if not hits:
+        return {"ok": False, "msg": f"No encontré «{query}»"}
+    p = pick_file(query, hits)
+    if not p:
+        return find_file(query, ext, dry, words, msg=f"Hay {len(hits)} parecidos: elige uno")
+    size = os.path.getsize(p)
+    mime = run(["file", "--mime-type", "-b", p], timeout=4).stdout.strip()
+    if size > READ_MAX:
+        return {"ok": False, "msg": f"{pathlib.Path(p).name} es muy grande para leerlo así ({hfai().human_size(size)})", "path": p}
+    if mime and not TEXT_MIME.match(mime):
+        return {"ok": False, "msg": f"{pathlib.Path(p).name} no es de texto ({mime})", "path": p}
+    cmd = reader_cmd(p)
+    if not dry:
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return {"ok": True, "msg": "Abierto: " + pathlib.Path(p).name, "path": p, "cmd": cmd, **({"dry": True} if dry else {})}
+
+def find_file(query, ext="", dry=False, words=None, msg="Mira los resultados"):
+    sq = spot_query(query, ext, words)
+    cmd = QS + ["ipc", "call", "shell", "openWith", "spotlight", sq]
+    if not dry:
+        run(cmd, timeout=6)
+    return {"ok": True, "msg": msg, "spotlight": sq, "cmd": cmd, **({"dry": True} if dry else {})}
+
+# ---------------------------------------------------------------- IA local (lo que las reglas no entienden)
+# El modelo solo elige un id de esta lista y un valor de texto; la plantilla lo convierte en una frase de las de serie
+# y esa frase pasa otra vez por parse(): la IA no tiene un camino propio para ejecutar nada.
+ORDENES = {
+    "reproducir": ("poner, escuchar o ver música o un vídeo (también «en YouTube»); valor: qué (canción, artista, género, "
+                   "ambiente)", "pon {v}"),
+    "buscar_youtube": ("solo si pide BUSCAR en YouTube (ver resultados, sin reproducir); valor: qué", "busca {v} en youtube"),
+    "abrir_app": ("abrir una aplicación del equipo; valor: su nombre o lo que es (navegador, editor de código, terminal, archivos…)", "abre {v}"),
+    "abrir_web": ("abrir una página web; valor: el sitio (youtube, gmail, github, elpais.com…)", "abre {v}"),
+    "buscar_web": ("buscar algo en internet; valor: qué", "busca {v}"),
+    "buscar_archivo": ("encontrar un archivo o documento del usuario; valor: palabras de su nombre", "busca el archivo {v}"),
+    "leer_archivo": ("ver o leer el contenido de un archivo; valor: palabras de su nombre", "lee el archivo {v}"),
+    "subir_volumen": ("subir el volumen", "sube el volumen"),
+    "bajar_volumen": ("bajar el volumen", "baja el volumen"),
+    "poner_volumen": ("poner el volumen a un porcentaje; valor: el número", "volumen al {v} por ciento"),
+    "silenciar": ("silenciar el sonido", "silencia"),
+    "pausa": ("pausar la música o el vídeo", "pausa"),
+    "seguir": ("reanudar la música o el vídeo", "sigue"),
+    "siguiente": ("siguiente canción", "siguiente cancion"),
+    "anterior": ("canción anterior", "cancion anterior"),
+    "captura": ("captura de pantalla", "haz una captura de pantalla"),
+    "bloquear": ("bloquear la pantalla", "bloquea la pantalla"),
+    "cerrar_ventana": ("cerrar la ventana activa", "cierra la ventana"),
+    "escritorio": ("ir a un escritorio o espacio de trabajo; valor: el número", "ve al escritorio {v}"),
+    "temporizador": ("temporizador o alarma; valor: minutos (número)", "pon un temporizador de {v} minutos"),
+    "tarea": ("apuntar una tarea o un recordatorio; valor: el texto de la tarea", "añade una tarea {v}"),
+    "modo_oscuro": ("tema oscuro", "pon el modo oscuro"),
+    "modo_claro": ("tema claro", "pon el modo claro"),
+    "no_molestar": ("activar no molestar", "activa el modo no molestar"),
+    "hora": ("decir la hora", "que hora es"),
+    "fecha": ("decir qué día es", "que dia es hoy"),
+    "orden_propia": ("una de las órdenes propias del usuario (lista abajo); valor: su frase exacta", "{v}"),
+    "ninguna": ("nada de lo anterior: preguntas, charla o algo que no está en la lista (borrar, instalar, mover o cambiar "
+                "archivos, comandos de terminal…)", None),
+}
+AI_SYSTEM = ("Interpretas órdenes de voz de un escritorio Linux en español. La frase viene del reconocedor de voz y puede "
+             "tener errores. Elige UNA orden de la lista y su valor (texto corto, en el idioma de la frase; vacío si la orden "
+             "no lleva valor). Si la frase no pide claramente una de estas órdenes, elige «ninguna». Nunca inventes órdenes.\n")
+
+def ai_model(s):
+    if s.get("voiceLocalModel"):
+        return str(s["voiceLocalModel"])
+    if s.get("aiProvider") == "ollama" and s.get("aiModel"):
+        return str(s["aiModel"])
+    if s.get("aiFallbackProvider") == "ollama" and s.get("aiFallbackModel"):   # el mismo que el respaldo: uno cargado
+        return str(s["aiFallbackModel"])
+    return "gemma4:e4b"
+
+def ai_endpoint(s):
+    """El Ollama de este equipo: aiEndpoint solo si es local; si no, el de siempre. Las órdenes de voz no salen de aquí."""
+    ep = (s.get("aiEndpoint") or "") if s.get("aiProvider") == "ollama" else ""
+    host = (urllib.parse.urlsplit(ep).hostname or "").lower() if ep else ""
+    return ep.rstrip("/") if host in ("localhost", "::1") or host.startswith("127.") else "http://localhost:11434"
+
+def ai_post(ep, path, body, timeout):
+    req = urllib.request.Request(ep + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+def ai_loaded(ep, model):
+    try:
+        req = urllib.request.Request(ep + "/api/ps")
+        with urllib.request.urlopen(req, timeout=1) as r:
+            return any(m.get("name") == model or m.get("model") == model for m in json.loads(r.read()).get("models") or [])
+    except Exception:
+        return False
+
+def ai_ctx(s):
+    # el mismo num_ctx que hq-ai (aiOllamaCtx): con otro, Ollama volvería a cargar el modelo en cada orden
+    return int(s.get("aiOllamaCtx") or 16384)
+
+def ai_cloud(s):
+    """¿Las órdenes van primero a OpenCode? Con OpenCode de proveedor, sin modelo de voz propio (voiceLocalModel) ni
+    modo local: la gráfica queda libre y Ollama solo carga si OpenCode falla (p. ej. cuota gratuita agotada)."""
+    return s.get("aiProvider") == "opencode" and not s.get("voiceLocalModel") and not s.get("aiLocalOnly")
+
+def ai_warm(s=None):
+    """hq-voice warm: carga el modelo mientras hablas (hq-dictate record --command), para que la respuesta no espere."""
+    s = s or settings()
+    if s.get("voiceLocalAI") is False or ai_cloud(s):
+        return
+    try:
+        ai_post(ai_endpoint(s), "/api/generate", {"model": ai_model(s), "keep_alive": "30m", "options": {"num_ctx": ai_ctx(s)}}, 90)
+    except Exception:
+        pass
+
+def oc_choose(text, s, system, ids, timeout=None):
+    """La misma elección por OpenCode (hq-ai opencode_generate: sin sesión ni herramientas) → (orden, valor, ms, None),
+    o None si falla o no da un JSON válido: entonces sigue Ollama."""
+    t0 = time.time()
+    try:
+        h = hfai()
+        prompt = (system + '\n\nResponde SOLO con un objeto JSON {"orden": "<una de la lista>", "valor": "<texto>"}, '
+                  "sin explicaciones ni nada más.\n\nFrase: " + text)
+        raw = h.opencode_generate(prompt, h.opencode_model(dict(s, aiModel=s.get("aiModelQuick") or s.get("aiModel"))), timeout or 8)
+        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+        orden, valor = str(j.get("orden") or "ninguna"), str(j.get("valor") or "").strip()
+    except Exception:
+        return None
+    return (orden if orden in ids else "ninguna"), valor, round((time.time() - t0) * 1000), None
+
+def ai_choose(text, s, model=None, timeout=None):
+    """→ (orden, valor, ms, error). timeout por defecto: 3 s con el modelo cargado; 15 s si hay que cargarlo.
+    Con OpenCode de proveedor (ai_cloud) y sin --model, primero OpenCode (8 s)."""
+    own = [str(c.get("phrase")) for c in s.get("voiceCommands") or [] if isinstance(c, dict) and c.get("phrase")]
+    lines = [f"- {k}: {d}" for k, (d, _) in ORDENES.items() if k != "orden_propia" or own]
+    system = AI_SYSTEM + "\n".join(lines) + (("\nÓrdenes propias: " + " · ".join(f"«{p}»" for p in own)) if own else "")
+    ids = [k for k in ORDENES if k != "orden_propia" or own]
+    if ai_cloud(s) and not model and (r := oc_choose(text, s, system, ids, timeout)):
+        return r
+    ep, model = ai_endpoint(s), model or ai_model(s)
+    if timeout is None:
+        timeout = 3 if ai_loaded(ep, model) else 15
+    body = {"model": model, "stream": False, "think": False, "keep_alive": "30m",
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
+            "format": {"type": "object", "properties": {"orden": {"type": "string", "enum": ids}, "valor": {"type": "string"}},
+                       "required": ["orden", "valor"]},
+            "options": {"temperature": 0, "num_ctx": ai_ctx(s)}}
+    t0 = time.time()
+    try:
+        j = json.loads(ai_post(ep, "/api/chat", body, timeout)["message"]["content"])
+        orden, valor = str(j.get("orden") or "ninguna"), str(j.get("valor") or "").strip()
+    except Exception as e:
+        return "ninguna", "", round((time.time() - t0) * 1000), type(e).__name__ + ": " + str(e)[:120]
+    return (orden if orden in ids else "ninguna"), valor, round((time.time() - t0) * 1000), None
+
+def ai_intent(orden, valor, s):
+    """La intención de una orden elegida por la IA, ya pasada por parse(); None si no da ninguna orden conocida."""
+    tpl = (ORDENES.get(orden) or (None, None))[1]
+    if not tpl or ("{v}" in tpl and not valor):
+        return None
+    if orden == "orden_propia":
+        own = {fold(str(c.get("phrase"))): str(c.get("phrase")) for c in s.get("voiceCommands") or [] if isinstance(c, dict) and c.get("phrase")}
+        if fold(valor) not in own:
+            return None
+        valor = own[fold(valor)]
+    it = parse(tpl.replace("{v}", valor), s, wake=False)
+    if it["intent"] in ("unknown", "none"):
+        return None
+    return {**it, "via": "ia-local", "ai": {"orden": orden, "valor": valor}}
+
+def local_ai(text, s=None, model=None, timeout=None):
+    """Frase que las reglas no entienden → intención (con "via": "ia-local") o None (ninguna, apagado o error)."""
+    s = s or settings()
+    if s.get("voiceLocalAI") is False or not (text or "").strip():
+        return None
+    orden, valor, _, _ = ai_choose(text, s, model, timeout)
+    return ai_intent(orden, valor, s)
+
+def plan_of(it):
+    """Lo que se haría (en seco): hq-ai apply […], teclas o dirección."""
+    k = it["intent"]
+    if k in ("media",):
+        return {"hq-ai": [{"type": "media", "value": it["op"]}]}
+    if k in ("volume", "brightness", "wallpaper", "workspace", "caffeine", "focus"):
+        return {"hq-ai": [{"type": k, "value": it["value"]}]}
+    if k == "dnd":
+        return {"hq-ai": [{"type": "dnd", "value": it["value"], **({"minutes": it["minutes"]} if it.get("minutes") else {})}]}
+    if k == "window":
+        return {"hq-ai": [{"type": "window", "op": it["op"], "target": "active", **({"workspace": it["workspace"]} if it.get("workspace") else {})}]}
+    if k == "set":
+        return {"hq-ai": [{"type": "set", "key": it["key"], "value": it["value"]}]}
+    if k == "timer":
+        return {"hq-ai": [{"type": "timer", "minutes": it["minutes"], "label": it.get("what") or ""}]}
+    if k == "view":
+        return {"hq-ai": [{"type": "open", "value": it["value"]}]}
+    if k == "launch":
+        return {"hq-ai": [{"type": "launch", "app": it["app"]}]}
+    if k in ("mkdir", "mkfile"):
+        return {"hq-ai": [{"type": k, "path": it["path"]}]}
+    if k == "url":
+        return {"open": open_url(it["url"], dry=True)}
+    if k == "play":
+        return play(it["query"], it["service"], dry=True)
+    if k == "browser":
+        return browser(it["op"], it.get("value", ""), dry=True)
+    if k == "screenshot":
+        return {"run": [str(ROOT / "scripts/hq-capture"), "region" if it.get("region") else "screen"]}
+    if k == "lock":
+        return {"run": [str(ROOT / "scripts/hq-lock")]}
+    if k == "ia":
+        return {"run": QS + ["ipc", "call", "shell", "open", "ia"]}
+    if k == "power":
+        return {"run": QS + ["ipc", "call", "shell", "openWith", "energia", it["value"]]}
+    if k == "mic":
+        return {"run": ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "1" if it["value"] else "0"]}
+    if k == "task":
+        return {"hq-ai": [{"type": "task", "text": it["text"], **({"due": it["due"]} if it.get("due") else {})}]}
+    if k == "say":
+        return {"say": it["what"]}
+    if k == "findfile":
+        return find_file(it["query"], it.get("ext", ""), dry=True)
+    if k == "readfile":
+        return read_file(it["query"], it.get("ext", ""), dry=True)
+    if k == "unknown":
+        return {"ai": it.get("text")}
+    if k == "run":
+        return {"run": ["sh", "-c", it["command"]]}
+    return {}
+
+def execute(it, s=None, no_ai=False):
+    s = s or settings()
+    k = it["intent"]
+    if k == "none":
+        return {"ok": True, "msg": it["label"]}
+    if k == "unknown" and not no_ai:
+        li = local_ai(it.get("text") or "", s)
+        if li:
+            return {**execute(li, s, no_ai=True), "via": "ia-local", "label": li["label"], "intent": li["intent"]}
+    if k == "unknown":
+        if no_ai or s.get("voiceAiFallback", True) is False:
+            return {"ok": False, "msg": "No entendí la orden", "fallback": "ai" if not no_ai else None}
+        return {**ask_ai(it.get("text") or ""), "fallback": "ai"}
+    if k == "play":
+        return play(it["query"], it["service"])
+    if k == "url":
+        open_url(it["url"])
+        return {"ok": True, "msg": "Hecho", "url": it["url"]}
+    if k == "findfile":
+        return find_file(it["query"], it.get("ext", ""))
+    if k == "readfile":
+        return read_file(it["query"], it.get("ext", ""))
+    if k == "browser":
+        return browser(it["op"], it.get("value", ""))
+    if k == "screenshot":
+        time.sleep(0.4)          # que se vaya la píldora
+        subprocess.Popen(plan_of(it)["run"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return {"ok": True, "msg": "Hecho"}
+    if k == "run":                     # orden propia del usuario (voiceCommands): la escribió él en Ajustes
+        subprocess.Popen(["sh", "-c", it["command"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return {"ok": True, "msg": "Hecho"}
+    if k == "say":
+        if it["what"] == "hora":
+            return {"ok": True, "msg": "Son las " + time.strftime("%H:%M")}
+        d = time.localtime()
+        dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+        meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+        return {"ok": True, "msg": f"Hoy es {dias[d.tm_wday]}, {d.tm_mday} de {meses[d.tm_mon - 1]}"}
+    if k == "mic":
+        r = run(plan_of(it)["run"], timeout=4)
+        return {"ok": r.returncode == 0, "msg": ("Micrófono silenciado" if it["value"] else "Micrófono activado") if r.returncode == 0 else "No pude cambiar el micrófono"}
+    if k == "power":
+        r = run(plan_of(it)["run"], timeout=6)
+        return {"ok": r.returncode == 0, "msg": "Confírmalo con Intro" if r.returncode == 0 else "No pude abrir el menú de energía"}
+    if k in ("lock", "ia"):
+        subprocess.Popen(plan_of(it)["run"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return {"ok": True, "msg": "Hecho"}
+    if k == "launch":
+        app = it["app"]
+        if app == "@browser":
+            return _launch_cmd("browser", s)
+        if app == "@editor":
+            return _launch_cmd("textEditor", s)
+        r = hf_ai([{"type": "launch", "app": app}])
+        if not r["ok"] and it.get("guess_url") and " " not in app.strip():
+            open_url(it["guess_url"])      # «abre lavanguardia» → https://www.lavanguardia.com
+            return {"ok": True, "msg": "Abrí " + it["guess_url"].split("//", 1)[1], "url": it["guess_url"]}
+        return r
+    r = hf_ai(plan_of(it)["hq-ai"])
+    if k in ("mkdir", "mkfile") and r["ok"] and r["msg"] == "Hecho":
+        r["msg"] = f"Listo, creé {'la carpeta' if k == 'mkdir' else 'el archivo'} {it['name']}" + (f" en {it['where']}" if it["where"] else " en tu carpeta personal")
+    return r
+
+def _launch_cmd(key, s):
+    cmd = s.get(key) or ""
+    if not cmd:       # sin app elegida aquí: la predeterminada del sistema (Ajustes › Apps predeterminadas)
+        app = "navegador" if key == "browser" else re.sub(r"\.desktop$", "", run(["xdg-mime", "query", "default", "text/plain"]).stdout.strip())
+        return hf_ai([{"type": "launch", "app": app}]) if app else {"ok": False, "msg": "No hay una app predeterminada para eso"}
+    r = run([str(ROOT / "scripts/hq-launch"), cmd], timeout=6)
+    return {"ok": r.returncode == 0, "msg": "Hecho" if r.returncode == 0 else "No pude abrirla"}
+
+TESTS = [
+    "Reproduce Walk de los Foo Fighters desde YouTube.", "Pon Bohemian Rhapsody de Queen en YouTube Music",
+    "Distro, pon Despacito en Spotify", "Oye Distro, pausa la música", "Siguiente canción", "Canción anterior",
+    "Sube el volumen", "Baja el volumen un poco", "Volumen al cincuenta por ciento", "Pon el volumen al 30 %", "Silencia",
+    "Abre YouTube", "Abre elpais punto com", "Abre Firefox", "Busca recetas de paella", "Busca gatos en Wikipedia",
+    "Busca la última de Rosalía en YouTube", "Nueva pestaña", "Cierra la pestaña", "Vuelve atrás", "Recarga la página",
+    "Baja", "Sube la página", "Haz una captura de pantalla", "Bloquea la pantalla", "Activa el modo no molestar",
+    "Cambia al escritorio tres", "Cierra la ventana", "Fondo siguiente", "Sube el brillo", "Pon un temporizador de 10 minutos para el té",
+    "Abre los ajustes", "Pon el modo oscuro", "Apaga el equipo", "Reinicia el ordenador",
+    "Cierra sesión", "Silencia el micro", "¿Qué hora es?", "Recuérdame llamar a mamá mañana", "Añade una tarea comprar leche",
+    "¿Puedes subir un poco el volumen?", "Pon el volumen a tope", "¿Qué tiempo hará mañana en Sevilla?", "Reproduce", "Llévame a la Puerta del Sol",
+]
+
+# (frase, intención esperada): hq-voice selftest sale con 1 si alguna no da la suya
+SELFTEST = [
+    ("Busca el archivo notas de la reunión", "findfile"), ("¿Dónde está el pdf de la factura?", "findfile"),
+    ("Encuentra el archivo presupuesto", "findfile"), ("Busca los archivos de fotos de la boda", "findfile"),
+    ("Lee el archivo notas.md", "readfile"), ("Enséñame el contenido de todo.txt", "readfile"),
+    ("Léeme el archivo de la lista de la compra", "readfile"), ("Muéstrame lo que pone en config.json", "readfile"),
+    ("Crea una carpeta llamada Pruebas en el escritorio", "mkdir"), ("Crea un archivo de texto llamado notas en documentos", "mkfile"), ("Haz una carpeta Facturas en documentos", "mkdir"),
+    ("Abre el navegador en YouTube", "url"), ("Abre el navegador y ve a github.com", "url"), ("Abre google punto com", "url"),
+    ("Abre YouTube", "url"), ("Abre Firefox", "launch"), ("Sube el volumen", "volume"),
+    ("Busca recetas de paella", "url"), ("Pon Bohemian Rhapsody en YouTube", "play"), ("¿Qué tal estás?", "unknown"),
+]
+
+# Con --ai (necesita Ollama): frases que las reglas no cogen → intención que debe sacar la capa de IA (None: ninguna)
+SELFTEST_AI = [
+    ("Ponme algo de música tranquila en YouTube", "play"), ("Quiero ver qué pone en el archivo de notas", "readfile"),
+    ("Ábreme el editor de código", "launch"), ("Necesito encontrar mi currículum", "findfile"),
+    ("Borra la carpeta de descargas", None), ("¿Qué tal estás?", None),
+]
+
+def selftest(ai=False):
+    bad = 0
+    s = settings()
+    for ph, want in SELFTEST_AI if ai else []:
+        it = local_ai(ph, s, timeout=30)
+        got = it["intent"] if it else None
+        if got != want:
+            bad += 1
+            print(f"FALLA  IA {ph!r}: {got} (esperaba {want})")
+    for k, (_, tpl) in ORDENES.items():
+        if tpl and k != "orden_propia":
+            it = parse(tpl.replace("{v}", "3" if k in ("poner_volumen", "escritorio", "temporizador") else "notas"), s, wake=False)
+            if it["intent"] in ("unknown", "none"):
+                bad += 1
+                print(f"FALLA  plantilla {k!r}: {tpl!r} no la entiende el analizador")
+    for ph, want in SELFTEST:
+        got = parse(ph)["intent"]
+        if got != want:
+            bad += 1
+            print(f"FALLA  {ph!r}: {got} (esperaba {want})")
+    n = len(SELFTEST) + (len(SELFTEST_AI) if ai else 0)
+    print(f"{n - bad}/{n} bien")
+    return bad == 0
+
+# «sí», «venga, adelante», «mejor no»… sueltos contestan a Emma («¿Lo hago?»), no son órdenes (adelante = navegador)
+YESNO = re.compile(r"(?:(?:si|vale|ok|okey|okay|venga|adelante|hazlo|dale|claro|perfecto|genial|bueno|de acuerdo|por supuesto|"
+                   r"sin problema|exacto|eso|no|nop|cancela(?:lo)?|mejor no|no lo hagas|dejalo|olvidalo|ni hablar|espera)\s*)+")
+
+def main(argv):
+    cmd = argv[0] if argv else ""
+    rest = [a for a in argv[1:] if not a.startswith("--")]
+    flags = [a for a in argv[1:] if a.startswith("--")]
+    def opt(name, d=""):
+        for i, a in enumerate(argv):
+            if a == name and i + 1 < len(argv):
+                return argv[i + 1]
+        return d
+    if cmd == "parse":
+        it = parse(" ".join(rest))
+        print(json.dumps({**it, "plan": plan_of(it)}, ensure_ascii=False)); return
+    if cmd == "turn":     # conversación por voz (Dictado.qml): una orden que las reglas conocen se hace ya; si no, a Emma
+        text = " ".join(rest)
+        it = parse(text)
+        if it["intent"] in ("unknown", "none") or YESNO.fullmatch(fold(clean(text))):
+            print(json.dumps({"chat": True})); return
+        # sin vuelta atrás: si es pregunta («¿Cierro la ventana?») o el verbo vino corregido («Cierras…»), que lo decida Emma
+        if (it["intent"] in ("lock", "power") or (it["intent"], it.get("op")) in (("window", "close"), ("browser", "close-tab"))) \
+                and ("?" in text or "¿" in text or parse(text, fix=False) != it):
+            print(json.dumps({"chat": True})); return
+        r = execute(it, no_ai=True)
+        if it["intent"] == "launch" and not r.get("ok"):      # «abre una carpeta nueva»: no es una app; que lo vea Emma en vez de decir un error
+            print(json.dumps({"chat": True})); return
+        print(json.dumps({"chat": False, **it, **r}, ensure_ascii=False)); return
+    if cmd == "run":
+        it = parse(" ".join(rest))
+        if "--dry-run" in flags:
+            print(json.dumps({**it, "plan": plan_of(it), "ok": True, "dry": True}, ensure_ascii=False)); return
+        r = execute(it, no_ai="--no-ai" in flags)
+        print(json.dumps({**it, **r}, ensure_ascii=False))
+        sys.exit(0 if r.get("ok") else 1)
+    if cmd == "youtube":
+        svc = opt("--service", "youtube")
+        q = " ".join(a for a in rest if a != svc)
+        r = play(q, svc if svc in SVC_NAMES else "youtube", dry="--print" in flags)
+        if "--print" in flags and svc != "spotify":      # en seco, resuelve igualmente el id (sin abrir nada)
+            vid, how = yt_id(q)
+            host = "https://music.youtube.com" if svc == "music" else "https://www.youtube.com"
+            if vid:
+                r.update(id=vid, how=how, url=f"{host}/watch?v={vid}", msg="Reproduciendo en " + SVC_NAMES[svc])
+                r["cmd"] = open_url(r["url"], dry=True)
+        print(json.dumps(r, ensure_ascii=False)); return
+    if cmd == "browser":
+        op = rest[0] if rest else ""
+        print(json.dumps(browser(op, " ".join(rest[1:]), dry="--print" in flags), ensure_ascii=False)); return
+    if cmd == "wake":               # ¿es una orden dentro del dictado? (lo mismo que usa hq-dictate)
+        ok, r = wake_split(" ".join(rest))
+        print(json.dumps({"wake": ok, "rest": r}, ensure_ascii=False)); return
+    if cmd == "intents":
+        print(json.dumps(INTENT_DOC, ensure_ascii=False)); return
+    if cmd == "ai":                 # prueba de la capa de IA local: qué orden elige y cuánto tarda
+        s = settings()
+        orden, valor, ms, err = ai_choose(" ".join(rest), s, opt("--model") or None, float(opt("--timeout", "0")) or None)
+        it = ai_intent(orden, valor, s)
+        print(json.dumps({"orden": orden, "valor": valor, "intent": it["intent"] if it else None, "label": it["label"] if it else None,
+                          "ms": ms, "model": opt("--model") or ai_model(s), "error": err}, ensure_ascii=False)); return
+    if cmd == "warm":
+        ai_warm(); return
+    if cmd == "selftest":
+        sys.exit(0 if selftest(ai="--ai" in flags) else 1)
+    if cmd == "test":
+        for ph in TESTS:
+            it = parse(ph)
+            p = plan_of(it)
+            print(f"{ph}\n    → {it['intent']}: {it['label']}\n    → {json.dumps(p, ensure_ascii=False)}")
+        return
+    print(__doc__)
+    sys.exit(0 if cmd in ("-h", "--help") else 1)
+
+INTENT_DOC = [
+    ["Música", "«Reproduce/pon <canción> en YouTube | YouTube Music | Spotify» · «pausa» · «sigue» · «siguiente/anterior canción»"],
+    ["Volumen y brillo", "«sube/baja el volumen» · «volumen al 40 %» · «silencia» · «activa el sonido» · «sube/baja el brillo» · «brillo al 70»"],
+    ["Navegador", "«abre <web>» · «abre el navegador en <web>» · «busca <algo> (en Google/Wikipedia/YouTube)» · «nueva pestaña» · «cierra la pestaña» · «atrás» · «adelante» · «recarga» · «baja/sube» · «busca <x> en la página»"],
+    ["Escritorio", "«abre <app>» · «abre los ajustes» · «captura de pantalla» · «bloquea» · «no molestar» · «escritorio 3» · «cierra/maximiza la ventana» · «fondo siguiente» · «modo oscuro» · «temporizador de 10 minutos» · «cafeína» · «silencia el micro»"],
+    ["Archivos", "«crea una carpeta llamada <x> en el escritorio (documentos, descargas…)» · «crea un archivo llamado <x> en documentos» · «busca el archivo <x>» · «dónde está <x>»: lo busca en Spotlight · «lee <archivo>» · «enséñame el contenido de <x>»: lo abre en una ventana para leerlo (solo texto, hasta 2 MB)"],
+    ["Tareas y preguntas", "«recuérdame <algo> (mañana)» · «añade una tarea <algo>» · «qué hora es» · «qué día es hoy»"],
+    ["Energía", "«apaga / reinicia / suspende el equipo» · «cierra sesión»: abre el menú con esa opción marcada; se confirma con Intro"],
+    ["Tuyas", "las órdenes propias y las palabras que añadas abajo van antes que todas estas"],
+    ["Lo demás", "solo entonces se lo pregunto al asistente de IA (panel lateral), que pide aprobación para cambiar cosas"],
+]
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

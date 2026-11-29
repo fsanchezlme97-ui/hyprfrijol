@@ -1,11 +1,11 @@
 # Maintainer: SrFrijol
 # Generado por dev/gen-pkgbuild.py desde install/packages.tsv: no editar a mano.
-pkgname=hyprfrijol-git
+pkgname=hyprq-git
 pkgver=0
 pkgrel=1
 pkgdesc='Escritorio completo sobre Hyprland con un shell de Quickshell (barra, paneles, asistente de IA, dictado)'
 arch=('any')
-url='https://github.com/fsanchezlme97-ui/hyprfrijol'
+url='https://github.com/fsanchezlme97-ui/hyprq'
 license=('MIT')
 depends=('hyprland'
          'hyprlock'
@@ -60,20 +60,20 @@ optdepends=('xdg-desktop-portal-gtk: portal: diálogos de abrir/guardar'
          'cups: impresoras: lpstat, lpoptions y el asistente (servicio: systemctl enable --now cups.socket)'
          'cups-filters: impresoras: lpstat, lpoptions y el asistente (servicio: systemctl enable --now cups.socket)'
          'system-config-printer: impresoras: lpstat, lpoptions y el asistente (servicio: systemctl enable --now cups.socket)'
-         'udisks2: memorias USB y tarjetas SD: montar, expulsar y avisos (hf-devices)'
+         'udisks2: memorias USB y tarjetas SD: montar, expulsar y avisos (hq-devices)'
          'ntfs-3g: discos de Windows (NTFS) y memorias exFAT, aunque el kernel no traiga o no cargue su driver'
          'exfatprogs: discos de Windows (NTFS) y memorias exFAT, aunque el kernel no traiga o no cargue su driver'
          'power-profiles-daemon: batería y modos de energía'
          'upower: batería y modos de energía'
-         'git: actualizar HyprFrijol por versiones (hf-update)'
-         'pciutils: nombre de la GPU (lspci) en Acerca y hf-doctor'
+         'git: actualizar hyprQ por versiones (hq-update)'
+         'pciutils: nombre de la GPU (lspci) en Acerca y hq-doctor'
          'pacman-contrib: ver qué hay por actualizar sin tocar el sistema (checkupdates)'
          'accountsservice: nombre y avatar de tu cuenta (AccountsService)'
          'wtype: escribir emojis / dictado en la ventana con foco'
          'alsa-utils: grabar el micrófono con arecord (si no hay pw-record)'
          'ydotool: escribir en apps XWayland y clics simulados (si wtype no basta)'
-         'python-vosk: Vosk: dictado en tiempo real, palabra a palabra (motor por defecto si está; si no, whisper); sin paquete: hf-dictate install-vosk (venv con pip en ~/.local/share/hyprfrijol/whisper/vosk-venv) · modelos de alphacephei.com/vosk/models'
-         'vosk-api: Vosk: dictado en tiempo real, palabra a palabra (motor por defecto si está; si no, whisper); sin paquete: hf-dictate install-vosk (venv con pip en ~/.local/share/hyprfrijol/whisper/vosk-venv) · modelos de alphacephei.com/vosk/models'
+         'python-vosk: Vosk: dictado en tiempo real, palabra a palabra (motor por defecto si está; si no, whisper); sin paquete: hq-dictate install-vosk (venv con pip en ~/.local/share/hyprq/whisper/vosk-venv) · modelos de alphacephei.com/vosk/models'
+         'vosk-api: Vosk: dictado en tiempo real, palabra a palabra (motor por defecto si está; si no, whisper); sin paquete: hq-dictate install-vosk (venv con pip en ~/.local/share/hyprq/whisper/vosk-venv) · modelos de alphacephei.com/vosk/models'
          'grim: capturas de pantalla'
          'slurp: capturas de pantalla'
          'wf-recorder: grabación de pantalla'
@@ -84,36 +84,37 @@ optdepends=('xdg-desktop-portal-gtk: portal: diálogos de abrir/guardar'
          'playerctl: música y brillo'
          'brightnessctl: música y brillo'
          'bat: lector de archivos de las órdenes de voz («lee <archivo>»; sin él, less)'
-         'python-pymupdf: Firmar documentos PDF (hf-sign); sin él usa Poppler y se pierden enlaces y formularios'
-         'python-gobject: selector de archivos, enviar al móvil y avisos del asistente y procesos en curso (hf-pickfile, hf-phone, hf-ai, hf-jobs)'
-         'poppler: OCR y conversión de PDF desde Nautilus (pdftoppm, hf-fileact)'
-         'yt-dlp: descargas de vídeo y audio (hf-download)'
+         'python-pymupdf: Firmar documentos PDF (hq-sign); sin él usa Poppler y se pierden enlaces y formularios'
+         'python-gobject: selector de archivos, enviar al móvil y avisos del asistente y procesos en curso (hq-pickfile, hq-phone, hq-ai, hq-jobs)'
+         'poppler: OCR y conversión de PDF desde Nautilus (pdftoppm, hq-fileact)'
+         'yt-dlp: descargas de vídeo y audio (hq-download)'
          'qt6-multimedia: fondo en movimiento (vídeo) en el bloqueo, el selector de fondos y el login visual'
          'qt6-multimedia-ffmpeg: fondo en movimiento (vídeo) en el bloqueo, el selector de fondos y el login visual'
          'plasma-integration: tema de Plasma para apps Qt (Dolphin, Kate…)')
 makedepends=('git')
-provides=('hyprfrijol')
-conflicts=('hyprfrijol')
-install=hyprfrijol-git.install
-source=('hyprfrijol::git+https://github.com/fsanchezlme97-ui/hyprfrijol.git')
+provides=('hyprq' 'hyprfrijol')
+conflicts=('hyprq' 'hyprfrijol')
+replaces=('hyprfrijol-git')
+install=hyprq-git.install
+source=('hyprq::git+https://github.com/fsanchezlme97-ui/hyprq.git')
 sha256sums=('SKIP')
 
 pkgver() {
-  cd hyprfrijol
+  cd hyprq
   git describe --long --tags --abbrev=7 | sed 's/^v//; s/\([^-]*-g\)/r\1/; s/-/./g'
 }
 
 package() {
-  cd hyprfrijol
-  install -d "$pkgdir/opt/hyprfrijol"
+  cd hyprq
+  install -d "$pkgdir/opt/hyprq"
   # sin lo que solo sirve para desarrollar (diseños, herramientas de pruebas)
-  tar --exclude=.git --exclude=./design --exclude=./packaging -cf - . | tar -xf - -C "$pkgdir/opt/hyprfrijol"
+  tar --exclude=.git --exclude=./design --exclude=./packaging -cf - . | tar -xf - -C "$pkgdir/opt/hyprq"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -d "$pkgdir/usr/share/wayland-sessions"
-  printf '%s\n' '[Desktop Entry]' 'Name=Hyprland (HyprFrijol)' 'Comment=Hyprland con el shell HyprFrijol' \
-    'Exec=/opt/hyprfrijol/scripts/hf-session' 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=tiling;wayland;compositor;' \
-    > "$pkgdir/usr/share/wayland-sessions/hyprfrijol.desktop"
-  printf '%s\n' '[Desktop Entry]' 'Name=HyprFrijol (modo seguro)' 'Comment=Hyprland mínimo para reparar HyprFrijol: sin shell ni plugins' \
-    'Exec=/opt/hyprfrijol/scripts/hf-session --safe' 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=recovery;safe;rescue;' \
-    > "$pkgdir/usr/share/wayland-sessions/hyprfrijol-seguro.desktop"
+  printf '%s\n' '[Desktop Entry]' 'Name=Hyprland (hyprQ)' 'Comment=Hyprland con el shell hyprQ' \
+    'Exec=/opt/hyprq/scripts/hq-session' 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=tiling;wayland;compositor;' \
+    > "$pkgdir/usr/share/wayland-sessions/hyprq.desktop"
+  printf '%s\n' '[Desktop Entry]' 'Name=hyprQ (modo seguro)' 'Comment=Hyprland mínimo para reparar hyprQ: sin shell ni plugins' \
+    'Exec=/opt/hyprq/scripts/hq-session --safe' 'Type=Application' 'DesktopNames=Hyprland' 'Keywords=recovery;safe;rescue;' \
+    > "$pkgdir/usr/share/wayland-sessions/hyprq-seguro.desktop"
 }

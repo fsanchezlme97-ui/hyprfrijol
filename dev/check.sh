@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# dev/check.sh — prueba de humo antes de publicar: arranca hyprfrijol en un Hyprland anidado (dev/try.sh) con un HOME
+# dev/check.sh — prueba de humo antes de publicar: arranca hyprq en un Hyprland anidado (dev/try.sh) con un HOME
 # falso, abre todas las vistas y todas las secciones de Ajustes, y falla si Quickshell avisa de algún error de QML.
 #
 #   dev/check.sh            todas las vistas y secciones
 #   dev/check.sh -v         además imprime todos los avisos (también los conocidos e inofensivos)
 #   dev/check.sh -s 'transparencia=true'   con ajustes temporales (los pasa a dev/try.sh -s)
 #
-# HOME falso: copia (sin enlaces simbólicos: cp -L) de ~/.config/hyprfrijol y ~/.local/state/hyprfrijol, así la prueba
+# HOME falso: copia (sin enlaces simbólicos: cp -L) de ~/.config/hyprq y ~/.local/state/hyprq, así la prueba
 # nunca escribe en tus archivos de verdad. Sale con 0 si todo bien, 1 si hay errores (los imprime con la vista en que
 # salieron).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 VERBOSE=0 SET=()
 while [ $# -gt 0 ]; do case "$1" in -v) VERBOSE=1 ;; -s) SET=(-s "$2"); shift ;; esac; shift; done
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/hf-check.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/hq-check.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 FH="$TMP/home"
 mkdir -p "$FH/.config" "$FH/.local/state" "$FH/.cache"
-cp -rL "$HOME/.config/hyprfrijol" "$FH/.config/" 2>/dev/null || mkdir -p "$FH/.config/hyprfrijol"
-cp -rL "$HOME/.local/state/hyprfrijol" "$FH/.local/state/" 2>/dev/null || true
+cp -rL "$HOME/.config/hyprq" "$FH/.config/" 2>/dev/null || mkdir -p "$FH/.config/hyprq"
+cp -rL "$HOME/.local/state/hyprq" "$FH/.local/state/" 2>/dev/null || true
 [ -d "$HOME/.config/hypr" ] && cp -rL "$HOME/.config/hypr" "$FH/.config/" 2>/dev/null
 
 VIEWS="spotlight ia ajustes energia fondos actualizaciones vista widgets w-clima w-sistema w-impresora w-pomodoro bienvenida atajos musica w-dispositivos w-descargas captura color tareas remoto maquinas impresion restauracion"
@@ -45,7 +45,7 @@ EOF
 chmod +x "$TMP/probe.sh"
 
 echo "▸ Sesión anidada con HOME falso; abriendo $(wc -w <<<"$VIEWS") vistas y $(wc -w <<<"$SECTIONS") secciones de Ajustes (~2 min)…"
-( export HF_ROOT="$ROOT" HOME="$FH"; "$ROOT/dev/try.sh" "${SET[@]}" -w 2 -x "$TMP/probe.sh" -o "$TMP/check.png" >"$TMP/try.log" 2>&1 )
+( export HQ_ROOT="$ROOT" HOME="$FH"; "$ROOT/dev/try.sh" "${SET[@]}" -w 2 -x "$TMP/probe.sh" -o "$TMP/check.png" >"$TMP/try.log" 2>&1 )
 if ! grep -qx fin "$TMP/views.log" 2>/dev/null; then
   echo "✗ La prueba no llegó al final (¿arrancó la sesión anidada?):"; tail -20 "$TMP/try.log"; exit 1
 fi

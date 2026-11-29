@@ -38,7 +38,7 @@ Singleton {
     property bool locked: false
     // Dictado (modules/dictado): fase que pintan la flor de la barra y el panel de Emma (idle | rec | trans…) y la orden de empezar/terminar
     property string dictPhase: "idle"
-    property bool aiSpeaking: false        // hf-ai speak mientras suena la voz del asistente (onda en terciario en la barra)
+    property bool aiSpeaking: false        // hq-ai speak mientras suena la voz del asistente (onda en terciario en la barra)
     property bool aiBusy: false            // el asistente está pensando una respuesta (AiChat.qml: ola que va y viene en la barra)
     property bool aiError: false           // la última respuesta falló: la flor de Emma se cierra un poco (AiFlower) unos segundos
     onAiErrorChanged: if (aiError) aiErrorTimer.restart()
@@ -97,7 +97,7 @@ Singleton {
         const rd = redirects[v], al = aliases[v];
         preloadRequested(rd ? rd[0] : al ? al[0] : v);
     }
-    // Sonda de apertura (HF_PROBE_OPEN=1, components/OpenProbe): hora de la última petición de abrir
+    // Sonda de apertura (HQ_PROBE_OPEN=1, components/OpenProbe): hora de la última petición de abrir
     property real openedAt: 0
     function stamp(): void { openedAt = Date.now(); }
 
@@ -120,7 +120,7 @@ Singleton {
         if (v === "captura" && view !== "" && view !== "captura") {
             if (!capPending) {
                 capPending = [v, a];
-                capFreezer.command = [Paths.script("hf-capture"), "freeze", screen.name];
+                capFreezer.command = [Paths.script("hq-capture"), "freeze", screen.name];
                 capFreezer.running = true;
             }
             return;
@@ -175,7 +175,7 @@ Singleton {
             Hyprland.dispatch("function() hl.config({ animations = { enabled = false }, general = { gaps_in = 0, gaps_out = 0, border_size = 0 }, decoration = { rounding = 0, blur = { enabled = false }, shadow = { enabled = false } } }) end");
         else
             reloader.running = true;
-        exec(["notify-send", "-a", "HyprFrijol", "-i", "input-gaming", on ? "Modo juego activado" : "Modo juego desactivado",
+        exec(["notify-send", "-a", "hyprQ", "-i", "input-gaming", on ? "Modo juego activado" : "Modo juego desactivado",
               on ? "Sin animaciones ni efectos. Super + Mayús + G para volver." : "Vuelven tus animaciones y efectos."]);
     }
 
@@ -211,24 +211,24 @@ Singleton {
             required property string modelData
             appid: "hf"
             name: modelData
-            description: "HyprFrijol: " + modelData
+            description: "hyprQ: " + modelData
             onPressed: root.toggle(modelData)
         }
     }
     GlobalShortcut {
-        appid: "hf"; name: "enfoque"; description: "HyprFrijol: modo sin distracciones"
+        appid: "hf"; name: "enfoque"; description: "hyprQ: modo sin distracciones"
         onPressed: root.setFocusMode(!root.focusMode)
     }
     GlobalShortcut {
-        appid: "hf"; name: "juego"; description: "HyprFrijol: modo juego"
+        appid: "hf"; name: "juego"; description: "hyprQ: modo juego"
         onPressed: root.setGameMode(!root.gameMode)
     }
     GlobalShortcut {
-        appid: "hf"; name: "barra"; description: "HyprFrijol: mostrar / ocultar la barra"
+        appid: "hf"; name: "barra"; description: "hyprQ: mostrar / ocultar la barra"
         onPressed: root.barHidden = !root.barHidden
     }
     GlobalShortcut {
-        appid: "hf"; name: "cerrar"; description: "HyprFrijol: cerrar panel"
+        appid: "hf"; name: "cerrar"; description: "hyprQ: cerrar panel"
         onPressed: root.close()
     }
 }

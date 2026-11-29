@@ -1,9 +1,9 @@
 pragma Singleton
-// Compatibilidad con Omarchy · qs.Commons.Color → Theme de hyprfrijol.
+// Compatibilidad con Omarchy · qs.Commons.Color → Theme de hyprq.
 // Los plugins de la shell de Omarchy leen la paleta así: Commons.Color.foreground / background / accent / urgent /
 // muted y los papeles por superficie (Color.bar.*, popups.*, tooltip.*, notifications.*, menu.*, polkit.*, lock.*,
-// imagePicker.*). Aquí todos salen del tema activo de hyprfrijol (Theme.qml), así un plugin sigue la paleta, el
-// modo claro/oscuro y el acento sin saber nada de hyprfrijol.
+// imagePicker.*). Aquí todos salen del tema activo de hyprq (Theme.qml), así un plugin sigue la paleta, el
+// modo claro/oscuro y el acento sin saber nada de hyprq.
 // Referencia (leída el 2026-11-07): github.com/omacom/omarchy · shell/Commons/Color.qml y docs/omarchy-shell.md.
 import QtQuick
 import ".."
@@ -21,7 +21,7 @@ QtObject {
     readonly property color urgent: Theme.danger
     readonly property color muted: Theme.o
 
-    // Omarchy guarda aquí las claves de shell.toml del tema. hyprfrijol no tiene shell.toml: siempre vacío,
+    // Omarchy guarda aquí las claves de shell.toml del tema. hyprq no tiene shell.toml: siempre vacío,
     // así pick()/pickAlpha() devuelven su valor por defecto.
     readonly property var shellValues: ({})
     readonly property var themeShellValues: ({})
@@ -47,7 +47,7 @@ QtObject {
         const c = Qt.color(flatColor(pick(colorKey, colorFallback), colorFallback));
         return Qt.rgba(c.r, c.g, c.b, alphaFallback);
     }
-    // Omarchy los llama al cambiar de tema; aquí el tema lo pone hf-apply
+    // Omarchy los llama al cambiar de tema; aquí el tema lo pone hq-apply
     function loadColors(raw) {}
     function loadShell(raw) {}
     function loadUserShell(raw) {}

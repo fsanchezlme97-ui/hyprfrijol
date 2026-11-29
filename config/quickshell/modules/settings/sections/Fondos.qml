@@ -1,5 +1,5 @@
-// Ajustes › Fondos de pantalla — colección (hf-wallpaper list; filtro Todos / Imágenes / Animados), cambio automático
-// y fondos en movimiento (vídeos y GIF con mpvpaper: «Añadir fondo animado…» = hf-wallpaper pick-animated) y Wallhaven
+// Ajustes › Fondos de pantalla — colección (hq-wallpaper list; filtro Todos / Imágenes / Animados), cambio automático
+// y fondos en movimiento (vídeos y GIF con mpvpaper: «Añadir fondo animado…» = hq-wallpaper pick-animated) y Wallhaven
 // (ui/WallhavenCard: wallpaperSource, wallhaven*) y Unsplash (ui/UnsplashCard: wallpaperSource, unsplash*).
 import QtQuick
 import QtQuick.Layouts
@@ -16,7 +16,7 @@ ColumnLayout {
     readonly property int rot: Settings.get("wallpaperRotateMin", 0)
     readonly property bool auto: rot > 0 || Settings.get("wallpaperOnStart", false)
     property string filter: "todos"        // todos | imagenes | animados
-    // Con varias pantallas: a cuál va el fondo ("" = todas; si no, solo esa, también en movimiento: hf-wallpaper -o)
+    // Con varias pantallas: a cuál va el fondo ("" = todas; si no, solo esa, también en movimiento: hq-wallpaper -o)
     property string monitor: ""
     readonly property string ownHere: monitor ? wp.own(monitor) : ""
     readonly property var shown: filter === "animados" ? wp.animated : filter === "imagenes" ? wp.images : wp.files
@@ -94,7 +94,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
                 Button { text: "Abrir carpeta"; onClicked: Quickshell.execDetached(["sh", "-c", "d=\"$(xdg-user-dir PICTURES)\"; [ -d \"$d/Fondos\" ] && xdg-open \"$d/Fondos\" || { mkdir -p \"$d/Wallpapers\"; xdg-open \"$d/Wallpapers\"; }"]) }
-                Button { text: "Al azar"; onClicked: Quickshell.execDetached([Paths.script("hf-wallpaper")].concat(root.monitor ? ["-o", root.monitor] : []).concat(["random"])) }
+                Button { text: "Al azar"; onClicked: Quickshell.execDetached([Paths.script("hq-wallpaper")].concat(root.monitor ? ["-o", root.monitor] : []).concat(["random"])) }
                 Button { visible: root.ownHere !== ""; text: "Usar el general en " + root.monitor; onClicked: wp.reset(root.monitor) }
                 Button { text: wp.adding ? "Eligiendo…" : "Añadir fondo animado…"; enabled: !wp.adding; onClicked: wp.addAnimated() }
                 IconBtn { icon: "refresh"; implicitWidth: 30; implicitHeight: 30; onClicked: wp.refresh() }
@@ -139,12 +139,12 @@ ColumnLayout {
                 }
                 SwRow { label: "Según la hora del día"; sub: "fondos claros de día y oscuros de noche"; key: "wallpaperHora" }
                 SwRow { label: "No cambiar con pantalla completa"; sub: "espera a que salgas del juego o del vídeo"; key: "wallpaperNoFullscreen"; def: true }
-                Mono { tech: true; Layout.fillWidth: true; text: root.auto ? "hf-wallpaper " + (Settings.get("wallpaperRandom", false) ? "random" : "next") + (root.rot > 0 ? " · cada " + root.rot + " min" : " · al iniciar") : "hf-wallpaper restore · al iniciar sesión" }
+                Mono { tech: true; Layout.fillWidth: true; text: root.auto ? "hq-wallpaper " + (Settings.get("wallpaperRandom", false) ? "random" : "next") + (root.rot > 0 ? " · cada " + root.rot + " min" : " · al iniciar") : "hq-wallpaper restore · al iniciar sesión" }
             }
             Section {
                 Layout.fillWidth: true
                 title: "Fondos en movimiento"
-                headerRight: Sw { checked: Settings.get("wallpaperMotion", true) && !Settings.get("reduceMotion", false); onToggled: v => { Settings.set("wallpaperMotion", v); Quickshell.execDetached(["sh", "-c", 'sleep 0.6; exec "$1" restore', "sh", Paths.script("hf-wallpaper")]); } }
+                headerRight: Sw { checked: Settings.get("wallpaperMotion", true) && !Settings.get("reduceMotion", false); onToggled: v => { Settings.set("wallpaperMotion", v); Quickshell.execDetached(["sh", "-c", 'sleep 0.6; exec "$1" restore', "sh", Paths.script("hq-wallpaper")]); } }
                 Seg {
                     Layout.fillWidth: true
                     model: [["video", "Vídeo"], ["escena", "Escenas"]]
@@ -212,8 +212,8 @@ ColumnLayout {
             }
         }
     }
-    // Wallhaven: buscar, añadir a mis fondos y usarlo como origen del cambio automático (ui/WallhavenCard, hf-wallhaven)
+    // Wallhaven: buscar, añadir a mis fondos y usarlo como origen del cambio automático (ui/WallhavenCard, hq-wallhaven)
     WallhavenCard { Layout.fillWidth: true }
-    // Unsplash: lo mismo con fotos de unsplash.com (necesita su clave gratuita; ui/UnsplashCard, hf-unsplash)
+    // Unsplash: lo mismo con fotos de unsplash.com (necesita su clave gratuita; ui/UnsplashCard, hq-unsplash)
     UnsplashCard { Layout.fillWidth: true }
 }

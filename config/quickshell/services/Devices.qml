@@ -1,12 +1,12 @@
 pragma Singleton
-// Memorias USB, tarjetas SD e imágenes de disco (udisks2). Lo hace scripts/hf-devices: este servicio solo lee
-// `hf-devices watch` (una línea JSON por cambio) y llama a mount/unmount/eject/open. El aviso al conectar
+// Memorias USB, tarjetas SD e imágenes de disco (udisks2). Lo hace scripts/hq-devices: este servicio solo lee
+// `hq-devices watch` (una línea JSON por cambio) y llama a mount/unmount/eject/open. El aviso al conectar
 // («Abrir» / «Expulsar»), el montaje automático y «abrir al conectar» los hace el propio watch según Ajustes ›
 // Almacenamiento (devicesNotify, devicesAutomount, devicesOpenOnPlug).
 //   Devices.list (extraíbles) · Devices.mounted · Devices.busy (dev en curso) · Devices.error
 //   mount(dev) · unmount(dev) · eject(dev) · ejectAll() · open(dev) · openDisks()
 // IPC: qs … ipc call devices list|ejectAll
-// Pruebas: HF_DEVICES_LSBLK=<json de lsblk> en el entorno del shell (watch vigila ese archivo).
+// Pruebas: HQ_DEVICES_LSBLK=<json de lsblk> en el entorno del shell (watch vigila ese archivo).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -36,7 +36,7 @@ Singleton {
         if (act.running) return;
         busy = dev || "*"; error = ""; done = "";
         act.op = op;
-        act.command = [Paths.script("hf-devices"), op].concat(dev ? [dev] : []);
+        act.command = [Paths.script("hq-devices"), op].concat(dev ? [dev] : []);
         act.running = true;
     }
     function mount(dev: string): void { run("mount", dev); }
@@ -44,7 +44,7 @@ Singleton {
     function eject(dev: string): void { run("eject", dev); }
     function ejectAll(): void { run("eject-all", ""); }
     function open(dev: string): void { run("open", dev); }
-    function openDisks(): void { Quickshell.execDetached([Paths.script("hf-devices"), "disks"]); }
+    function openDisks(): void { Quickshell.execDetached([Paths.script("hq-devices"), "disks"]); }
 
     Process {
         id: act
@@ -52,7 +52,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 let r = {};
-                try { r = JSON.parse(text); } catch (e) { r = { ok: false, error: "hf-devices no respondió" }; }
+                try { r = JSON.parse(text); } catch (e) { r = { ok: false, error: "hq-devices no respondió" }; }
                 if (!r.ok) root.error = r.error ?? (r.results ?? []).map(x => x.error).filter(Boolean).join(" · ") ?? "No se pudo";
                 else root.done = r.text ?? (act.op === "eject-all" ? "Ya puedes quitar las unidades" : "");
                 root.busy = "";
@@ -64,7 +64,7 @@ Singleton {
     Process {
         id: watch
         running: true
-        command: Paths.reaper.concat([Paths.script("hf-devices"), "watch"])
+        command: Paths.reaper.concat([Paths.script("hq-devices"), "watch"])
         stdout: SplitParser {
             onRead: data => {
                 try { const j = JSON.parse(data); root.list = (j.devices ?? []).filter(d => d.removable); } catch (e) {}

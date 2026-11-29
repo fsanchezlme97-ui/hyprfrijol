@@ -1,7 +1,7 @@
 // Tarjeta de una máquina virtual: captura de su pantalla, estado y recursos, y las acciones de uso diario
 // (pantalla, pausar, reiniciar, apagar); desplegada, arranque automático, disco ISO e instantáneas. kind "qemu": QEMU suelta.
-// Lógica en scripts/hf-vm; la tarjeta solo pide acciones con act([...]) y la lista las ejecuta.
-//   VmCard { vm: {name,uri,state,vcpus,memMB,autostart,snaps,kind,canStart}; cmd: "…/hf-vm"; busy: false; open: false; onAct: a => … }
+// Lógica en scripts/hq-vm; la tarjeta solo pide acciones con act([...]) y la lista las ejecuta.
+//   VmCard { vm: {name,uri,state,vcpus,memMB,autostart,snaps,kind,canStart}; cmd: "…/hq-vm"; busy: false; open: false; onAct: a => … }
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -111,7 +111,7 @@ Rectangle {
                 }
                 Txt {
                     visible: root.raw && !root.vm.canStart && !root.up; Layout.fillWidth: true; wrapMode: Text.WordWrap; muted: true; size: 11.5
-                    text: "Para encenderla desde aquí, añade su comando en ~/.config/hyprfrijol/vms.json."
+                    text: "Para encenderla desde aquí, añade su comando en ~/.config/hyprq/vms.json."
                 }
                 Flow {
                     Layout.fillWidth: true

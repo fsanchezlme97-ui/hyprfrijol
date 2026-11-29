@@ -212,7 +212,7 @@ Overlay {
                             DropArea {
                                 id: drop
                                 anchors.fill: parent
-                                keys: ["hf-window"]
+                                keys: ["hq-window"]
                                 onEntered: win.dropWs = cell.wsId
                                 onDropped: d => { if (cell.wsId !== d.source.wsId) win.moveWindow(d.source.address, cell.wsId); }
                             }
@@ -271,7 +271,7 @@ Overlay {
                                         z: dragArea.drag.active ? 100 : modelData.floating ? 2 : 1
                                         opacity: !win.query || hit ? 1 : 0.3
                                         Drag.active: dragArea.drag.active
-                                        Drag.keys: ["hf-window"]
+                                        Drag.keys: ["hq-window"]
                                         Drag.hotSpot.x: width / 2
                                         Drag.hotSpot.y: height / 2
                                         scale: dragArea.drag.active ? 0.9 : 1
@@ -370,7 +370,7 @@ Overlay {
                         DropArea {
                             id: newDrop
                             anchors.fill: parent
-                            keys: ["hf-window"]
+                            keys: ["hq-window"]
                             onDropped: d => win.moveWindow(d.source.address, win.nextFree)
                         }
                     }

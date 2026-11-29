@@ -1,6 +1,6 @@
 // Emojis dentro de Spotlight (prefijo «;», Super + . abre Spotlight ya en este modo).
 // - Busca en español o inglés (sin tildes: «corazon» encuentra «corazón»).
-// - Recientes arriba (~/.local/state/hyprfrijol/emoji-recent.json) y luego los grupos de Unicode.
+// - Recientes arriba (~/.local/state/hyprq/emoji-recent.json) y luego los grupos de Unicode.
 // - ←↑↓→ elegir · Intro: copiar y escribirlo en la ventana (si clipboardAutoPaste) · Mayús+Intro: lo contrario
 //   · Tab / Mayús+Tab: grupo siguiente / anterior. Clic = elegir.
 // Datos: config/emoji/emojis.json (lo genera dev/gen-emoji.py a partir de los nombres CLDR en español e inglés).

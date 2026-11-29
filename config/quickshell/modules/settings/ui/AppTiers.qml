@@ -1,7 +1,7 @@
-// Ajustes › Aplicaciones › «Apps de HyprFrijol»: el catálogo por nivel (install/apps.json) con su estado y
-// botones de instalar/quitar. Solo enseña: el trabajo lo hace scripts/hf-apps (lo mismo que install.sh --apps=…
+// Ajustes › Aplicaciones › «Apps de hyprQ»: el catálogo por nivel (install/apps.json) con su estado y
+// botones de instalar/quitar. Solo enseña: el trabajo lo hace scripts/hq-apps (lo mismo que install.sh --apps=…
 // y la IA). Instala en una terminal donde ves cada comando (appsInstallMode "terminal", por defecto) o con
-// pkexec y una barra de progreso («@@ i/n paso» de hf-apps --progress) (appsInstallMode "pkexec").
+// pkexec y una barra de progreso («@@ i/n paso» de hq-apps --progress) (appsInstallMode "pkexec").
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -12,7 +12,7 @@ import "../../../services"
 
 Section {
     id: root
-    title: "Apps de HyprFrijol"
+    title: "Apps de hyprQ"
     headerRight: Txt {
         text: (info.familyLabel ? info.familyLabel + (info.simulated ? " (simulada)" : "") + " · " : "") + (info.verified ? "catálogo comprobado el " + fmtDate(info.verified) : "")
         muted: true; size: 11.5
@@ -41,9 +41,9 @@ Section {
         for (const d of (a.desktop ?? [])) { const p = Quickshell.iconPath(d.replace(/\.desktop$/, ""), true); if (p) return p; }
         return Quickshell.iconPath(a.id, true) || "";
     }
-    // hf-apps <acción> <objetivo>: en la terminal, o con pkexec y progreso
+    // hq-apps <acción> <objetivo>: en la terminal, o con pkexec y progreso
     function act(action: string, target: string, title: string): void {
-        const cmd = [Paths.script("hf-apps"), action, target];
+        const cmd = [Paths.script("hq-apps"), action, target];
         if (mode === "pkexec") {
             busy = target; progress = 0; progressCeil = 0.08; progressText = "Preparando…";
             worker.command = cmd.concat(["--pkexec", "--yes", "--progress"]);
@@ -57,8 +57,8 @@ Section {
     Component.onCompleted: reload()
     Process {
         id: lister
-        command: [Paths.script("hf-apps"), "list", "--json"]
-        stdout: StdioCollector { onStreamFinished: { try { root.info = JSON.parse(text); } catch (e) { console.warn("[apps] hf-apps list: " + e); } } }
+        command: [Paths.script("hq-apps"), "list", "--json"]
+        stdout: StdioCollector { onStreamFinished: { try { root.info = JSON.parse(text); } catch (e) { console.warn("[apps] hq-apps list: " + e); } } }
     }
     Process {
         id: worker
@@ -235,6 +235,6 @@ Section {
             text: "Activar el menú"
             onClicked: { extProc.running = true; }
         }
-        Process { id: extProc; command: [Paths.script("hf-apps"), "extension"]; onExited: root.reload() }
+        Process { id: extProc; command: [Paths.script("hq-apps"), "extension"]; onExited: root.reload() }
     }
 }

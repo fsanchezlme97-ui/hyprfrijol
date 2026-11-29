@@ -1,7 +1,7 @@
 pragma Singleton
 // Compatibilidad con Omarchy · qs.Commons.Util: funciones puras que usan los plugins (alpha, clamp, shellQuote,
 // execArgv, execDetached, fileUrl, parseModuleJson, readingKey, editsFilter…). Mismo comportamiento que en Omarchy
-// (shell/Commons/Util.qml, leído el 2026-11-07), escrito de nuevo para hyprfrijol.
+// (shell/Commons/Util.qml, leído el 2026-11-07), escrito de nuevo para hyprq.
 import QtQuick
 import Quickshell
 

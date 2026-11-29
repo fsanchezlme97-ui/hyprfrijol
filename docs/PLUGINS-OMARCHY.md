@@ -1,12 +1,12 @@
-# Plugins de Omarchy en HyprFrijol
+# Plugins de Omarchy en hyprQ
 
-HyprFrijol incluye una **capa de compatibilidad** con los plugins de la shell de Omarchy. No son plugins nativos de HyprFrijol: se cargan dentro de Quickshell con las mismas capacidades que tienen en Omarchy, pero con algunas limitaciones.
+hyprQ incluye una **capa de compatibilidad** con los plugins de la shell de Omarchy. No son plugins nativos de hyprQ: se cargan dentro de Quickshell con las mismas capacidades que tienen en Omarchy, pero con algunas limitaciones.
 
 > ⚠️ Los plugins de Omarchy son código sin aislar. Al activarlos se ejecutan dentro de la shell con los permisos de tu usuario (archivos, red, procesos). Léelos antes de añadirlos y activa solo los que te fíes.
 
 ## Qué se soporta
 
-Tipos de plugin que HyprFrijol puede cargar:
+Tipos de plugin que hyprQ puede cargar:
 
 | Tipo | Descripción |
 |---|---|
@@ -16,19 +16,19 @@ Tipos de plugin que HyprFrijol puede cargar:
 | `menu` | Menú desplegable. |
 | `service` | Servicio sin UI en segundo plano. |
 
-No se soporta el tipo `bar` completo (reemplazar toda la barra). Los widgets de barra (`bar-widget`) pueden añadirse a la barra de HyprFrijol.
+No se soporta el tipo `bar` completo (reemplazar toda la barra). Los widgets de barra (`bar-widget`) pueden añadirse a la barra de hyprQ.
 
 ## Instalar un plugin
 
 ### Desde un repositorio git
 
 ```bash
-hf-plugin add https://github.com/usuario/mi-plugin-omarchy --enable
+hq-plugin add https://github.com/usuario/mi-plugin-omarchy --enable
 ```
 
 Esto:
 
-1. Clona el repo en `~/.local/share/hyprfrijol/plugins/<id>/`.
+1. Clona el repo en `~/.local/share/hyprq/plugins/<id>/`.
 2. Valida el `manifest.json`.
 3. Pide confirmación (a menos que uses `--yes`).
 4. Lo activa si usas `--enable`.
@@ -36,36 +36,36 @@ Esto:
 ### Desde una carpeta local
 
 ```bash
-hf-plugin add /ruta/al/plugin --enable
+hq-plugin add /ruta/al/plugin --enable
 ```
 
 ## Gestionar plugins
 
 ```bash
-hf-plugin list                  # plugins instalados
-hf-plugin list --json           # en JSON
-hf-plugin info <id>             # manifiesto y estado
-hf-plugin enable <id>           # activar
-hf-plugin disable <id>          # desactivar
-hf-plugin remove <id>           # desactivar y borrar
-hf-plugin bar <id> on           # añadir widget a la barra
-hf-plugin bar <id> off          # quitar widget de la barra
-hf-plugin set <id> '<json>'     # ajustes del widget
-hf-plugin summon <id>           # abrir panel/overlay/menu
-hf-plugin toggle <id>           # alternar panel/overlay/menu
-hf-plugin hide <id>             # cerrar panel/overlay/menu
-hf-plugin rescan                # recargar la lista en la shell
+hq-plugin list                  # plugins instalados
+hq-plugin list --json           # en JSON
+hq-plugin info <id>             # manifiesto y estado
+hq-plugin enable <id>           # activar
+hq-plugin disable <id>          # desactivar
+hq-plugin remove <id>           # desactivar y borrar
+hq-plugin bar <id> on           # añadir widget a la barra
+hq-plugin bar <id> off          # quitar widget de la barra
+hq-plugin set <id> '<json>'     # ajustes del widget
+hq-plugin summon <id>           # abrir panel/overlay/menu
+hq-plugin toggle <id>           # alternar panel/overlay/menu
+hq-plugin hide <id>             # cerrar panel/overlay/menu
+hq-plugin rescan                # recargar la lista en la shell
 ```
 
 ## Probar un plugin
 
 Después de añadirlo, aparece en Ajustes › Plugins de Omarchy. Desde ahí puedes activarlo, ponerlo en la barra y configurarlo.
 
-También puedes marcar si funciona bien en HyprFrijol:
+También puedes marcar si funciona bien en hyprQ:
 
 ```bash
-hf-plugin mark <id> probado
-hf-plugin mark <id> no-probado
+hq-plugin mark <id> probado
+hq-plugin mark <id> no-probado
 ```
 
 Esto ayuda a mantener una lista de plugins validados.
@@ -75,31 +75,31 @@ Esto ayuda a mantener una lista de plugins validados.
 Además de plugins, puedes importar temas `colors.toml` de Omarchy:
 
 ```bash
-hf-plugin theme /ruta/al/colors.toml --name "Mi tema Omarchy" --apply
+hq-plugin theme /ruta/al/colors.toml --name "Mi tema Omarchy" --apply
 ```
 
 O desde un repo:
 
 ```bash
-hf-plugin theme https://github.com/usuario/tema-omarchy --name "Mi tema" --apply
+hq-plugin theme https://github.com/usuario/tema-omarchy --name "Mi tema" --apply
 ```
 
-Esto añade la paleta a `~/.config/hyprfrijol/palettes-user.json` y, con `--apply`, la activa.
+Esto añade la paleta a `~/.config/hyprq/palettes-user.json` y, con `--apply`, la activa.
 
 ```bash
-hf-plugin themes                # listar temas importados
-hf-plugin theme-remove <clave>  # borrar un tema importado
+hq-plugin themes                # listar temas importados
+hq-plugin theme-remove <clave>  # borrar un tema importado
 ```
 
 ## Plugins probados
 
-La lista de plugins que han sido probados en HyprFrijol está en `config/omarchy/probados.json`. Si pruebas uno nuevo, marca su estado y, si quieres compartirlo, abre un PR añadiéndolo a ese archivo.
+La lista de plugins que han sido probados en hyprQ está en `config/omarchy/probados.json`. Si pruebas uno nuevo, marca su estado y, si quieres compartirlo, abre un PR añadiéndolo a ese archivo.
 
 ## Limitaciones
 
 - No se puede reemplazar la barra completa (tipo `bar`).
 - Los widgets que dependen de servicios privados de Omarchy (por ejemplo, autenticación propia) pueden no funcionar.
-- La API de HyprFrijol (`Shell`, `Settings`, `Theme`) es similar pero no idéntica a la de Omarchy; los plugins que usen APIs propias de Omarchy pueden fallar.
+- La API de hyprQ (`Shell`, `Settings`, `Theme`) es similar pero no idéntica a la de Omarchy; los plugins que usen APIs propias de Omarchy pueden fallar.
 - Los plugins se ejecutan sin sandbox. Revisa el código antes de activarlos.
 
 ## Crear un plugin compatible
@@ -136,11 +136,11 @@ Ejemplo de `manifest.json`:
 Valida el plugin antes de instalarlo:
 
 ```bash
-hf-plugin validate /ruta/al/mi-plugin
+hq-plugin validate /ruta/al/mi-plugin
 ```
 
 ## Recursos
 
 - Catálogo de plugins de Omarchy: <https://plugins.omarchy.org>
 - Código fuente de Omarchy: <https://github.com/omacom/omarchy>
-- Formato de `manifest.json` en `scripts/hf-plugin`.
+- Formato de `manifest.json` en `scripts/hq-plugin`.

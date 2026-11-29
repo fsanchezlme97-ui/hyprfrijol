@@ -31,7 +31,7 @@ if miss:
 SISTEMA = {"sudo", "doas", "logger", "dbus-send", "fc-list", "systemd-inhibit", "pacman", "paru", "yay", "dnf", "rpm",
            "dpkg", "dpkg-query", "uv", "nvidia-smi", "paplay", "pandoc", "spotify", "claude", "claude-desktop",
            "claude-desktop-bin", "forticlient", "globalprotect", "kdeconnect-cli",
-           "localectl", "locale-gen"}   # systemd y glibc; hf-perfil comprueba que estén
+           "localectl", "locale-gen"}   # systemd y glibc; hq-perfil comprueba que estén
 known = set()
 for line in (root / "install/packages.tsv").read_text().splitlines():
     c = line.split("\t")
@@ -48,7 +48,7 @@ for p in files:
     for rx in (r'command -v ([a-z][\w.+-]*)', r'\bwhich\(\s*"([a-z][\w.+-]*)"'):
         for m in re.finditer(rx, t):
             progs.setdefault(m.group(1), p.name)
-miss = sorted(k for k in progs if k not in known | SISTEMA and not k.startswith("hf-"))
+miss = sorted(k for k in progs if k not in known | SISTEMA and not k.startswith("hq-"))
 if miss:
     fail = 1
     print("Programas que usa el código y no están en install/packages.tsv (o en SISTEMA de dev/coherencia.py):")

@@ -140,7 +140,7 @@ Scope {
         const L = HyprClients.logical(mon);
         const w = Math.min(actual[0], L.w), h = Math.min(actual[1], L.h);
         // Zona libre: pantalla menos lo reservado (la barra u otras barras: monitor.reserved, en px lógicos)
-        // y el panel lateral. La barra de hyprfrijol cuenta aunque aún no haya reservado (al arrancar).
+        // y el panel lateral. La barra de hyprq cuenta aunque aún no haya reservado (al arrancar).
         const r = mon.reserved ?? [0, 0, 0, 0];
         const barHere = !Shell.focusMode;
         const edge = side => Math.max(4, (r[side] ?? 0) > 0 ? r[side] + 4 : 0,
@@ -381,7 +381,7 @@ Scope {
         visible: here
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "hf-pip"
+        WlrLayershell.namespace: "hq-pip"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; left: true }

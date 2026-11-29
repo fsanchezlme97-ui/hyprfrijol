@@ -28,10 +28,10 @@ def test_vrr():
 
 def test_hidden_from_capture():
     out = lua("35-windows", {"hiddenFromCapture": ["org.keepassxc.KeePassXC", 'mal"} ) os.exit(', "", "Bitwarden"]})
-    rule = [line for line in out.splitlines() if "hf-private" in line]
+    rule = [line for line in out.splitlines() if "hq-private" in line]
     assert len(rule) == 1 and "no_screen_share = true" in rule[0], out
     assert "KeePassXC" in rule[0] and "Bitwarden" in rule[0] and "os.exit" not in out, rule
-    assert "hf-private" not in lua("35-windows", {"hiddenFromCapture": []}) + lua("35-windows", {"hiddenFromCapture": "texto"})
+    assert "hq-private" not in lua("35-windows", {"hiddenFromCapture": []}) + lua("35-windows", {"hiddenFromCapture": "texto"})
 
 
 if __name__ == "__main__":

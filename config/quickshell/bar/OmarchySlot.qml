@@ -1,8 +1,8 @@
 // Hueco de la barra para los widgets de los plugins de Omarchy (kind «bar-widget»), en el orden de
-// `hf-plugin bar <id> on`. Dónde va: Ajustes › Plugins de Omarchy (omarchyBarSlot: "derecha" junto a la bandeja ·
+// `hq-plugin bar <id> on`. Dónde va: Ajustes › Plugins de Omarchy (omarchyBarSlot: "derecha" junto a la bandeja ·
 // "izquierda" tras los espacios). Cada widget recibe lo que le da la barra de Omarchy: bar (Ui/PluginBarApi.qml con
-// los colores del tema y el globo de ayuda de hyprfrijol), moduleName, settings (los de su manifiesto + los de
-// `hf-plugin set`) y fixedEdge. El contenido de la barra se dibuja a 32 px y se escala (Bar.qml).
+// los colores del tema y el globo de ayuda de hyprq), moduleName, settings (los de su manifiesto + los de
+// `hq-plugin set`) y fixedEdge. El contenido de la barra se dibuja a 32 px y se escala (Bar.qml).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

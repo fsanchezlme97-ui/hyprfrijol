@@ -1,7 +1,7 @@
 // Registro de módulos. Cada módulo es autónomo (normalmente un Overlay que se muestra con su vista).
 // Para añadir uno: créalo en modules/<nombre>/ y ponlo aquí.
 // Portapapeles y emojis no son módulos propios: son modos de Spotlight («:» y «;», ver Shell.redirects).
-// Desarrollo: HF_DEV_MODULES="modules/x/X.qml,…" carga módulos extra sin tocar este archivo (lo usa dev/try.sh).
+// Desarrollo: HQ_DEV_MODULES="modules/x/X.qml,…" carga módulos extra sin tocar este archivo (lo usa dev/try.sh).
 //
 // Carga diferida (ajuste lazyModules, por defecto sí; components/LazyView): las vistas que solo hacen falta abiertas
 // se crean al abrirlas y se descargan un rato después de cerrarlas. Lo que tiene que funcionar con la vista cerrada
@@ -53,7 +53,7 @@ import "downloads"
 Scope {
     // Alarmas: tienen que sonar aunque nunca se abra su ventana (el singleton se crea al nombrarlo)
     readonly property int alarmsAlive: Alarms.count
-    // Procesos en curso: hf-jobs tiene que estar desde el arranque (recibe las copias de las apps y avisa al terminar)
+    // Procesos en curso: hq-jobs tiene que estar desde el arranque (recibe las copias de las apps y avisa al terminar)
     readonly property int jobsAlive: Jobs.items.length
     // ── Siempre cargados ──
     Lock {}
@@ -69,11 +69,11 @@ Scope {
     SettingsApp {}
     Tools {}
     Dictado {}
-    Puntero {}       // cursor fantasma y marcas de Emma sobre la pantalla (scripts/hf-screen)
+    Puntero {}       // cursor fantasma y marcas de Emma sobre la pantalla (scripts/hq-screen)
     Firmar {}
     Tareas {}             // app «Tareas» (su ventana es diferida)
     Apps {}               // Conexiones remotas, Máquinas virtuales y Cola de impresión (ventanas diferidas)
-    OmarchyHost {}        // plugins de Omarchy: servicios y vistas (panel/overlay/menu); ver scripts/hf-plugin
+    OmarchyHost {}        // plugins de Omarchy: servicios y vistas (panel/overlay/menu); ver scripts/hq-plugin
     UpdatesCheck {}       // comprobación de actualizaciones en segundo plano (la vista es diferida)
 
     // ── Diferidos: se crean al abrir su vista ──
@@ -93,13 +93,13 @@ Scope {
     LazyView { views: ["bienvenida"]; Welcome {} }
     LazyView { views: ["atajos"]; Cheatsheet {} }
     LazyView { views: ["musica"]; MediaControls {} }
-    LazyView { views: ["w-dispositivos"]; DevicesPopup {} }   // unidades extraíbles (icono USB de la barra; hf-devices)
-    LazyView { views: ["w-descargas"]; DownloadsPopup {} }    // cola de descargas (indicador de la barra, Spotlight «descargar …»; hf-download)
+    LazyView { views: ["w-dispositivos"]; DevicesPopup {} }   // unidades extraíbles (icono USB de la barra; hq-devices)
+    LazyView { views: ["w-descargas"]; DownloadsPopup {} }    // cola de descargas (indicador de la barra, Spotlight «descargar …»; hq-download)
 
     // Asistente de bienvenida en el primer arranque
     Timer {
         interval: 2500
-        running: Settings.loaded && Settings.user.welcomeDone === undefined && Quickshell.env("HF_TRY") !== "1"
+        running: Settings.loaded && Settings.user.welcomeDone === undefined && Quickshell.env("HQ_TRY") !== "1"
         onTriggered: Shell.open("bienvenida")
     }
 
@@ -136,7 +136,7 @@ Scope {
     FileView { id: colores; path: Paths.state + "/colores.json"; preload: false; blockLoading: true; blockAllReads: true; printErrors: false }
 
     Variants {
-        model: (Quickshell.env("HF_DEV_MODULES") ?? "").split(",").filter(s => s.trim() !== "")
+        model: (Quickshell.env("HQ_DEV_MODULES") ?? "").split(",").filter(s => s.trim() !== "")
         LazyLoader {
             required property string modelData
             active: true

@@ -2,11 +2,11 @@
 // (Super + Alt + V: conversación con Emma) y hf:micro (Super + Alt + M, igual que el dictado). Modo «ptt»: hablar mientras se mantiene (un
 // toque corto deja el micrófono abierto hasta volver a pulsar); «toggle»: cada pulsación empieza/termina; «continuo»:
 // empieza al pulsar y para solo tras unos segundos callado. Mientras hablas el texto se va escribiendo en la ventana y
-// lo provisional se corrige al terminar cada frase (scripts/hf-dictate: VAD + whisper-server residente). Al dictar,
-// «Distro, …» al principio de una frase es una orden (dictationWake); las órdenes las entiende scripts/hf-voice (reglas
+// lo provisional se corrige al terminar cada frase (scripts/hq-dictate: VAD + whisper-server residente). Al dictar,
+// «Distro, …» al principio de una frase es una orden (dictationWake); las órdenes las entiende scripts/hq-voice (reglas
 // y, si no encajan, una IA local que solo elige entre órdenes conocidas) y lo demás va escrito al asistente.
-// Conversación (kind «conversacion», conv): por turnos. Escucha una frase (hf-dictate --converse, no se escribe); si
-// hf-voice turn la conoce como orden la hace y lo dice; si no, va al panel (Shell.convAsk) y Emma contesta en voz alta.
+// Conversación (kind «conversacion», conv): por turnos. Escucha una frase (hq-dictate --converse, no se escribe); si
+// hq-voice turn la conoce como orden la hace y lo dice; si no, va al panel (Shell.convAsk) y Emma contesta en voz alta.
 // Al acabar de hablar (Shell.convTurnDone) vuelve a escuchar. No escucha mientras habla (no se oye a sí misma). Termina
 // si te callas un rato, si dices «adiós» (o «eso es todo»…) o si pulsas el botón / el atajo mientras escucha; pulsarlo
 // mientras habla la corta y vuelve a escuchar. Las órdenes de antes (Super + Alt + V) van integradas aquí; las de
@@ -51,7 +51,7 @@ Scope {
     readonly property bool busy: proc.running
 
     // Que Emma deje de leer en voz alta
-    function hush(): void { Quickshell.execDetached([Paths.script("hf-ai"), "speak", "--stop"]); }
+    function hush(): void { Quickshell.execDetached([Paths.script("hq-ai"), "speak", "--stop"]); }
     // «Callar a Emma»: corta lo que dice y lo que está pensando; en conversación vuelve a escuchar
     function shush(): void {
         hush(); Shell.aiStop();
@@ -64,7 +64,7 @@ Scope {
         partial = ""; committed = ""; cmdText = ""; cmdMsg = ""; cmdOk = true; ready = false; speaking = false; endWait = 0;
         phase = "rec"; pausing = false;
         hider.stop(); cmdHider.stop();
-        const a = [Paths.script("hf-dictate"), "record", "--mode", fromKey || mode !== "ptt" ? mode : "toggle"];
+        const a = [Paths.script("hq-dictate"), "record", "--mode", fromKey || mode !== "ptt" ? mode : "toggle"];
         if (kind === "comando") a.push("--command");
         if (kind === "conversacion") a.push("--converse");
         if (fromKey) a.push("--hold");     // no escribir con las teclas del atajo aún pulsadas (released() lo suelta)
@@ -153,7 +153,7 @@ Scope {
         conv = true;
         Shell.preload("ia");                      // el panel no se abre: se carga en segundo plano y lo hablado queda escrito en él
         hush();
-        Quickshell.execDetached([Paths.script("hf-ai"), "voice-warm"]);   // voz y modelo listos para la primera respuesta
+        Quickshell.execDetached([Paths.script("hq-ai"), "voice-warm"]);   // voz y modelo listos para la primera respuesta
         listenSoon.restart();
     }
     function convEnd(why): void {
@@ -168,10 +168,10 @@ Scope {
     property bool pausing: false             // se cancela la escucha a propósito (suena un aviso): la conversación sigue
     function listen(): void {
         if (conv && Shell.aiSpeaking) { waitSpeak = true; convWatch.restart(); return; }   // convWatch: por si aiSpeaking se queda pegado
-        if (conv && pausing && proc.running) { listenSoon.restart(); return; }              // el aviso acabó antes de que hf-dictate terminara de cancelar
+        if (conv && pausing && proc.running) { listenSoon.restart(); return; }              // el aviso acabó antes de que hq-dictate terminara de cancelar
         if (conv && !proc.running && !Shell.locked) start("conversacion", null, false);
     }
-    // lo que dijiste: despedida, orden conocida (hf-voice turn) o pregunta para Emma
+    // lo que dijiste: despedida, orden conocida (hq-voice turn) o pregunta para Emma
     function convHeard(t): void {
         t = String(t ?? "").trim();
         const p = t.toLowerCase().replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim().replace(/^(gracias|vale|bueno|emma)\s+/, "");
@@ -179,11 +179,11 @@ Scope {
         cmdText = "«" + t + "»"; cmdMsg = ""; cmdOk = true; partial = ""; phase = "cmd";
         if (/^(adi[oó]s|hasta luego|hasta ma[nñ]ana|chao|chau|nos vemos|eso es todo|ya est[aá]|terminar|termina|fin|para de escuchar|deja de escuchar)( emma)?$/.test(p)) {
             convEnd("Conversación terminada");
-            Quickshell.execDetached([Paths.script("hf-ai"), "speak", "Hasta luego."]);
+            Quickshell.execDetached([Paths.script("hq-ai"), "speak", "Hasta luego."]);
             return;
         }
         convWatch.restart();
-        turnProc.command = [Paths.script("hf-voice"), "turn", t];
+        turnProc.command = [Paths.script("hq-voice"), "turn", t];
         turnProc.running = true;
     }
     Process {
@@ -194,13 +194,13 @@ Scope {
             try { r = JSON.parse(text); } catch (e) { r = { chat: true }; }
             if (r.chat !== false) { Shell.convAsk(root.cmdText.slice(1, -1)); return; }
             root.cmdOk = !!r.ok; root.cmdText = r.label || root.cmdText; root.cmdMsg = r.msg || (r.ok ? "Hecho" : "No pude hacerlo");
-            sayCmd.command = [Paths.script("hf-ai"), "speak", r.ok ? (r.msg && r.msg !== "Hecho" ? r.msg : "Hecho.") : root.cmdMsg];
+            sayCmd.command = [Paths.script("hq-ai"), "speak", r.ok ? (r.msg && r.msg !== "Hecho" ? r.msg : "Hecho.") : root.cmdMsg];
             sayCmd.running = true;
         } }
     }
     Process { id: sayCmd; onExited: if (root.conv) listenSoon.restart() }
     Timer { id: listenSoon; interval: 250; onTriggered: root.listen() }
-    // hf-dictate murió sin decir nada (traza, OOM, kill) en mitad de un turno: la conversación no se queda colgada.
+    // hq-dictate murió sin decir nada (traza, OOM, kill) en mitad de un turno: la conversación no se queda colgada.
     // Con margen: la última línea de su salida puede llegar después del aviso de salida.
     Timer { id: deadCheck; interval: 400; onTriggered: if (root.conv && !proc.running && !listenSoon.running && !turnProc.running && !root.waitSpeak && root.phase === "idle") root.convEnd("") }
     // si el panel no contesta (no está cargado, se cerró a medias…), la conversación no se queda colgada
@@ -256,7 +256,7 @@ Scope {
         held = true;
         if (proc.running) {
             // Con Super + Alt pulsados, lo que se teclease serían atajos de Hyprland (Super + Alt + S manda la ventana al
-            // espacio oculto…): hf-dictate no escribe hasta que released() mande «release»
+            // espacio oculto…): hq-dictate no escribe hasta que released() mande «release»
             root.send("hold");
             if (root.phase === "rec") root.send("stop");
             return;
@@ -273,20 +273,20 @@ Scope {
         else root.stop();
     }
     GlobalShortcut {
-        appid: "hf"; name: "dictado"; description: "HyprFrijol: dictado por voz"
+        appid: "hf"; name: "dictado"; description: "hyprQ: dictado por voz"
         onPressed: root.pressed("dictado")
         onReleased: root.released()
     }
     GlobalShortcut {
-        appid: "hf"; name: "comando"; description: "HyprFrijol: conversación con Emma"
+        appid: "hf"; name: "comando"; description: "hyprQ: conversación con Emma"
         onPressed: root.voiceDo("conversacion")
     }
     GlobalShortcut {
-        appid: "hf"; name: "callar"; description: "HyprFrijol: callar a Emma"
+        appid: "hf"; name: "callar"; description: "hyprQ: callar a Emma"
         onPressed: root.shush()
     }
     GlobalShortcut {
-        appid: "hf"; name: "micro"; description: "HyprFrijol: dictado (micrófono)"
+        appid: "hf"; name: "micro"; description: "hyprQ: dictado (micrófono)"
         onPressed: root.pressed("dictado")
         onReleased: root.released()
     }
@@ -316,7 +316,7 @@ Scope {
         visible: shown || fade.running
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hf-dictado"
+        WlrLayershell.namespace: "hq-dictado"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { bottom: OsdStack.atB; top: OsdStack.atT; left: OsdStack.atL; right: OsdStack.atR }

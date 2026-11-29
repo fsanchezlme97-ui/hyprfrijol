@@ -1,6 +1,6 @@
 // Ajustes › Máquinas virtuales — requisitos (KVM, libvirt, grupo), Cockpit + cockpit-machines para crear y
 // probar máquinas desde el navegador, GNOME Boxes y virt-manager como alternativas, lista de máquinas
-// (virsh) y contenedores (Podman, Distrobox, BoxBuddy). Lógica en scripts/hf-vm.
+// (virsh) y contenedores (Podman, Distrobox, BoxBuddy). Lógica en scripts/hq-vm.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -17,7 +17,7 @@ RowLayout {
     // instalar y activar, y un botón para abrir la app.
     property bool app: false
     implicitHeight: Math.max(left.implicitHeight, right.implicitHeight)
-    readonly property string cmd: Paths.script("hf-vm")
+    readonly property string cmd: Paths.script("hq-vm")
     readonly property string cockpitUrl: Settings.get("cockpitUrl", "https://localhost:9090")
     property var st: ({})
     property var vms: []

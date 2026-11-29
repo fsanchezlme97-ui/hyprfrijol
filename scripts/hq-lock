@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# hq-lock — bloquea la sesión con la pantalla de bloqueo de hyprq (Quickshell, módulo «lock»).
+# Si el shell no está en marcha (o no responde), usa hyprlock como respaldo. Una sola instancia.
+ROOT="${HQ_ROOT:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}"
+case "${1:-}" in -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+if [ "${HQ_TRY:-}" = 1 ]; then echo "[hq-lock] (HQ_TRY) bloquear"; exit 0; fi
+timeout 3 qs -p "$ROOT/config/quickshell" ipc call lock lock >/dev/null 2>&1 && exit 0
+pidof hyprlock >/dev/null || exec hyprlock -c "$ROOT/config/hypr/hyprlock.conf" "$@"

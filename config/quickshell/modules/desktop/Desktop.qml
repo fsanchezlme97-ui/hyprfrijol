@@ -24,7 +24,7 @@ Scope {
     id: root
     readonly property string sortKey: Settings.get("deskSort", "tipo")
     readonly property var pinned: DockPins.pinned     // services/DockPins.qml (también lo usa el Spotlight)
-    readonly property bool dry: Quickshell.env("HF_TRY") === "1"
+    readonly property bool dry: Quickshell.env("HQ_TRY") === "1"
 
     // ---------- archivos del escritorio ----------
     // Ajuste "deskIcons": "todos" (iconos clásicos sobre el fondo) · "ordenado" (o el antiguo "flotante":
@@ -36,7 +36,7 @@ Scope {
     property string lastScan: ""
     Process {
         id: scan
-        command: ["sh", "-c", 'd="${HF_DESKTOP_DIR:-$(xdg-user-dir DESKTOP 2>/dev/null)}"; [ -n "$d" ] || d="$HOME/Desktop"; printf "%s\\n" "$d"; '
+        command: ["sh", "-c", 'd="${HQ_DESKTOP_DIR:-$(xdg-user-dir DESKTOP 2>/dev/null)}"; [ -n "$d" ] || d="$HOME/Desktop"; printf "%s\\n" "$d"; '
                  + '[ -d "$d" ] || exit 0; find -H "$d" -mindepth 1 -maxdepth 1 ! -name ".*" -printf "%Y\\t%T@\\t%f\\n" 2>/dev/null; '
                  + 'for f in "$d"/*.desktop; do [ -f "$f" ] || continue; '
                  + 'printf "E\\t%s\\t%s\\t%s\\n" "${f##*/}" "$(sed -n "s/^Icon=//p" "$f" | head -n1)" "$(sed -n "s/^Name=//p" "$f" | head -n1)"; done']
@@ -174,11 +174,11 @@ Scope {
         Settings.set("deskOrder", all);
     }
     function openFile(f): void {
-        if (dry) { console.info("[escritorio] (HF_TRY) xdg-open " + f.path); return; }
+        if (dry) { console.info("[escritorio] (HQ_TRY) xdg-open " + f.path); return; }
         Quickshell.execDetached(["xdg-open", f.path]);
     }
     function reveal(f): void {
-        if (dry) { console.info("[escritorio] (HF_TRY) mostrar " + f.path); return; }
+        if (dry) { console.info("[escritorio] (HQ_TRY) mostrar " + f.path); return; }
         Quickshell.execDetached(["sh", "-c", 'dbus-send --session --dest=org.freedesktop.FileManager1 --type=method_call /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems array:string:"file://$1" string:"" || xdg-open "$(dirname "$1")"', "sh", f.path]);
     }
 
@@ -221,7 +221,7 @@ Scope {
         WinMode.restore(last.address);
     }
     function launch(d): void {
-        if (dry) { console.info("[dock] (HF_TRY) abrir " + d.id); return; }
+        if (dry) { console.info("[dock] (HQ_TRY) abrir " + d.id); return; }
         if (d.entry) d.entry.execute();
         else Quickshell.execDetached(["gtk-launch", d.id]);
     }
@@ -274,7 +274,7 @@ Scope {
                 visible: perScreen.deskOn || deskFade.running
                 color: "transparent"
                 WlrLayershell.layer: WlrLayer.Bottom
-                WlrLayershell.namespace: "hf-desk"
+                WlrLayershell.namespace: "hq-desk"
                 exclusionMode: ExclusionMode.Normal
                 exclusiveZone: 0
                 anchors { top: true; bottom: true; left: true }
@@ -379,7 +379,7 @@ Scope {
                                         DropArea {
                                             id: gdrop
                                             anchors.fill: parent
-                                            keys: ["hf-desk-group"]
+                                            keys: ["hq-desk-group"]
                                             onDropped: d => root.moveGroup(d.source.title, grp.modelData.title)
                                         }
                                         ColumnLayout {
@@ -392,7 +392,7 @@ Scope {
                                                 Layout.preferredHeight: 16
                                                 readonly property string title: grp.modelData.title
                                                 Drag.active: hdrMa.drag.active
-                                                Drag.keys: ["hf-desk-group"]
+                                                Drag.keys: ["hq-desk-group"]
                                                 Drag.hotSpot.y: 8
                                                 Txt {
                                                     anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }

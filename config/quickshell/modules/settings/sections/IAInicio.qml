@@ -1,5 +1,5 @@
 // Ajustes › Asistente de IA › Inicio: la entrada de la sección. Estado en una línea (proveedor · modelo · si responde,
-// de `hf-ai status`), «Probar conexión» (`hf-ai test`), un resumen de lo que más importa con enlace a la pestaña donde
+// de `hq-ai status`), «Probar conexión» (`hq-ai test`), un resumen de lo que más importa con enlace a la pestaña donde
 // se cambia, y los atajos. Sin contador de uso ni de tokens: cada proveedor lo informa distinto (decisión del plan).
 import QtQuick
 import QtQuick.Layouts
@@ -20,7 +20,7 @@ ColumnLayout {
                                         cli: "IA de terminal (" + (Settings.get("aiCli", "") || "?") + ")" })
     readonly property bool localOnly: Settings.get("aiLocalOnly", false) === true
     readonly property string aiName: String(Settings.get("aiName", "") ?? "").trim()
-    property var st: null              // hf-ai status
+    property var st: null              // hq-ai status
     property int recipeCount: -1
     property string testMsg: ""
     property bool testOk: false
@@ -28,7 +28,7 @@ ColumnLayout {
     Process {
         id: stat
         running: true
-        command: [Paths.script("hf-ai"), "status"]
+        command: [Paths.script("hq-ai"), "status"]
         stdout: StdioCollector { onStreamFinished: { try { root.st = JSON.parse(text); } catch (e) { root.st = null; } } }
     }
     // el estado cambia al tocar el proveedor o el modelo en otra pestaña
@@ -39,12 +39,12 @@ ColumnLayout {
     Timer { id: statT; interval: 700; onTriggered: { stat.running = false; stat.running = true; } }
     Process {
         running: true
-        command: [Paths.script("hf-ai"), "recipes"]
+        command: [Paths.script("hq-ai"), "recipes"]
         stdout: StdioCollector { onStreamFinished: { try { root.recipeCount = (JSON.parse(text) ?? []).length; } catch (e) {} } }
     }
     Process {
         id: tester
-        command: [Paths.script("hf-ai"), "test"]
+        command: [Paths.script("hq-ai"), "test"]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); root.testOk = !!j.ok; root.testMsg = j.text; } catch (e) { root.testOk = false; root.testMsg = "No se pudo probar"; } } }
     }
 
@@ -62,7 +62,7 @@ ColumnLayout {
     Section {
         Layout.fillWidth: true
         title: "Estado"
-        headerRight: Mono { tech: true; text: "hf-ai status · hf-ai test" }
+        headerRight: Mono { tech: true; text: "hq-ai status · hq-ai test" }
         RowLayout {
             Layout.fillWidth: true
             spacing: 16

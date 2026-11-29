@@ -1,6 +1,6 @@
 pragma Singleton
 // Modo cafeína: la pantalla no se atenúa, no se bloquea ni se apaga y el equipo no se suspende por
-// inactividad. Lo hace scripts/hf-caffeine (cerrojo «idle» de systemd-inhibit, que respeta hypridle), en un
+// inactividad. Lo hace scripts/hq-caffeine (cerrojo «idle» de systemd-inhibit, que respeta hypridle), en un
 // proceso aparte atado a la sesión: sigue activo si el shell se reinicia y se suelta al cerrar la sesión.
 //   Caffeine.on · Caffeine.until (ms epoch; 0 = sin límite) · Caffeine.left (texto «45 min») · toggle() · set(on, min)
 // Desde: mosaico de Ajustes rápidos, indicador de la barra (módulo «cafeina» de barModules), atajo
@@ -27,7 +27,7 @@ Singleton {
     function refresh(): void { st.running = false; st.running = true; }
     function set(v: bool, min: int): void {
         on = v; until = v && min > 0 ? Date.now() + min * 60000 : 0;   // al momento; el script lo confirma
-        run.command = [Paths.script("hf-caffeine"), v ? "on" : "off"].concat(v && min > 0 ? [String(min)] : []);
+        run.command = [Paths.script("hq-caffeine"), v ? "on" : "off"].concat(v && min > 0 ? [String(min)] : []);
         run.running = false; run.running = true;
         changedByUser();
     }
@@ -36,7 +36,7 @@ Singleton {
     Process {
         id: st
         running: true
-        command: [Paths.script("hf-caffeine"), "status"]
+        command: [Paths.script("hq-caffeine"), "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = text.trim().split(/\s+/);
@@ -47,13 +47,13 @@ Singleton {
         }
     }
     Process { id: run; onExited: root.refresh() }
-    // Fuera del shell (terminal, asistente) hf-caffeine avisa por IPC («caffeine sync»): no hace falta sondear.
+    // Fuera del shell (terminal, asistente) hq-caffeine avisa por IPC («caffeine sync»): no hace falta sondear.
     // Con minutos, se mira justo cuando se acaban; por si acaso, cada 5 min mientras esté puesta.
     Timer { interval: Math.max(1000, root.until - Date.now() + 6000); running: root.on && root.until > 0; onTriggered: root.refresh() }
     Timer { interval: 300000; running: root.on; repeat: true; onTriggered: root.refresh() }
 
     GlobalShortcut {
-        appid: "hf"; name: "cafeina"; description: "HyprFrijol: modo cafeína (no apagar la pantalla)"
+        appid: "hf"; name: "cafeina"; description: "hyprQ: modo cafeína (no apagar la pantalla)"
         onPressed: root.toggle()
     }
     IpcHandler {

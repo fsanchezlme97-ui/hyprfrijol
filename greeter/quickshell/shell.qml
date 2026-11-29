@@ -1,9 +1,9 @@
-// hyprfrijol · inicio de sesión (greetd + Quickshell), diseño «Login / LoginReposo / LoginSesion / LoginClaro».
+// hyprq · inicio de sesión (greetd + Quickshell), diseño «Login / LoginReposo / LoginSesion / LoginClaro».
 //
 // Lo ejecuta greetd dentro de un Hyprland mínimo (greeter/hyprland-greeter.lua) como el usuario «greeter»,
 // así que es AUTÓNOMO: no lee nada del repo ni del $HOME de nadie. Todo lo que necesita está en esta carpeta
 // (/etc/greetd/quickshell): shell.qml, Landscape.qml, VideoBackdrop.qml, palettes.json y, opcionalmente, greeter.json y wallpaper.*
-// live/ (opcional, propiedad del usuario para que hf-greeter-sync la actualice sin contraseña cada vez que cambias de fondo
+// live/ (opcional, propiedad del usuario para que hq-greeter-sync la actualice sin contraseña cada vez que cambias de fondo
 // o de foto): live/greeter.json (manda sobre greeter.json), live/wallpaper.jpg, live/wallpaper.mp4, live/avatars/<usuario>
 //   wallpaperVideo: vídeo de fondo en bucle y sin sonido (necesita QtMultimedia: qt6-multimedia + qt6-multimedia-ffmpeg;
 //                   si falta, o con «Reducir movimiento», se queda la imagen fija «wallpaper»)
@@ -13,18 +13,18 @@
 //       "layouts": "es,us", "gameCommand": "gamescope -e -f -- steam -gamepadui" }
 //     palette: cualquiera de palettes.json (claro / monoclaro → variante clara)
 //     scene:   amanecer · lago · bosque · noche · bruma (se usa si no hay wallpaper)
-//     theme:   el tema resuelto de tu sesión (copia de ~/.local/state/hyprfrijol/theme.json: c = colores,
-//              S = estilo flat/aurora (o tonal con «Reducir transparencia»), light, font, reduceMotion). Lo escribe scripts/hf-greeter-sync
+//     theme:   el tema resuelto de tu sesión (copia de ~/.local/state/hyprq/theme.json: c = colores,
+//              S = estilo flat/aurora (o tonal con «Reducir transparencia»), light, font, reduceMotion). Lo escribe scripts/hq-greeter-sync
 //              y, si está, manda sobre «palette».  defaultUser: usuario preseleccionado la primera vez.
 //     widgets: lo que se ve (reloj fecha equipo bateria red teclado energia; la accesibilidad siempre)
 //     curtain: false = sin cortina, el formulario directamente (también tras 90 s sin tocar nada)
 //
 // Vista previa sin greetd (no inicia nada, imprime el comando):
-//   HF_GREETER_PREVIEW=1 qs -p greeter/quickshell                  (contraseña «error» → simula fallo)
-//   HF_GREETER_PREVIEW=1 HF_GREETER_PALETTE=claro HF_GREETER_SCENE=bruma qs -p greeter/quickshell
-//   HF_GREETER_OPEN=1 abre directamente el formulario (sin cortina) · HF_GREETER_MENU=sesion|a11y abre ese menú
-//   HF_GREETER_CONFIG=/ruta/greeter.json usa ese archivo en lugar del de esta carpeta
-//   HF_GREETER_ESTILO=flat|aurora fuerza el estilo (con sus valores por defecto; tonal = Aurora con «Reducir
+//   HQ_GREETER_PREVIEW=1 qs -p greeter/quickshell                  (contraseña «error» → simula fallo)
+//   HQ_GREETER_PREVIEW=1 HQ_GREETER_PALETTE=claro HQ_GREETER_SCENE=bruma qs -p greeter/quickshell
+//   HQ_GREETER_OPEN=1 abre directamente el formulario (sin cortina) · HQ_GREETER_MENU=sesion|a11y abre ese menú
+//   HQ_GREETER_CONFIG=/ruta/greeter.json usa ese archivo en lugar del de esta carpeta
+//   HQ_GREETER_ESTILO=flat|aurora fuerza el estilo (con sus valores por defecto; tonal = Aurora con «Reducir
 //   transparencia»; liquid queda solo por compatibilidad)
 import QtQuick
 import QtQuick.Layouts
@@ -39,23 +39,23 @@ ShellRoot {
     id: root
 
     // ───────────── Modo y configuración ─────────────
-    readonly property bool preview: Quickshell.env("HF_GREETER_PREVIEW") === "1" || !Greetd.available
+    readonly property bool preview: Quickshell.env("HQ_GREETER_PREVIEW") === "1" || !Greetd.available
     property var cfgBase: ({})
     property var cfgLive: ({})
     readonly property var cfg: Object.assign({}, cfgBase, cfgLive)
-    readonly property string paletteKey: Quickshell.env("HF_GREETER_PALETTE") || cfg.palette || "atardecer"
-    readonly property string sceneKey: Quickshell.env("HF_GREETER_SCENE") || cfg.scene || (th.light ? "bruma" : "amanecer")
-    // Tema copiado de la sesión del usuario (hf-greeter-sync). HF_GREETER_PALETTE lo ignora para probar paletas.
-    readonly property var theme: !Quickshell.env("HF_GREETER_PALETTE") && cfg.theme && cfg.theme.c ? cfg.theme : null
-    readonly property string wallpaper: Quickshell.env("HF_GREETER_WALLPAPER") ?? cfg.wallpaper ?? ""
-    readonly property string wallVideo: Quickshell.env("HF_GREETER_VIDEO") ?? cfg.wallpaperVideo ?? ""
+    readonly property string paletteKey: Quickshell.env("HQ_GREETER_PALETTE") || cfg.palette || "atardecer"
+    readonly property string sceneKey: Quickshell.env("HQ_GREETER_SCENE") || cfg.scene || (th.light ? "bruma" : "amanecer")
+    // Tema copiado de la sesión del usuario (hq-greeter-sync). HQ_GREETER_PALETTE lo ignora para probar paletas.
+    readonly property var theme: !Quickshell.env("HQ_GREETER_PALETTE") && cfg.theme && cfg.theme.c ? cfg.theme : null
+    readonly property string wallpaper: Quickshell.env("HQ_GREETER_WALLPAPER") ?? cfg.wallpaper ?? ""
+    readonly property string wallVideo: Quickshell.env("HQ_GREETER_VIDEO") ?? cfg.wallpaperVideo ?? ""
     property var palettes: ({})
     readonly property var palette: palettes[paletteKey] ?? palettes.atardecer ?? fallbackPalette
-    // Qué se ve (Ajustes › Bloqueo e inicio de sesión → hf-greeter-sync): reloj fecha equipo bateria red teclado energia.
+    // Qué se ve (Ajustes › Bloqueo e inicio de sesión → hq-greeter-sync): reloj fecha equipo bateria red teclado energia.
     // La accesibilidad no se puede quitar: quien la necesita no podría volver a activarla.
     readonly property var widgets: Array.isArray(cfg.widgets) ? cfg.widgets : ["reloj", "fecha", "equipo", "bateria", "red", "teclado", "energia"]
     function has(w): bool { return widgets.includes(w); }
-    readonly property bool useCurtain: Quickshell.env("HF_GREETER_OPEN") !== "1" && cfg.curtain !== false
+    readonly property bool useCurtain: Quickshell.env("HQ_GREETER_OPEN") !== "1" && cfg.curtain !== false
     onUseCurtainChanged: if (!useCurtain) curtain = false
     readonly property var fallbackPalette: ({ bg: "#14151B", s1: "#1C1D24", s3: "#272832", s4: "#31323D", p: "#EDBFA5", onP: "#4A2414",
         pc: "#4A3A45", onPc: "#F6DCCF", sc: "#3A3D4C", onSc: "#E2E3EE", ter: "#A9B4D6", t: "#E6E5EC", tv: "#B6B5C2",
@@ -67,20 +67,20 @@ ShellRoot {
         onLoaded: { try { root.palettes = JSON.parse(text()); } catch (e) { console.warn("palettes.json:", e); } }
     }
     FileView {
-        path: Quickshell.env("HF_GREETER_CONFIG") || Quickshell.shellPath("greeter.json")
+        path: Quickshell.env("HQ_GREETER_CONFIG") || Quickshell.shellPath("greeter.json")
         blockLoading: true
         printErrors: false
         onLoaded: { try { root.cfgBase = JSON.parse(text()); } catch (e) { console.warn("greeter.json:", e); } }
     }
     FileView {
-        path: Quickshell.env("HF_GREETER_CONFIG") ? "" : Quickshell.shellPath("live/greeter.json")
+        path: Quickshell.env("HQ_GREETER_CONFIG") ? "" : Quickshell.shellPath("live/greeter.json")
         blockLoading: true
         printErrors: false
         onLoaded: { try { root.cfgLive = JSON.parse(text()); } catch (e) { console.warn("live/greeter.json:", e); } }
     }
 
     // ───────────── Tema ─────────────
-    // Colores: theme.c (tu sesión) o la paleta. Estilo: theme.S con los tokens del shell (scripts/hf-apply);
+    // Colores: theme.c (tu sesión) o la paleta. Estilo: theme.S con los tokens del shell (scripts/hq-apply);
     // lo que falte se completa con los valores por defecto de cada estilo:
     //   liquid  vidrio muy translúcido y desenfocado, borde especular arriba a la izquierda, radios grandes
     //   flat    «Material» (Material 3 Expressive): superficies tonales sólidas, sin bordes, controles en píldora
@@ -99,12 +99,12 @@ ShellRoot {
             ? ({ cristal: "skysoul", solido: "flat", tonal: "tonal" })[tm.S.material] ?? "flat" : tm?.S?.estilo ?? ""
         readonly property string estilo: {
             // «liquid» ya no se ofrece en el shell: un theme.json antiguo con liquid pasa a Aurora
-            const e = Quickshell.env("HF_GREETER_ESTILO") || shellEstilo || "aurora";
+            const e = Quickshell.env("HQ_GREETER_ESTILO") || shellEstilo || "aurora";
             // SkySoul (cristal) y Chroma (de antes) se muestran con su pariente más cercano del login: aurora y flat
             const m = ({ skysoul: "aurora", mica: "flat", chroma: "flat", suave: "flat", soft: "flat" })[e] ?? e;
             return ["liquid", "flat", "tonal", "aurora"].includes(m) ? m : "aurora";
         }
-        // Solo se usan los tokens si son de este estilo (HF_GREETER_ESTILO puede forzar otro)
+        // Solo se usan los tokens si son de este estilo (HQ_GREETER_ESTILO puede forzar otro)
         readonly property var st: tm?.S && shellEstilo === estilo ? tm.S : ({})
         readonly property bool isLiquid: estilo === "liquid"
         readonly property bool isFlat: estilo === "flat"
@@ -244,7 +244,7 @@ ShellRoot {
     // ───────────── Sesiones (/usr/share/wayland-sessions + Modo juego) ─────────────
     property var sessions: []
     property int sessIdx: 0
-    readonly property var session: sessions[sessIdx] ?? ({ key: "", name: "Hyprland", g: "H", tile: "p", exec: "hf-session" })
+    readonly property var session: sessions[sessIdx] ?? ({ key: "", name: "Hyprland", g: "H", tile: "p", exec: "hq-session" })
     property bool hasGamescope: false
 
     Process {
@@ -273,36 +273,36 @@ ShellRoot {
             if (s.Hidden === "true" || s.NoDisplay === "true" || !s.Exec) continue;
             const exec = s.Exec.replace(/\s%[a-zA-Z]/g, "");
             const desk = s.DesktopNames || s.Name;
-            // Modo seguro (hf-session --safe): al final de la lista, para reparar si el escritorio no arranca
-            if (s.key === "hyprfrijol-seguro") { safe = { key: s.key, name: "HyprFrijol (modo seguro)", sub: "Mínimo, sin shell ni plugins · para reparar", g: "S", tile: "sc", exec: exec, desk: "Hyprland" }; continue; }
-            // hypr-liquid: nombre anterior de la sesión (instalaciones sin migrar)
-            if (s.key === "hyprfrijol" || s.key === "hypr-liquid") { if (liquid && liquid.key === "hyprfrijol") continue; liquid = { key: s.key, name: "Hyprland", sub: "Este escritorio · Liquid sobrio", g: "H", tile: "p", exec: exec, desk: "Hyprland" }; continue; }
+            // Modo seguro (hq-session --safe): al final de la lista, para reparar si el escritorio no arranca
+            if (s.key === "hyprq-seguro" || s.key === "hyprfrijol-seguro") { safe = { key: s.key, name: "hyprQ (modo seguro)", sub: "Mínimo, sin shell ni plugins · para reparar", g: "S", tile: "sc", exec: exec, desk: "Hyprland" }; continue; }
+            // hypr-liquid y hyprfrijol: nombres anteriores de la sesión (instalaciones sin migrar)
+            if (s.key === "hyprq" || s.key === "hyprfrijol" || s.key === "hypr-liquid") { if (liquid && liquid.key === "hyprq") continue; liquid = { key: s.key, name: "Hyprland", sub: "Este escritorio · Liquid sobrio", g: "H", tile: "p", exec: exec, desk: "Hyprland" }; continue; }
             const isHypr = /^hyprland/i.test(s.key);
             const name = isHypr ? (s.key === "hyprland-uwsm" ? "Hyprland (uwsm)" : "Hyprland (tu configuración)") : s.Name.replace(/\s*\(Wayland\)/i, "");
             const sub = isHypr ? "Hyprland con ~/.config/hypr" : ("Escritorio " + (/plasma/i.test(s.key) ? "KDE Plasma" : name));
             out.push({ key: s.key, name: name, sub: sub, g: name.charAt(0).toUpperCase().replace("P", /plasma/i.test(s.key) ? "K" : "P"), tile: "sc", exec: exec, desk: desk });
         }
-        // «Hyprland (HyprFrijol)» siempre primero; si no está instalada (vista previa), una entrada que usa hf-session
-        out.unshift(liquid ?? { key: "hyprfrijol", name: "Hyprland", sub: "Este escritorio · Liquid sobrio", g: "H", tile: "p", exec: "hf-session", desk: "Hyprland" });
+        // «Hyprland (hyprQ)» siempre primero; si no está instalada (vista previa), una entrada que usa hq-session
+        out.unshift(liquid ?? { key: "hyprq", name: "Hyprland", sub: "Este escritorio · Liquid sobrio", g: "H", tile: "p", exec: "hq-session", desk: "Hyprland" });
         if (steam || root.preview) {
             out.splice(1, 0, { key: "game", name: "Modo juego (Steam)", g: "◈", tile: "ter", desk: "gamescope",
                                sub: gs ? "Steam a pantalla completa · gamescope" : "Necesita gamescope (no instalado)",
                                exec: root.cfgBase.gameCommand || "gamescope -e -f -- steam -gamepadui -steamos3", disabled: !gs && !root.preview });
         }
-        if (safe || root.preview) out.push(safe ?? { key: "hyprfrijol-seguro", name: "HyprFrijol (modo seguro)", sub: "Mínimo, sin shell ni plugins · para reparar", g: "S", tile: "sc", exec: "hf-session --safe", desk: "Hyprland" });
+        if (safe || root.preview) out.push(safe ?? { key: "hyprq-seguro", name: "hyprQ (modo seguro)", sub: "Mínimo, sin shell ni plugins · para reparar", g: "S", tile: "sc", exec: "hq-session --safe", desk: "Hyprland" });
         sessions = out;
         restoreLast();
     }
 
     // ───────────── Recordar último usuario y sesión ─────────────
     // El usuario «greeter» tiene HOME=/ (o «//»), donde no puede escribir: por eso no recordaba nada. Su carpeta
-    // propia la crean install.sh --greeter y hf-greeter-sync (/var/lib/hyprfrijol-greeter, del usuario greeter).
+    // propia la crean install.sh --greeter y hq-greeter-sync (/var/lib/hyprq-greeter, del usuario greeter).
     readonly property string memPath: {
-        const st = Quickshell.env("HF_GREETER_STATE");
-        if (st) return st + "/hf-greeter.json";
+        const st = Quickshell.env("HQ_GREETER_STATE");
+        if (st) return st + "/hq-greeter.json";
         const home = (Quickshell.env("HOME") || "").replace(/\/+$/, "");
-        if (!home) return "/var/lib/hyprfrijol-greeter/hf-greeter.json";
-        return (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/hf-greeter.json";
+        if (!home) return "/var/lib/hyprq-greeter/hq-greeter.json";
+        return (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/hq-greeter.json";
     }
     property var mem: ({})
     FileView {
@@ -318,29 +318,29 @@ ShellRoot {
         const si = root.sessionIndex((mem.sessions ?? {})[user.name]);
         if (si >= 0) sessIdx = si;
     }
-    // Sesión recordada; «hypr-liquid» (nombre anterior) es la de este escritorio
+    // Sesión recordada; «hypr-liquid» y «hyprfrijol» (nombres anteriores) son la de este escritorio
     function sessionIndex(key: string): int {
-        const k = key === "hypr-liquid" ? sessions[0]?.key : key;
+        const k = key === "hypr-liquid" || key === "hyprfrijol" ? sessions[0]?.key : key;
         return sessions.findIndex(s => s.key === k);
     }
     function remember(): void {
         if (preview) return;
         const s = Object.assign({}, mem.sessions ?? {});
-        if (session.key !== "hyprfrijol-seguro") s[user.name] = session.key;   // el modo seguro no se recuerda: la próxima vez, la sesión normal
+        if (session.key !== "hyprq-seguro") s[user.name] = session.key;   // el modo seguro no se recuerda: la próxima vez, la sesión normal
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1"', "sh", memPath,
                                  JSON.stringify({ user: user.name, sessions: s })]);
     }
     onUserIdxChanged: { const si = sessionIndex((mem.sessions ?? {})[user.name]); if (si >= 0) sessIdx = si; }
 
     // ───────────── Estado de la pantalla ─────────────
-    property bool curtain: Quickshell.env("HF_GREETER_OPEN") !== "1"
+    property bool curtain: Quickshell.env("HQ_GREETER_OPEN") !== "1"
     property string method: "pass"            // pass | finger | key
     property string phase: "idle"             // idle | auth | busy
     property string msg: ""
     property bool msgError: false
     property int step: 0
-    property bool sessOpen: Quickshell.env("HF_GREETER_MENU") === "sesion"
-    property bool a11yOpen: Quickshell.env("HF_GREETER_MENU") === "a11y"
+    property bool sessOpen: Quickshell.env("HQ_GREETER_MENU") === "sesion"
+    property bool a11yOpen: Quickshell.env("HQ_GREETER_MENU") === "a11y"
     property bool highContrast: false
     property bool bigText: false
     property bool caps: false
@@ -801,7 +801,7 @@ ShellRoot {
             screen: modelData
             color: th.bg
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "hf-greeter"
+            WlrLayershell.namespace: "hq-greeter"
             WlrLayershell.keyboardFocus: primary ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             anchors { top: true; bottom: true; left: true; right: true }
@@ -925,7 +925,7 @@ ShellRoot {
                         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: th.textShadow; shadowBlur: 0.9; shadowVerticalOffset: 1; shadowHorizontalOffset: 0 }
                         Repeater {
                             model: {
-                                const a = root.has("equipo") ? [Quickshell.env("HOSTNAME") || "hyprfrijol"] : [];
+                                const a = root.has("equipo") ? [Quickshell.env("HOSTNAME") || "hyprq"] : [];
                                 if (root.hasBattery && root.has("bateria")) a.push("Batería " + root.batteryPct + " %");
                                 if (root.caps) a.push("Bloq Mayús activado");
                                 const out = [];
@@ -1022,7 +1022,7 @@ ShellRoot {
                                     id: face
                                     anchors.fill: parent
                                     anchors.margins: 1
-                                    // Primero la copia de hf-greeter-sync (el greeter no puede leer ~/.face), luego AccountsService
+                                    // Primero la copia de hq-greeter-sync (el greeter no puede leer ~/.face), luego AccountsService
                                     readonly property string uname: root.otherUser || !root.user.name ? "" : root.user.name
                                     property int alt: 0
                                     onUnameChanged: alt = 0

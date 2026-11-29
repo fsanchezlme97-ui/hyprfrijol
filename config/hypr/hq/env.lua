@@ -69,17 +69,17 @@ local home = os.getenv("HOME") or ""
 hl.env("XDG_DATA_DIRS", pathlist(home .. "/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share", os.getenv("XDG_DATA_DIRS")))
 
 -- Para los scripts y Quickshell
-hl.env("HF_ROOT", HF.root)
-hl.env("HF_SESSION", "1")
+hl.env("HQ_ROOT", HF.root)
+hl.env("HQ_SESSION", "1")
 hl.env("PATH", pathlist(HF.scriptsDir, os.getenv("PATH")))
 
--- Programas (cámbialos en ~/.config/hyprfrijol/local.lua)
--- La primera instalada de cada lista (hf-launch), como en illogical-impulse.
+-- Programas (cámbialos en ~/.config/hyprq/local.lua)
+-- La primera instalada de cada lista (hq-launch), como en illogical-impulse.
 -- KDE/Qt primero (siguen el tema con qt6ct); GNOME/libadwaita como alternativa.
 local function first(...)
     local q = {}
     for _, c in ipairs({ ... }) do q[#q + 1] = "'" .. c .. "'" end
-    return HF.scripts .. "/hf-launch " .. table.concat(q, " ")
+    return HF.scripts .. "/hq-launch " .. table.concat(q, " ")
 end
 HF.terminal    = HF.terminal    or "kitty"
 -- Dolphin se ve mejor con el tema de Plasma; si está instalado, forzamos la variable hasta el próximo login.

@@ -1,18 +1,18 @@
 # Apps GTK / libadwaita (Nautilus, Loupe, Papers, Editor de texto…) con el tema del shell, si themeApps está activado
 # (Ajustes › Apariencia › «Aplicar a las apps»). No devuelve líneas: solo efectos fuera de Hyprland.
-#  · ~/.local/state/hyprfrijol/gtk-adw.css: colores de libadwaita que gtk-colors.css (hf-apply) no define
+#  · ~/.local/state/hyprq/gtk-adw.css: colores de libadwaita que gtk-colors.css (hq-apply) no define
 #    (barra lateral, popovers, diálogos…), importado en ~/.config/gtk-4.0/gtk.css con una línea marcada
 #  · gsettings org.gnome.desktop.interface: color-scheme (prefer-dark | default), accent-color (GNOME 47+:
 #    blue teal green yellow orange red pink purple slate, el más cercano al color principal) y gtk-theme
 #    adw-gtk3[-dark] si está instalado (apps GTK 3), font-name con la fuente del shell (fontFamily si sirve para texto) al tamaño de appFontPx
 #    (Ajustes › Apariencia › Tipografía › «Texto de las apps», en px) y text-scaling-factor = 1
-# Solo cambia lo que difiere. gsettings no se toca en sesiones de prueba (HF_TRY/HF_NESTED) ni con un HOME
-# distinto del real (dconf escribiría en el del usuario de verdad); HF_GSETTINGS=1 lo fuerza.
+# Solo cambia lo que difiere. gsettings no se toca en sesiones de prueba (HQ_TRY/HQ_NESTED) ni con un HOME
+# distinto del real (dconf escribiría en el del usuario de verdad); HQ_GSETTINGS=1 lo fuerza.
 import colorsys, os, pathlib, pwd, shutil, subprocess
 
 HOME = pathlib.Path.home()
-STATE = HOME / ".local/state/hyprfrijol"
-MARK = "hyprfrijol (GTK/libadwaita)"
+STATE = HOME / ".local/state/hyprq"
+MARK = "hyprq (GTK/libadwaita)"
 SCHEMA = "org.gnome.desktop.interface"
 
 
@@ -82,9 +82,9 @@ def _line_file(path, line, want):
 
 
 def _gsettings_allowed():
-    if os.environ.get("HF_GSETTINGS") == "1":
+    if os.environ.get("HQ_GSETTINGS") == "1":
         return True
-    if os.environ.get("HF_TRY") or os.environ.get("HF_NESTED"):
+    if os.environ.get("HQ_TRY") or os.environ.get("HQ_NESTED"):
         return False
     try:
         return str(HOME) == pwd.getpwuid(os.getuid()).pw_dir

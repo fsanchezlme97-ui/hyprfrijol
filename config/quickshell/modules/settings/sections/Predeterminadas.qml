@@ -1,5 +1,5 @@
 // Ajustes › Apps predeterminadas e inicio — con qué app se abre cada tipo de archivo (xdg-mime / xdg-settings,
-// vía scripts/hf-defaults), la terminal (ajuste "terminal") y las apps que arrancan al iniciar sesión
+// vía scripts/hq-defaults), la terminal (ajuste "terminal") y las apps que arrancan al iniciar sesión
 // (~/.config/autostart + /etc/xdg/autostart; las del sistema se desactivan con una copia Hidden=true).
 import QtQuick
 import QtQuick.Layouts
@@ -25,7 +25,7 @@ RowLayout {
                                     "nemo.desktop": "nemo", "yazi.desktop": "yazi", "pcmanfm-qt.desktop": "pcmanfm",
                                     "io.github.hyprffiles.desktop": "hyprffiles" })
 
-    function hl(args) { return [Paths.script("hf-defaults")].concat(args); }
+    function hl(args) { return [Paths.script("hq-defaults")].concat(args); }
     function reload(): void { lister.running = false; lister.running = true; }
     function reloadAuto(): void { auto.running = false; auto.running = true; }
     function act(args, after): void { runner.after = after; runner.command = hl(args); runner.running = true; }
@@ -118,7 +118,7 @@ RowLayout {
                     text: "Apps de KDE/Qt (Dolphin, Gwenview, Okular, Haruna…) si están instaladas. El navegador no se toca."
                 }
             }
-            RowLayout {   // las de serie de install/apps.json (también Chrome como navegador): scripts/hf-apps defaults
+            RowLayout {   // las de serie de install/apps.json (también Chrome como navegador): scripts/hq-apps defaults
                 Layout.fillWidth: true
                 spacing: 12
                 Button {
@@ -126,10 +126,10 @@ RowLayout {
                     enabled: !serieDefaults.running
                     onClicked: serieDefaults.running = true
                 }
-                Process { id: serieDefaults; command: [Paths.script("hf-apps"), "defaults"]; onExited: root.reload() }
+                Process { id: serieDefaults; command: [Paths.script("hq-apps"), "defaults"]; onExited: root.reload() }
                 Txt {
                     Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone
-                    text: "Las de serie de HyprFrijol que tengas: Chrome para la web, Gwenview, Okular, Haruna, Elisa, Kate, Ark…"
+                    text: "Las de serie de hyprQ que tengas: Chrome para la web, Gwenview, Okular, Haruna, Elisa, Kate, Ark…"
                 }
             }
         }

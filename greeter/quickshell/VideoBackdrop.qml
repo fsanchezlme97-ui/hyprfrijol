@@ -1,4 +1,4 @@
-// Fondo en movimiento del login: el vídeo que copia hf-greeter-sync (live/wallpaper.mp4), en bucle y sin sonido.
+// Fondo en movimiento del login: el vídeo que copia hq-greeter-sync (live/wallpaper.mp4), en bucle y sin sonido.
 // Va en un archivo aparte porque necesita QtMultimedia (qt6-multimedia + qt6-multimedia-ffmpeg): si no está
 // instalado, el Loader de shell.qml no lo carga y el login se queda con la imagen fija.
 import QtQuick

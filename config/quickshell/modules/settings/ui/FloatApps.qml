@@ -1,7 +1,7 @@
 // Ajustes › Escritorio y gestos › «Apps en ventana flotante» (la tarjeta y el tamaño están en sections/Escritorio.qml,
 // que guarda: así el índice de búsqueda y «Restaurar valores por defecto» ven las claves): apps que se abren flotando
 // al centro en vez de en el mosaico. Ajustes "floatApps" (clases de ventana) y "floatAppsSize"; las reglas
-// hf-float-apps / hf-float-apps-compact las genera config/apply/35-windows.py y WinMode.qml no las vuelve a mosaico.
+// hq-float-apps / hq-float-apps-compact las genera config/apply/35-windows.py y WinMode.qml no las vuelve a mosaico.
 // Arriba, grupos de apps por tarea (cada interruptor añade o quita todas las de su grupo); debajo, las de la lista
 // que tienes instaladas (con × para quitarlas una a una) y un buscador entre las ventanas abiertas y las apps
 // instaladas para añadir cualquier otra por su clase.

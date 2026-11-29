@@ -10,11 +10,11 @@
 # Apps que flotan al centro (Ajustes › Escritorio y gestos › Apps en ventana flotante):
 #   floatApps     = ["org.kde.dolphin", "org.kde.gwenview", …]  clases de ventana (sin distinguir mayúsculas)
 #   floatAppsSize = 0.65  ancho respecto a la pantalla (el alto, un poco más: ver _size)
-# Dos reglas: hf-float-apps (flotar + centrar + tamaño) y hf-float-apps-compact para las utilidades pequeñas
+# Dos reglas: hq-float-apps (flotar + centrar + tamaño) y hq-float-apps-compact para las utilidades pequeñas
 # (calculadoras, reproductores de audio mínimos), que flotan centradas con su propio tamaño. No tocan el PiP (va
 # por título, 52-pip.py) ni los diálogos de rules.lua; services/WinMode.qml no las vuelve a mosaico al salir
 # del modo flotante.
-#   hiddenFromCapture = ["org.keepassxc.KeePassXC", …]  clases que no se ven en capturas ni al compartir (hf-private)
+#   hiddenFromCapture = ["org.keepassxc.KeePassXC", …]  clases que no se ven en capturas ni al compartir (hq-private)
 import re
 
 COMPACT = {"org.kde.kcalc", "org.kde.kcharselect", "galculator"}
@@ -54,25 +54,25 @@ def _size(s):
 def hypr_lua(s, c):
     out = []
     # Las ventanas en mosaico no se maximizan por su cuenta. En el modo flotante la regla no se pone: «float = false» se
-    # evalúa al abrir la ventana, antes de que hf-float-all la haga flotar, y bloqueaba el botón de maximizar de las apps.
+    # evalúa al abrir la ventana, antes de que hq-float-all la haga flotar, y bloqueaba el botón de maximizar de las apps.
     if s.get("windowMode", "mosaico") == "flotante":
-        out.append('hl.window_rule({ name = "hf-float-all", match = { class = ".*" }, float = true })')
+        out.append('hl.window_rule({ name = "hq-float-all", match = { class = ".*" }, float = true })')
     else:
         out.append('hl.window_rule({ name = "no-maximize", match = { float = false }, suppress_event = "maximize" })')
     # Modo clásico (general o por espacio): los diálogos modales (Abrir, Guardar…) no se maximizan; WinMode.opensMax()
     # mira esta etiqueta. Solo la ponen las apps que se declaran modales (GTK 4, Qt 6; GTK 3 no)
-    out.append('hl.window_rule({ name = "hf-dialog", match = { modal = true }, tag = "+hf-dialog" })')
+    out.append('hl.window_rule({ name = "hq-dialog", match = { modal = true }, tag = "+hq-dialog" })')
     # Ocultar al compartir (Ajustes › Privacidad): en capturas y videollamadas esas ventanas salen en negro
     private = _classes(s, "hiddenFromCapture")
     if private:
-        out.append(f'hl.window_rule({{ name = "hf-private", match = {{ class = "{_rx(private)}" }}, no_screen_share = true }})')
+        out.append(f'hl.window_rule({{ name = "hq-private", match = {{ class = "{_rx(private)}" }}, no_screen_share = true }})')
     cls = _classes(s)
     big = [x for x in cls if x.lower() not in COMPACT]
     small = [x for x in cls if x.lower() in COMPACT]
     if big:
         w, h = _size(s)
-        out.append(f'hl.window_rule({{ name = "hf-float-apps", match = {{ class = "{_rx(big)}" }}, float = true, center = true, '
+        out.append(f'hl.window_rule({{ name = "hq-float-apps", match = {{ class = "{_rx(big)}" }}, float = true, center = true, '
                    f'size = {{ "(monitor_w*{w:.2f})", "(monitor_h*{h:.2f})" }} }})')
     if small:
-        out.append(f'hl.window_rule({{ name = "hf-float-apps-compact", match = {{ class = "{_rx(small)}" }}, float = true, center = true }})')
+        out.append(f'hl.window_rule({{ name = "hq-float-apps-compact", match = {{ class = "{_rx(small)}" }}, float = true, center = true }})')
     return out

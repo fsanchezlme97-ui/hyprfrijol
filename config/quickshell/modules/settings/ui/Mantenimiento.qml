@@ -1,5 +1,5 @@
-// Ajustes › Sistema — «que no se rompa»: Diagnóstico (hf-doctor), Actualizaciones de HyprFrijol (hf-update,
-// por versiones etiquetadas; distinto de hf-updates, que son los paquetes del sistema) y Modo seguro (hf-safe).
+// Ajustes › Sistema — «que no se rompa»: Diagnóstico (hq-doctor), Actualizaciones de hyprQ (hq-update,
+// por versiones etiquetadas; distinto de hq-updates, que son los paquetes del sistema) y Modo seguro (hq-safe).
 // La lógica está en los scripts; aquí solo se muestra su JSON y se abren en una terminal las acciones interactivas.
 import QtQuick
 import QtQuick.Layouts
@@ -20,10 +20,10 @@ ColumnLayout {
     readonly property var docIssues: (doc?.checks ?? []).filter(c => c.status === "error" || c.status === "warn")
     Process {
         id: docProc
-        command: [root.sh("hf-doctor"), "--json"]
+        command: [root.sh("hq-doctor"), "--json"]
         stdout: StdioCollector { onStreamFinished: { try { root.doc = JSON.parse(text); root.docMsg = ""; } catch (e) { root.docMsg = "No se pudo leer el diagnóstico"; } } }
     }
-    Process {   // el último diagnóstico guardado (hf-doctor --json lo deja en la caché)
+    Process {   // el último diagnóstico guardado (hq-doctor --json lo deja en la caché)
         running: true
         command: ["cat", Paths.cache + "/doctor.json"]
         stdout: StdioCollector { onStreamFinished: { try { if (!root.doc) root.doc = JSON.parse(text); } catch (e) {} } }
@@ -71,28 +71,28 @@ ColumnLayout {
         Txt { visible: !!root.doc && root.docIssues.length === 0; text: "Todo en orden ✓"; color: Theme.p }
         RowLayout {
             spacing: 8
-            Button { text: "Copiar informe"; onClicked: { Quickshell.execDetached(["sh", "-c", "\"$0\" --copy >/dev/null", root.sh("hf-doctor")]); root.docMsg = "Copiado al portapapeles ✓"; } }
-            Button { text: "Guardar…"; onClicked: { docSave.command = [root.sh("hf-doctor"), "--save"]; docSave.running = true; } }
-            Button { kind: "outline"; h: 26; text: "Ver completo"; onClicked: Pkg.runInTerminal(root.sh("hf-doctor") + " | less -R", "Diagnóstico") }
+            Button { text: "Copiar informe"; onClicked: { Quickshell.execDetached(["sh", "-c", "\"$0\" --copy >/dev/null", root.sh("hq-doctor")]); root.docMsg = "Copiado al portapapeles ✓"; } }
+            Button { text: "Guardar…"; onClicked: { docSave.command = [root.sh("hq-doctor"), "--save"]; docSave.running = true; } }
+            Button { kind: "outline"; h: 26; text: "Ver completo"; onClicked: Pkg.runInTerminal(root.sh("hq-doctor") + " | less -R", "Diagnóstico") }
         }
         Txt { visible: root.docMsg !== ""; Layout.fillWidth: true; text: root.docMsg; muted: true; size: 11.5; wrapMode: Text.WordWrap }
     }
 
-    // ───────── Actualizaciones de HyprFrijol ─────────
+    // ───────── Actualizaciones de hyprQ ─────────
     property var upd: null
     property string updErr: ""
-    function loadUpd(net: bool): void { updProc.command = [root.sh("hf-update"), net ? "check" : "status", "--json"]; updProc.running = false; updProc.running = true; }
+    function loadUpd(net: bool): void { updProc.command = [root.sh("hq-update"), net ? "check" : "status", "--json"]; updProc.running = false; updProc.running = true; }
     Process {
         id: updProc
         running: true
-        command: [root.sh("hf-update"), "status", "--json"]
+        command: [root.sh("hq-update"), "status", "--json"]
         stdout: StdioCollector { onStreamFinished: { try { root.upd = JSON.parse(text); root.updErr = ""; } catch (e) {} } }
         stderr: StdioCollector { onStreamFinished: { const t = text.replace(/\x1b\[[0-9;]*m/g, "").trim(); if (t) root.updErr = t.split("\n").pop().replace(/^[✗!] /, ""); } }
     }
     Section {
         Layout.fillWidth: true
-        title: "Actualizaciones de HyprFrijol"
-        headerRight: Mono { text: root.upd ? (root.upd.current ?? root.upd.base ?? root.upd.rev) : "hf-update" }
+        title: "Actualizaciones de hyprQ"
+        headerRight: Mono { text: root.upd ? (root.upd.current ?? root.upd.base ?? root.upd.rev) : "hq-update" }
         Txt {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
             visible: !!root.upd
@@ -113,8 +113,8 @@ ColumnLayout {
         RowLayout {
             spacing: 8
             Button { text: updProc.running ? "Buscando…" : "Buscar"; enabled: !updProc.running; onClicked: root.loadUpd(true) }
-            Button { visible: !!root.upd?.update; kind: "primary"; text: "Actualizar a " + (root.upd?.latest ?? ""); onClicked: { Pkg.runInTerminal(root.sh("hf-update") + " apply " + root.upd.latest, "Actualizar HyprFrijol"); recheck.restart(); } }
-            Button { visible: !!root.upd?.rollback; text: "Volver a " + (root.upd?.rollback ?? ""); onClicked: { Pkg.runInTerminal(root.sh("hf-update") + " rollback", "Volver a la versión anterior"); recheck.restart(); } }
+            Button { visible: !!root.upd?.update; kind: "primary"; text: "Actualizar a " + (root.upd?.latest ?? ""); onClicked: { Pkg.runInTerminal(root.sh("hq-update") + " apply " + root.upd.latest, "Actualizar hyprQ"); recheck.restart(); } }
+            Button { visible: !!root.upd?.rollback; text: "Volver a " + (root.upd?.rollback ?? ""); onClicked: { Pkg.runInTerminal(root.sh("hq-update") + " rollback", "Volver a la versión anterior"); recheck.restart(); } }
         }
         Timer { id: recheck; interval: 20000; onTriggered: root.loadUpd(false) }
         LabeledRow {
@@ -125,7 +125,7 @@ ColumnLayout {
                 onPicked: k => Settings.set("hfUpdateCheck", k)
             }
         }
-        Txt { Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap; text: "Actualiza esta copia de HyprFrijol por versiones (git tags) y la deja como estaba si algo falla. Los paquetes del sistema van aparte, en «Actualizaciones»." }
+        Txt { Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap; text: "Actualiza esta copia de hyprQ por versiones (git tags) y la deja como estaba si algo falla. Los paquetes del sistema van aparte, en «Actualizaciones»." }
     }
 
     // ───────── Modo seguro ─────────
@@ -133,7 +133,7 @@ ColumnLayout {
     Process {
         id: safeProc
         running: true
-        command: [root.sh("hf-safe"), "status", "--json"]
+        command: [root.sh("hq-safe"), "status", "--json"]
         stdout: StdioCollector { onStreamFinished: { try { root.safe = JSON.parse(text); } catch (e) {} } }
     }
     Section {
@@ -141,14 +141,14 @@ ColumnLayout {
         title: "Modo seguro y recuperación"
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-            text: "Si el escritorio no arranca, elige «HyprFrijol (modo seguro)» en el inicio de sesión: Hyprland mínimo, sin shell ni plugins, con una terminal para restaurar tus ajustes."
+            text: "Si el escritorio no arranca, elige «hyprQ (modo seguro)» en el inicio de sesión: Hyprland mínimo, sin shell ni plugins, con una terminal para restaurar tus ajustes."
         }
         InfoRow {
             separator: false
             label: "Restaurar ajustes"; icon: "shield"
             sub: root.safe ? (root.safe.lastGood ? "última copia buena: " + root.safe.lastGood.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d).*/, "$3/$2/$1 $4:$5") : "aún sin copia buena") + " · " + root.safe.snapshots + " copias" : "…"
-            Button { text: "Guardar copia"; onClicked: { Quickshell.execDetached([root.sh("hf-safe"), "snapshot", "manual desde Ajustes"]); safeT.restart(); } }
-            Button { text: "Abrir…"; onClicked: Pkg.runInTerminal(root.sh("hf-safe") + " menu", "Restaurar ajustes") }
+            Button { text: "Guardar copia"; onClicked: { Quickshell.execDetached([root.sh("hq-safe"), "snapshot", "manual desde Ajustes"]); safeT.restart(); } }
+            Button { text: "Abrir…"; onClicked: Pkg.runInTerminal(root.sh("hq-safe") + " menu", "Restaurar ajustes") }
         }
         Timer { id: safeT; interval: 1500; onTriggered: { safeProc.running = false; safeProc.running = true; } }
         LabeledRow {

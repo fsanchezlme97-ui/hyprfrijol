@@ -1,4 +1,4 @@
-// Ventana de una app suelta del shell (como Tareas o Firmar): flotante, centrada (regla «hf-shell-apps» de
+// Ventana de una app suelta del shell (como Tareas o Firmar): flotante, centrada (regla «hq-shell-apps» de
 // config/apply/50-rules.py, por su título), diferida (no existe hasta abrirla) y con su vista y su IPC:
 //   AppWindow { view: "remoto"; title: "Conexiones remotas"; content: Component { … } }
 //   Shell.open("remoto") · qs … ipc call remoto open | close | toggle | state

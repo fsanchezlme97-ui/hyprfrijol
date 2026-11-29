@@ -1,4 +1,4 @@
-# Inactividad (Ajustes › Energía): genera ~/.local/state/hyprfrijol/hypridle.conf y reinicia hypridle si cambia.
+# Inactividad (Ajustes › Energía): genera ~/.local/state/hyprq/hypridle.conf y reinicia hypridle si cambia.
 #   idleDim (min, 0 = nunca)       bajar el brillo
 #   idleLock (min)                 bloquear
 #   idleScreenOff (min)            apagar la pantalla
@@ -9,7 +9,7 @@
 import json, os, pathlib, shlex, subprocess
 
 HOME = pathlib.Path.home()
-STATE = HOME / ".local/state/hyprfrijol"
+STATE = HOME / ".local/state/hyprq"
 DPMS_OFF = "hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'"
 DPMS_ON = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'"
 # Con alguien dentro por escritorio remoto (hypr-rdp, wayvnc) la pantalla no se apaga: un monitor sin señal se
@@ -26,9 +26,9 @@ def render(s):
     dim, lock, off, susp = (_min(s, "idleDim", 0), _min(s, "idleLock", 5),
                             _min(s, "idleScreenOff", 10), _min(s, "idleSuspend", 15))
     out = [
-        "# Lo genera hf-apply desde Ajustes › Energía. No lo edites: se reescribe.",
+        "# Lo genera hq-apply desde Ajustes › Energía. No lo edites: se reescribe.",
         "general {",
-        "    lock_cmd = hf-lock",
+        "    lock_cmd = hq-lock",
     ] + (["    before_sleep_cmd = loginctl lock-session"] if s.get("lockOnSuspend", True) is not False else []) + [
         f"    after_sleep_cmd = {DPMS_ON}",
         "    inhibit_sleep = 3",
@@ -57,10 +57,10 @@ def hypr_lua(s, c):
     if new != old:
         STATE.mkdir(parents=True, exist_ok=True)
         path.write_text(new)
-        # Solo dentro de la sesión de hyprfrijol real (no en pruebas anidadas ni desde otra sesión)
-        if os.environ.get("HF_SESSION") and not os.environ.get("HF_NESTED") and old:
+        # Solo dentro de la sesión de hyprq real (no en pruebas anidadas ni desde otra sesión)
+        if os.environ.get("HQ_SESSION") and not os.environ.get("HQ_NESTED") and old:
             subprocess.run(["pkill", "-x", "hypridle"], check=False)
-            # Por Hyprland, como autostart.lua: lanzado desde aquí se quedaba en el grupo de quien corre hf-apply (el
+            # Por Hyprland, como autostart.lua: lanzado desde aquí se quedaba en el grupo de quien corre hq-apply (el
             # shell, una terminal) y moría con él; sin bloqueo ni apagado por inactividad hasta volver a entrar
             cmd = "hl.dsp.exec_cmd(" + json.dumps("hypridle -c " + shlex.quote(str(path)), ensure_ascii=False) + ")"
             r = subprocess.run(["hyprctl", "dispatch", cmd], capture_output=True, text=True, check=False)

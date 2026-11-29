@@ -1,4 +1,4 @@
-// Ajustes › Accesibilidad — preajustes (alto contraste, texto grande), Orca, alto contraste (hf-apply:
+// Ajustes › Accesibilidad — preajustes (alto contraste, texto grande), Orca, alto contraste (hq-apply:
 // fix_contrast + estilo sin vidrio), reducir transparencia/movimiento, lupa (cursor:zoom_factor),
 // cursor grande, filtros de color (decoration:screen_shader, config/apply/shaders), teclado en pantalla,
 // subtítulos en vivo y audio mono (PipeWire). Lo que Hyprland aún no permite aparece desactivado.
@@ -23,7 +23,7 @@ ColumnLayout {
         running: true
         command: ["sh", "-c", "for b in orca wvkbd-mobintl squeekboard livecaptions nerd-dictation pactl; do command -v $b >/dev/null && echo has:$b; done; "
             + "flatpak list --app --columns=application 2>/dev/null | grep -q LiveCaptions && echo has:livecaptions-flatpak; "
-            + "pgrep -x orca >/dev/null && echo on:orca; (pgrep -x wvkbd-mobintl || pgrep -x squeekboard) >/dev/null && echo on:osk; pactl list short sinks 2>/dev/null | grep -q hf-mono && echo on:mono"]
+            + "pgrep -x orca >/dev/null && echo on:orca; (pgrep -x wvkbd-mobintl || pgrep -x squeekboard) >/dev/null && echo on:osk; pactl list short sinks 2>/dev/null | grep -q hq-mono && echo on:mono"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const h = {}; text.split("\n").filter(x => x.startsWith("has:")).forEach(x => h[x.slice(4)] = true); root.has = h;
@@ -136,8 +136,8 @@ ColumnLayout {
                     checked: root.monoOn
                     onToggled: v => {
                         Quickshell.execDetached(["sh", "-c", v
-                            ? "m=$(pactl get-default-sink); pactl load-module module-remap-sink sink_name=hf-mono sink_properties=device.description=Mono master=$m channels=2 channel_map=mono,mono >/dev/null && pactl set-default-sink hf-mono"
-                            : "for i in $(pactl list short modules | awk '/sink_name=hf-mono/{print $1}'); do pactl unload-module $i; done"]);
+                            ? "m=$(pactl get-default-sink); pactl load-module module-remap-sink sink_name=hq-mono sink_properties=device.description=Mono master=$m channels=2 channel_map=mono,mono >/dev/null && pactl set-default-sink hq-mono"
+                            : "for i in $(pactl list short modules | awk '/sink_name=hq-mono/{print $1}'); do pactl unload-module $i; done"]);
                         root.monoOn = v; Settings.set("monoAudio", v); reprobe.restart();
                     }
                 }

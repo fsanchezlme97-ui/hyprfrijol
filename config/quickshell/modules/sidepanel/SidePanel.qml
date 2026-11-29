@@ -4,7 +4,7 @@
 //   Shell.open("ia", {ask, image})   adjunta una imagen a la pregunta
 // Ajustes › Panel lateral: sideWidth ("cuarto" | "tercio" | px), sideSide ("derecha" | "izquierda").
 // Fijar (botón de la chincheta · Ajustes › Panel lateral, sidePanelPinned): el panel deja de flotar encima y pasa a
-// formar parte del mosaico: una capa invisible (hf-ia-zone) reserva su franja (zona exclusiva de layer-shell, como la
+// formar parte del mosaico: una capa invisible (hq-ia-zone) reserva su franja (zona exclusiva de layer-shell, como la
 // barra) y las ventanas en mosaico se recolocan a su lado. Se queda abierto en todos los espacios y al abrir otras
 // vistas, no se cierra con Esc (Esc devuelve el teclado a la última ventana) y va siempre en la pantalla principal
 // (Ajustes › Pantallas). Se esconde (sin dejar la franja visible) con una ventana a pantalla completa, en el modo sin
@@ -59,7 +59,7 @@ PanelWindow {
         ignoreUnknownSignals: true
         function onCapturingChanged() { win.chatCapturing = chatLoader.item?.capturing ?? false; }
     }
-    // hf-screen parse (Emma analiza la pantalla para usarla): el panel se aparta un momento y vuelve
+    // hq-screen parse (Emma analiza la pantalla para usarla): el panel se aparta un momento y vuelve
     property bool asideForScreen: false
     property bool reopenAfterAside: false
     readonly property bool pinShown: pinActive && !fsHere && !chatCapturing && !asideForScreen
@@ -131,7 +131,7 @@ PanelWindow {
         font.pixelSize: Theme.px(Theme.typeStep(10.5))
     }
     readonly property string aiSub: {
-        // respaldo solo si es un proveedor conocido, como hf-ai (fallback_for): "off" de versiones viejas = sin respaldo
+        // respaldo solo si es un proveedor conocido, como hq-ai (fallback_for): "off" de versiones viejas = sin respaldo
         const fk = String(Settings.get("aiFallbackProvider", "") ?? "");
         const p = provName(Settings.get("aiProvider", "")), f = fk in provNames ? provName(fk) : "";
         const m = win.aiModel.split("/").pop();       // el nombre del modelo, sin el proveedor delante
@@ -152,14 +152,14 @@ PanelWindow {
     // ---- proveedor y modelo (la cabecera): el desplegable
     readonly property var provList: ["claude-code", "gemini", "opencode", "ollama", "openai-compatible", "cli"]
     property bool modelMenu: false
-    // Los modelos del proveedor elegido (hf-ai models <proveedor>); «auto» es el que se usaría sin elegir ninguno.
+    // Los modelos del proveedor elegido (hq-ai models <proveedor>); «auto» es el que se usaría sin elegir ninguno.
     property var provModels: []
     property string provAuto: ""
     property bool provLoading: false
     function loadProvModels(p) {
         if (!p || p === "off") { provModels = []; provAuto = ""; provLoading = false; return; }
         provLoading = true;
-        provProc.command = [Paths.script("hf-ai"), "models", p];
+        provProc.command = [Paths.script("hq-ai"), "models", p];
         provProc.running = false; provProc.running = true;
     }
     Process {
@@ -223,7 +223,7 @@ PanelWindow {
     visible: shown || slide.running
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "hf-ia"
+    WlrLayershell.namespace: "hq-ia"
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // La capa ocupa toda la pantalla (es transparente): así el clic fuera del panel lo cierra. Antes la ventana era
@@ -241,7 +241,7 @@ PanelWindow {
             // Se carga en segundo plano: hasta que exista, chat es un sustituto que no hace nada y la pregunta se perdía
             if (!chatLoader.item) { pendingArg = a; return; }
         }
-        if (a && typeof a === "object" && a.window) chat.setWindow(a.window);    // hf-ai summon (Super+Ctrl+A)
+        if (a && typeof a === "object" && a.window) chat.setWindow(a.window);    // hq-ai summon (Super+Ctrl+A)
         if (a && typeof a === "object" && a.image) chat.attach(String(a.image));
         if (a && typeof a === "object" && Array.isArray(a.images)) a.images.forEach(p => chat.attach(String(p)));
         if (a && typeof a === "object" && a.ask !== undefined) chat.ask(String(a.ask), "quick");
@@ -529,7 +529,7 @@ PanelWindow {
         visible: win.pinActive && win.zoneW > 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hf-ia-zone"
+        WlrLayershell.namespace: "hq-ia-zone"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         anchors { top: true; bottom: true; left: win.onLeft; right: !win.onLeft }
         implicitWidth: 1
@@ -544,7 +544,7 @@ PanelWindow {
         // El registro del asistente (cada petición y cada acción aplicada)
         function log(): void { Shell.open("ia", { log: true }); }
         function memory(): void { Shell.open("ia", { memory: true }); }
-        // Apartar el panel mientras hf-screen captura la pantalla (no debe salir, ni tapar lo que hay debajo)
+        // Apartar el panel mientras hq-screen captura la pantalla (no debe salir, ni tapar lo que hay debajo)
         function aside(on: bool): void {
             if (on) { win.reopenAfterAside = Shell.view === "ia"; win.asideForScreen = true; if (win.reopenAfterAside) Shell.close(); }
             else { win.asideForScreen = false; if (win.reopenAfterAside) Shell.open("ia"); win.reopenAfterAside = false; }

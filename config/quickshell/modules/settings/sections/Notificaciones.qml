@@ -1,6 +1,6 @@
 // Ajustes › Notificaciones — «no molestar» (y su horario: notifyDndSchedule/From/To), pantalla de bloqueo (notifyLock),
 // posición y duración de los avisos (notifyPosition, notifyTimeout), sonido (notifySound) y, por aplicación
-// (las que han avisado alguna vez: ~/.local/state/hyprfrijol/notify-apps.json), permitir / emergentes / sonido
+// (las que han avisado alguna vez: ~/.local/state/hyprq/notify-apps.json), permitir / emergentes / sonido
 // (notifyApps).
 // Las reglas las aplica modules/settings/NotifRules.qml.
 import QtQuick

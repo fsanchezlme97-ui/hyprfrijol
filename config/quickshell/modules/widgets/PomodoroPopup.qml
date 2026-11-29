@@ -3,7 +3,7 @@
 //     concentras (opcional), iniciar · pausar · reiniciar · saltar, y las duraciones y opciones (se guardan en
 //     Ajustes: pomodoroFocus/Break/Long/Cycles, focusAutoBreak, focusSound).
 //   · Temporizador: cuenta atrás suelta (timerMin) con alarma al acabar, minutos rápidos, qué te recuerdo
-//     (opcional) y los temporizadores que haya puesto el asistente (hf-ai timers / timer cancel).
+//     (opcional) y los temporizadores que haya puesto el asistente (hq-ai timers / timer cancel).
 //   · Alarmas: a una hora del día, una vez o ciertos días (services/Alarms.qml).
 // Teclas (pestañas Pomodoro y Temporizador): Espacio iniciar/pausar · S saltar · R reiniciar · ↑/↓ ±1 min (parado).
 import QtQuick
@@ -35,7 +35,7 @@ ChipPopup {
     readonly property var liveTimers: timers.filter(t => t.end * 1000 > now)
     function refreshTimers(): void { tlist.running = false; tlist.running = true; }
     function cancelTimer(id: string): void {
-        tctl.command = [Paths.script("hf-ai"), "timer", "cancel", id];
+        tctl.command = [Paths.script("hq-ai"), "timer", "cancel", id];
         tctl.running = true;
     }
     function left(t): string {
@@ -45,7 +45,7 @@ ChipPopup {
     }
     Process {
         id: tlist
-        command: [Paths.script("hf-ai"), "timers"]
+        command: [Paths.script("hq-ai"), "timers"]
         stdout: StdioCollector { onStreamFinished: { try { pop.timers = JSON.parse(text) ?? []; } catch (e) {} } }
     }
     Process {

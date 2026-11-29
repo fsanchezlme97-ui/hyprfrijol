@@ -1,7 +1,7 @@
 // Agente de polkit (diseño «Diálogo de autenticación»): sustituye a polkit-kde-agent / polkit-gnome.
 // Aparece cuando una aplicación pide permisos de administrador (pkexec, Btrfs Assistant, discos…).
 // Solo puede haber un agente por sesión: si otro ya está registrado, este se queda inactivo (avisa en el registro).
-// Pruebas (HF_TRY=1): HF_TRY_POLKIT=1 muestra el diálogo con datos de ejemplo · HF_TRY_POLKIT=error con el error.
+// Pruebas (HQ_TRY=1): HQ_TRY_POLKIT=1 muestra el diálogo con datos de ejemplo · HQ_TRY_POLKIT=error con el error.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -14,7 +14,7 @@ import "../../components"
 
 Scope {
     id: root
-    readonly property string tryMode: Quickshell.env("HF_TRY") === "1" ? (Quickshell.env("HF_TRY_POLKIT") ?? "") : ""
+    readonly property string tryMode: Quickshell.env("HQ_TRY") === "1" ? (Quickshell.env("HQ_TRY_POLKIT") ?? "") : ""
     // (la vista previa espera un poco: dev/try.sh cambia de monitor al arrancar)
     property bool preview: false
     Timer { running: root.tryMode !== ""; interval: 3000; onTriggered: root.startPreview() }
@@ -63,7 +63,7 @@ Scope {
         flow.submit(t);
     }
     function cancel(): void {
-        if (preview) { console.info("[polkit] (HF_TRY) cancelar"); return; }
+        if (preview) { console.info("[polkit] (HQ_TRY) cancelar"); return; }
         if (flow) flow.cancelAuthenticationRequest();
     }
     function reset(): void { busy = false; error = ""; details = false; field.text = ""; showPw.on = false; }   // la contraseña vuelve a ir oculta en cada petición
@@ -73,7 +73,7 @@ Scope {
     PolkitAgent {
         id: agent
         onAuthenticationRequestStarted: { root.reset(); Qt.callLater(() => field.forceActiveFocus()); }
-        onIsRegisteredChanged: if (isRegistered) console.info("[polkit] agente de HyprFrijol registrado")
+        onIsRegisteredChanged: if (isRegistered) console.info("[polkit] agente de hyprQ registrado")
     }
     Connections {
         target: root.flow
@@ -108,7 +108,7 @@ Scope {
         visible: root.shown || card.opacity > 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hf-polkit"
+        WlrLayershell.namespace: "hq-polkit"
         WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
@@ -280,7 +280,7 @@ Scope {
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; leftMargin: 12; rightMargin: 12 }
                         spacing: 4
                         Repeater {
-                            model: [["Acción", root.actionId], ["Identidad", root.identityName], ["Agente", "HyprFrijol (Quickshell)"]]
+                            model: [["Acción", root.actionId], ["Identidad", root.identityName], ["Agente", "hyprQ (Quickshell)"]]
                             RowLayout {
                                 required property var modelData
                                 spacing: 12

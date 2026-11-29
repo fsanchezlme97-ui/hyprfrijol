@@ -297,7 +297,7 @@ RowLayout {
             }
             Txt {
                 Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-                text: "Los cambios de idioma y formatos se aplican al volver a iniciar sesión. La interfaz de HyprFrijol está siempre en español."
+                text: "Los cambios de idioma y formatos se aplican al volver a iniciar sesión. La interfaz de hyprQ está siempre en español."
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.ov }
             LabeledRow {

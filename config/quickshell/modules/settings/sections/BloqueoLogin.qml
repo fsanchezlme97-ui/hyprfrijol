@@ -1,5 +1,5 @@
 // Ajustes › Bloqueo e inicio de sesión: tema, fondo y piezas de la pantalla de bloqueo (modules/lock/LockFace.qml,
-// con vista previa en vivo) y del login (greeter/quickshell: lo copia hf-greeter-sync --auto a live/greeter.json).
+// con vista previa en vivo) y del login (greeter/quickshell: lo copia hq-greeter-sync --auto a live/greeter.json).
 // Claves: lockPalette lockBg lockWallpaper lockScene lockDim lockLayout lockClock lockWidgets · greeterPalette
 // greeterBg greeterWallpaper greeterScene greeterCurtain greeterMotion greeterWidgets.
 import QtQuick
@@ -46,12 +46,12 @@ ColumnLayout {
     function pick(key): void { pickFor = key; picker.running = true; }
     Process {
         id: picker
-        command: [Paths.script("hf-pickfile"), "--title", "Imagen de fondo", "--filter", "Imágenes|*.png *.jpg *.jpeg *.webp *.avif"]
+        command: [Paths.script("hq-pickfile"), "--title", "Imagen de fondo", "--filter", "Imágenes|*.png *.jpg *.jpeg *.webp *.avif"]
         stdout: StdioCollector { onStreamFinished: { const f = text.trim().split("\n")[0]; if (f) root.pickFor.startsWith("greeter") ? root.setG(root.pickFor, f) : Settings.set(root.pickFor, f); } }
     }
 
     // El login lee una copia (greetd no ve tu carpeta): se copia sola al cambiar algo, sin contraseña, si ya está instalado
-    Timer { id: gsync; interval: 1200; onTriggered: Quickshell.execDetached([Paths.script("hf-greeter-sync"), "--auto"]) }
+    Timer { id: gsync; interval: 1200; onTriggered: Quickshell.execDetached([Paths.script("hq-greeter-sync"), "--auto"]) }
     property string gState: ""     // ok | viejo | sin (no instalado / sin live/) | otro (otro login)
     Process {
         id: gcheck
@@ -197,21 +197,21 @@ ColumnLayout {
             visible: root.gState === "ok" || root.gState === "viejo"
             text: "Ver el login"
             // Vista previa a pantalla completa con tus ajustes ya copiados; Esc la cierra
-            onClicked: Quickshell.execDetached(["sh", "-c", "\"$1\" --auto; HF_GREETER_PREVIEW=1 HF_GREETER_CONFIG=/etc/greetd/quickshell/live/greeter.json exec qs -p \"$2\"",
-                                                "sh", Paths.script("hf-greeter-sync"), Paths.root + "/greeter/quickshell"])
+            onClicked: Quickshell.execDetached(["sh", "-c", "\"$1\" --auto; HQ_GREETER_PREVIEW=1 HQ_GREETER_CONFIG=/etc/greetd/quickshell/live/greeter.json exec qs -p \"$2\"",
+                                                "sh", Paths.script("hq-greeter-sync"), Paths.root + "/greeter/quickshell"])
         }
         Txt {
             visible: root.gState !== "ok" && root.gState !== ""
             Layout.fillWidth: true; wrapMode: Text.WordWrap; size: 12
             color: root.gState === "otro" ? Theme.tv : Theme.ter
-            text: root.gState === "otro" ? "Tu equipo no usa el login de HyprFrijol (greetd): estos ajustes no tendrán efecto."
+            text: root.gState === "otro" ? "Tu equipo no usa el login de hyprQ (greetd): estos ajustes no tendrán efecto."
                 : root.gState === "viejo" ? "El login instalado es de una versión anterior: actualízalo para que use todo lo de aquí (pide la contraseña una vez)."
-                : "Falta instalar el login de HyprFrijol con tu tema (pide la contraseña una vez; después se copia solo)."
+                : "Falta instalar el login de hyprQ con tu tema (pide la contraseña una vez; después se copia solo)."
         }
         Button {
             visible: root.gState === "viejo" || root.gState === "sin"
             text: root.gState === "viejo" ? "Actualizar el login…" : "Instalar el login…"
-            onClicked: { Pkg.runInTerminal(Paths.script("hf-greeter-sync"), "Login de HyprFrijol"); gLater.restart(); }
+            onClicked: { Pkg.runInTerminal(Paths.script("hq-greeter-sync"), "Login de hyprQ"); gLater.restart(); }
         }
         Timer { id: gLater; interval: 8000; repeat: true; property int n: 0; onTriggered: { gcheck.running = false; gcheck.running = true; if (++n > 15 || root.gState === "ok") { stop(); n = 0; } } }
 

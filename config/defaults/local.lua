@@ -1,4 +1,4 @@
--- hyprfrijol · ajustes personales. Este archivo nunca se sobrescribe.
+-- hyprq · ajustes personales. Este archivo nunca se sobrescribe.
 -- Ejemplos:
 -- HF.terminal = "foot"
 -- HF.files    = "nautilus"

@@ -1,14 +1,14 @@
 // Ajustes › Asistente de IA › Privacidad (pestaña de ui/AiTabs.qml; under: "ia" en SettingsApp):
-//  · filtro de secretos (aiRedactSecrets → scripts/hf-ai redact: claves, tokens, contraseñas y tarjetas fuera del
+//  · filtro de secretos (aiRedactSecrets → scripts/hq-ai redact: claves, tokens, contraseñas y tarjetas fuera del
 //    contexto que se envía; el panel avisa «Se ocultó 1 dato sensible»)
-//  · apps privadas (privateApps → hf-ai is_private: con una delante no se lee su ventana, título, pantalla ni
+//  · apps privadas (privateApps → hq-ai is_private: con una delante no se lee su ventana, título, pantalla ni
 //    portapapeles; la misma lista sirve al portapapeles)
-//  · mirar la pantalla (hf-ai screen_ask: solo si el usuario lo pide; aiSensitiveWindows: con una de esas a la vista
+//  · mirar la pantalla (hq-ai screen_ask: solo si el usuario lo pide; aiSensitiveWindows: con una de esas a la vista
 //    pregunta antes de capturar)
-//  · historial del panel (aiHistory, aiHistoryDays → hf-ai prune_history; ~/.local/share/hyprfrijol/ai)
-//  · memoria (aiMemory → hf-ai memory_doc / recap: recuerdos aprobados y resumen de la conversación anterior, solo con
+//  · historial del panel (aiHistory, aiHistoryDays → hq-ai prune_history; ~/.local/share/hyprq/ai)
+//  · memoria (aiMemory → hq-ai memory_doc / recap: recuerdos aprobados y resumen de la conversación anterior, solo con
 //    modelo local); la lista está en el panel (vista «Recuerdos»), aquí solo el interruptor y el enlace
-//  · registro de acciones: `hf-ai log` (lo que aún se puede deshacer, ~/.cache/hyprfrijol/undo) y `hf-ai undo <id>`
+//  · registro de acciones: `hq-ai log` (lo que aún se puede deshacer, ~/.cache/hyprq/undo) y `hq-ai undo <id>`
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -39,7 +39,7 @@ ColumnLayout {
         }
     }
 
-    // aiSensitiveWindows: sin valor en settings.json, hf-ai usa su lista SENSITIVE_WINDOWS (la misma que la de serie)
+    // aiSensitiveWindows: sin valor en settings.json, hq-ai usa su lista SENSITIVE_WINDOWS (la misma que la de serie)
     Section {
         Layout.fillWidth: true
         title: "Mirar la pantalla"
@@ -59,7 +59,7 @@ ColumnLayout {
         }
     }
 
-    // privateApps: sin valor en settings.json, hf-ai usa su lista PRIVATE_APPS (la misma que este grupo)
+    // privateApps: sin valor en settings.json, hq-ai usa su lista PRIVATE_APPS (la misma que este grupo)
     Section {
         Layout.fillWidth: true
         title: "Apps privadas"
@@ -81,9 +81,9 @@ ColumnLayout {
         title: "Historial"
         headerRight: Button {
             text: "Abrir la carpeta"; kind: "outline"; h: 26
-            onClicked: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && xdg-open "$1"', "sh", Paths.home + "/.local/share/hyprfrijol/ai"])
+            onClicked: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && xdg-open "$1"', "sh", Paths.home + "/.local/share/hyprq/ai"])
         }
-        SwRow { separator: false; label: "Guardar historial de conversaciones"; sub: "~/.local/share/hyprfrijol/ai · se busca desde el panel"; key: "aiHistory"; def: true }
+        SwRow { separator: false; label: "Guardar historial de conversaciones"; sub: "~/.local/share/hyprq/ai · se busca desde el panel"; key: "aiHistory"; def: true }
         LabeledRow {
             label: "Guardar durante"
             labelWidth: 140
@@ -101,7 +101,7 @@ ColumnLayout {
             HoldButton {
                 h: 28
                 text: "Borrar todo"
-                onConfirmed: Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/*.json', "sh", Paths.home + "/.local/share/hyprfrijol/ai"])
+                onConfirmed: Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/*.json', "sh", Paths.home + "/.local/share/hyprq/ai"])
             }
         }
     }
@@ -128,13 +128,13 @@ ColumnLayout {
     Process {
         id: logProc
         running: true
-        command: [Paths.script("hf-ai"), "log"]
+        command: [Paths.script("hq-ai"), "log"]
         stdout: StdioCollector { onStreamFinished: { try { root.log = JSON.parse(text); } catch (e) { root.log = []; } } }
     }
     Process {
         id: undoProc
         property string uid: ""
-        command: [Paths.script("hf-ai"), "undo", uid]
+        command: [Paths.script("hq-ai"), "undo", uid]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); root.logMsg = j.error ?? "Deshecho."; } catch (e) { root.logMsg = ""; } } }
         onExited: root.reload()
     }

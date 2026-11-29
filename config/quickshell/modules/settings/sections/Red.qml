@@ -1,5 +1,5 @@
 // Ajustes › Red — Wi-Fi (Net / nmcli), cortafuegos (ufw/firewalld), punto de acceso, conexión medida, DNS,
-// VPN de NetworkManager de cualquier tipo (scripts/hf-vpn: WireGuard, OpenVPN, OpenConnect, L2TP, IKEv2…),
+// VPN de NetworkManager de cualquier tipo (scripts/hq-vpn: WireGuard, OpenVPN, OpenConnect, L2TP, IKEv2…),
 // VPN de empresa FortiGate y GlobalProtect con SSO/SAML (ui/VpnCorpForm.qml; docs/AJUSTES.md) y VPN en malla (Tailscale, ZeroTier).
 import QtQuick
 import QtQuick.Layouts
@@ -187,13 +187,13 @@ ColumnLayout {
     VpnSection { id: vpn; Layout.fillWidth: true }
     MeshSection { Layout.fillWidth: true }
 
-    // ---------- VPN (scripts/hf-vpn) ----------
+    // ---------- VPN (scripts/hq-vpn) ----------
     component VpnSection: Section {
         id: vs
         title: "VPN"
-        readonly property string cmd: Paths.script("hf-vpn")
-        property var conns: []          // hf-vpn list
-        property var types: []          // hf-vpn plugins (sin el editor)
+        readonly property string cmd: Paths.script("hq-vpn")
+        property var conns: []          // hq-vpn list
+        property var types: []          // hq-vpn plugins (sin el editor)
         property bool editor: false     // nm-connection-editor instalado
         property string editorPkg: "nm-connection-editor"
         property bool adding: false
@@ -201,7 +201,7 @@ ColumnLayout {
         property string busy: ""        // uuid que está conectando/desconectando
         property string confirmDel: ""
         property string msg: ""
-        property var official: []       // hf-vpn official: FortiClient y GlobalProtect oficiales, si están
+        property var official: []       // hq-vpn official: FortiClient y GlobalProtect oficiales, si están
         readonly property var cur: types.find(t => t.key === addType) ?? null
         readonly property bool anyConnecting: conns.some(c => c.status === "connecting")
         readonly property var kindLabel: ({ wireguard: "WireGuard", openvpn: "OpenVPN", openconnect: "OpenConnect", fortisslvpn: "FortiGate SSL VPN",
@@ -228,8 +228,8 @@ ColumnLayout {
         function shRun(script, args) { act.command = ["sh", "-c", script, "sh"].concat(args); act.then = ""; act.running = true; }
 
         Timer { interval: vs.anyConnecting ? 1500 : 5000; running: Shell.settingsSeen; repeat: true; onRunningChanged: if (running) triggered(); onTriggered: vs.refresh() }
-        // Solo para capturas de prueba: HF_DEV_VPN_ADD="fortinet:saml" abre el formulario de ese tipo
-        Component.onCompleted: { const d = Quickshell.env("HF_DEV_VPN_ADD") ?? ""; if (d) { adding = true; addType = d.split(":")[0]; } }
+        // Solo para capturas de prueba: HQ_DEV_VPN_ADD="fortinet:saml" abre el formulario de ese tipo
+        Component.onCompleted: { const d = Quickshell.env("HQ_DEV_VPN_ADD") ?? ""; if (d) { adding = true; addType = d.split(":")[0]; } }
         Timer { id: soon; interval: 1500; onTriggered: { vs.busy = ""; vs.refresh(); } }
         Timer { id: typesLater; interval: 12000; repeat: true; property int left: 0; onTriggered: { vs.reloadTypes(); if (--left <= 0) stop(); } }
         Process {
@@ -491,7 +491,7 @@ ColumnLayout {
         id: ms
         title: "Tailscale y ZeroTier"
         headerRight: Mono { tech: true; text: "tailscale · zerotier-cli" }
-        readonly property string cmd: Paths.script("hf-vpn")
+        readonly property string cmd: Paths.script("hq-vpn")
         property var ts: ({ installed: false })
         property var zt: ({ installed: false, networks: [] })
         property bool tsBusy: false

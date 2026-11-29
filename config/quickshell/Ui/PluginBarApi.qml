@@ -1,5 +1,5 @@
 // Compatibilidad con Omarchy · qs.Ui.PluginBarApi: lo que un widget de barra ve como «bar».
-// La barra de hyprfrijol (bar/OmarchySlot.qml) crea uno por widget y rellena los _callbacks.
+// La barra de hyprq (bar/OmarchySlot.qml) crea uno por widget y rellena los _callbacks.
 import QtQuick
 
 QtObject {

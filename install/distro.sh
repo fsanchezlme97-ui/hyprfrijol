@@ -1,5 +1,5 @@
-# hyprfrijol — detección de la distro, compartida por install.sh y scripts/hf-apps (se carga con «.»).
-#   load_os_release   → OS_ID OS_LIKE OS_VER OS_CODENAME OS_UCODENAME OS_PRETTY SIMULATED (HF_DISTRO la simula)
+# hyprq — detección de la distro, compartida por install.sh y scripts/hq-apps (se carga con «.»).
+#   load_os_release   → OS_ID OS_LIKE OS_VER OS_CODENAME OS_UCODENAME OS_PRETTY SIMULATED (HQ_DISTRO la simula)
 #   family_of <id>    → arch | fedora | rhel | suse | suse-leap | debian | ubuntu | void | gentoo | nixos (1 si no la conoce)
 #   hf_family         → imprime la familia de esta distro (mirando también ID_LIKE)
 OS_ID="" OS_LIKE="" OS_VER="" OS_CODENAME="" OS_UCODENAME="" OS_PRETTY="" SIMULATED=0
@@ -10,8 +10,8 @@ load_os_release() {
       printf 'OS_ID=%q OS_LIKE=%q OS_VER=%q OS_CODENAME=%q OS_UCODENAME=%q OS_PRETTY=%q\n' \
         "${ID:-}" "${ID_LIKE:-}" "${VERSION_ID:-}" "${VERSION_CODENAME:-}" "${UBUNTU_CODENAME:-}" "${PRETTY_NAME:-}" )"
   fi
-  if [ -n "${HF_DISTRO:-}" ]; then
-    SIMULATED=1 OS_ID="$HF_DISTRO" OS_LIKE="" OS_CODENAME="" OS_UCODENAME="" OS_VER="${HF_DISTRO_VERSION:-}"
+  if [ -n "${HQ_DISTRO:-}" ]; then
+    SIMULATED=1 OS_ID="$HQ_DISTRO" OS_LIKE="" OS_CODENAME="" OS_UCODENAME="" OS_VER="${HQ_DISTRO_VERSION:-}"
     case "$OS_VER" in *[a-z]*) OS_CODENAME="$OS_VER" OS_UCODENAME="$OS_VER" OS_VER="" ;; esac
     # Valores típicos si no se da versión
     case "$OS_ID" in
@@ -23,7 +23,7 @@ load_os_release() {
       linuxmint) [ -n "$OS_UCODENAME$OS_VER" ] || OS_UCODENAME=noble ;;
       opensuse-leap) : "${OS_VER:=16.0}" ;;
     esac
-    OS_PRETTY="$OS_ID${OS_VER:+ $OS_VER}${OS_CODENAME:+ ($OS_CODENAME)} — simulada con HF_DISTRO"
+    OS_PRETTY="$OS_ID${OS_VER:+ $OS_VER}${OS_CODENAME:+ ($OS_CODENAME)} — simulada con HQ_DISTRO"
   fi
   return 0
 }

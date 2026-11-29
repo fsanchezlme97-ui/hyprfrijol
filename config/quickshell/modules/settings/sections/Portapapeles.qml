@@ -1,7 +1,7 @@
 // Ajustes › Productividad › Portapapeles (pestaña de ui/ProdTabs.qml; under: "enfoque" en SettingsApp):
 // pegar al elegir (clipboardAutoPaste), vaciar al iniciar sesión (clipboardClearOnLogin → autostart.lua), lo último
 // copiado en Spotlight (spotlightClipRecent), tamaño (clipMaxItems) y caducidad (clipExpireDays) que aplica
-// scripts/hf-clip store, y las apps privadas (privateApps, la lista del asistente: lo copiado en ellas no se guarda).
+// scripts/hq-clip store, y las apps privadas (privateApps, la lista del asistente: lo copiado en ellas no se guarda).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

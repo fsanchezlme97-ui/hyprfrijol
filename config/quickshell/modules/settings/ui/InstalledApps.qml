@@ -1,6 +1,6 @@
-// Centro de aplicaciones › «Instaladas» (Tools.qml, cat:instaladas; antes en Ajustes › Aplicaciones): todas las apps con lanzador (scripts/hf-apps installed:
-// paquete de la distro, AUR, Flatpak o AppImage de hyprfrijol), con búsqueda y «Desinstalar». La orden se abre en una
-// terminal (Pkg.runInTerminal), donde el gestor de paquetes pide la contraseña y confirmación. Lo que hyprfrijol
+// Centro de aplicaciones › «Instaladas» (Tools.qml, cat:instaladas; antes en Ajustes › Aplicaciones): todas las apps con lanzador (scripts/hq-apps installed:
+// paquete de la distro, AUR, Flatpak o AppImage de hyprq), con búsqueda y «Desinstalar». La orden se abre en una
+// terminal (Pkg.runInTerminal), donde el gestor de paquetes pide la contraseña y confirmación. Lo que hyprq
 // necesita (niveles required/base de install/packages.tsv, el compositor, el shell, el kernel, la terminal…) sale
 // como «Protegida», sin botón. Avisa si el paquete trae más apps o si otros paquetes dependen de él.
 import QtQuick
@@ -30,10 +30,10 @@ ColumnLayout {
     Component.onCompleted: refresh()
     Process {
         id: lister
-        command: [Paths.script("hf-apps"), "installed", "--json"]
+        command: [Paths.script("hq-apps"), "installed", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.apps = JSON.parse(text || "{}").apps ?? []; } catch (e) { console.warn("[apps] hf-apps installed: " + e); }
+                try { root.apps = JSON.parse(text || "{}").apps ?? []; } catch (e) { console.warn("[apps] hq-apps installed: " + e); }
                 root.loaded = true;
             }
         }

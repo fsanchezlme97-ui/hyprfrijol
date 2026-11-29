@@ -1,6 +1,6 @@
 pragma Singleton
 // Compatibilidad con Omarchy · qs.Commons.Border: especificaciones de borde { color, widths, gradient }.
-// En hyprfrijol los bordes son planos (sin degradados de shell.toml): cada función devuelve un borde de un color.
+// En hyprq los bordes son planos (sin degradados de shell.toml): cada función devuelve un borde de un color.
 import QtQuick
 import ".."
 

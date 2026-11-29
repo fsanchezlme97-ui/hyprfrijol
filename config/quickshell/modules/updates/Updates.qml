@@ -1,7 +1,7 @@
 // Centro de actualizaciones (vista "actualizaciones"), como Actualizaciones del diseño:
 // grupos Sistema (pacman) · AUR (paru) · Flatpak · Firmware (fwupd), desplegables, con el punto de
 // restauración de Snapper antes de instalar (aparece en el menú de arranque con limine-snapper-sync).
-// Datos: scripts/hf-updates (check / cached). «Instalar ahora» abre una terminal con
+// Datos: scripts/hq-updates (check / cached). «Instalar ahora» abre una terminal con
 //   [sudo snapper create …] && paru -Syu [&& flatpak update]   — la contraseña la escribes tú.
 // «Instalar y apagar» hace lo mismo y apaga al terminar.
 // Teclas: R comprobar otra vez · Intro instalar ahora · Esc cerrar.
@@ -63,7 +63,7 @@ Overlay {
 
     function check(): void { checking = true; checker.running = false; checker.running = true; }
     function install(poweroff: bool): void {
-        const args = [Paths.script("hf-updates"), "run"];
+        const args = [Paths.script("hq-updates"), "run"];
         if (snapshot && hasSnapper) args.push("--snapshot");
         if (poweroff) args.push("--poweroff");
         Quickshell.execDetached(args);
@@ -79,7 +79,7 @@ Overlay {
 
     Process {
         id: cached
-        command: [Paths.script("hf-updates"), "cached"]
+        command: [Paths.script("hq-updates"), "cached"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try { win.info = JSON.parse(text) || {}; } catch (e) { win.info = {}; }
@@ -90,7 +90,7 @@ Overlay {
     }
     Process {
         id: checker
-        command: [Paths.script("hf-updates"), "check"]
+        command: [Paths.script("hq-updates"), "check"]
         stdout: StdioCollector {
             onStreamFinished: { try { win.info = JSON.parse(text) || {}; } catch (e) {} win.checking = false; }
         }

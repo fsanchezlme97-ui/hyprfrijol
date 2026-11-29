@@ -1,8 +1,8 @@
 // «Tareas»: app suelta (su propia ventana, en el menú de apps y en Spotlight) para la lista de services/Tasks.qml
-// (~/.local/share/hyprfrijol/tasks.json). Antes vivía dentro de Ajustes › Productividad; Ajustes es para ajustes.
+// (~/.local/share/hyprq/tasks.json). Antes vivía dentro de Ajustes › Productividad; Ajustes es para ajustes.
 // Añadir con fecha rápida (sin fecha, hoy, mañana o un día), marcar, editar (doble clic o el lápiz), borrar y
 // limpiar las hechas. Agrupadas: vencidas, hoy, mañana, más adelante, sin fecha y hechas.
-// Se abre con la vista "tareas" (Spotlight, la agenda, hf-tareas, hf-tareas.desktop) o por IPC:
+// Se abre con la vista "tareas" (Spotlight, la agenda, hq-tareas, hq-tareas.desktop) o por IPC:
 //   qs -p <repo>/config/quickshell ipc call tareas open | close | toggle
 // Atajos: Ctrl + N nueva · Ctrl + W o Esc cerrar · Alt + 1/2/3 cambian el filtro · Ctrl + Z deshace un borrado.
 import QtQuick

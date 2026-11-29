@@ -1,7 +1,7 @@
 // Ajustes › Red › VPN › Añadir: formulario de las VPN de empresa (FortiGate SSL VPN y GlobalProtect).
 // Portal, usuario, autenticación (contraseña · SSO/SAML · certificado), aviso de 2FA y el programa que conecta
-// («Automático» elige el mejor instalado: scripts/hf-vpn backends). Crea con «hf-vpn add … --auth …».
-//   VpnCorpForm { type: <línea de «hf-vpn plugins»>; cmd: Paths.script("hf-vpn"); onCreate: args => …; onInstall: k => … }
+// («Automático» elige el mejor instalado: scripts/hq-vpn backends). Crea con «hq-vpn add … --auth …».
+//   VpnCorpForm { type: <línea de «hq-vpn plugins»>; cmd: Paths.script("hq-vpn"); onCreate: args => …; onInstall: k => … }
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -31,7 +31,7 @@ ColumnLayout {
     readonly property bool gpSsoGap: !forti && auth === "saml" && chosen === "nm-oc" && !(type?.backends ?? []).find(b => b.key === "gpclient")?.installed && !type?.agent
     readonly property var authLabel: ({ password: "usuario y contraseña", saml: "SSO", cert: "certificado" })
 
-    function reset() { nameF.text = ""; hostF.text = ""; userF.text = ""; certF.text = ""; realmF.text = ""; auth = (Quickshell.env("HF_DEV_VPN_ADD") ?? "").split(":")[1] || "password"; backend = "auto"; otp = false; }
+    function reset() { nameF.text = ""; hostF.text = ""; userF.text = ""; certF.text = ""; realmF.text = ""; auth = (Quickshell.env("HQ_DEV_VPN_ADD") ?? "").split(":")[1] || "password"; backend = "auto"; otp = false; }
     onTypeChanged: reset()
     function submit() {
         const a = ["add", type.key, nameF.text.trim() || nameF.placeholder, hostF.text.trim(), userF.text.trim(), "--auth", auth, "--backend", chosen];

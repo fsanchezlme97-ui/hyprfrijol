@@ -1,5 +1,5 @@
 // Ajustes › Plugins de Omarchy — capa de compatibilidad con los plugins y temas de la shell de Omarchy.
-// Todo el trabajo lo hace scripts/hf-plugin (añadir, validar, activar, quitar, «probado», importar colors.toml);
+// Todo el trabajo lo hace scripts/hq-plugin (añadir, validar, activar, quitar, «probado», importar colors.toml);
 // aquí se enseña su estado (services/OmarchyPlugins.qml) y se pide confirmación antes de lo que ejecuta código:
 // añadir no ejecuta nada; activar enseña el origen y avisa de que es código sin aislar.
 // Ajustes: omarchyPlugins (interruptor general) y omarchyBarSlot (hueco de los widgets en la barra).
@@ -33,7 +33,7 @@ ColumnLayout {
     function run(args, what) {
         if (runner.running) return;
         busy = what;
-        runner.command = [Paths.script("hf-plugin")].concat(args).concat(["--yes"]);
+        runner.command = [Paths.script("hq-plugin")].concat(args).concat(["--yes"]);
         runner.what = what;
         runner.running = true;
     }
@@ -49,7 +49,7 @@ ColumnLayout {
         stderr: StdioCollector { id: errC }
         onExited: code => {
             const out = (errC.text.trim() || outC.text.trim()).split("\n").filter(l => l && !/^Los plugins de Omarchy son código|hacer tu usuario|^Origen:|^Plugin:/.test(l)).slice(-3).join(" ");
-            root.say(code === 0 ? (out || "Hecho.") : out.replace(/^hf-plugin: /, ""), code !== 0);
+            root.say(code === 0 ? (out || "Hecho.") : out.replace(/^hq-plugin: /, ""), code !== 0);
             root.busy = "";
             OmarchyPlugins.refresh();
             themeLister.running = true;
@@ -58,7 +58,7 @@ ColumnLayout {
     Process {
         id: themeLister
         running: true
-        command: [Paths.script("hf-plugin"), "themes", "--json"]
+        command: [Paths.script("hq-plugin"), "themes", "--json"]
         stdout: StdioCollector { onStreamFinished: { try { root.themes = JSON.parse(text || "{}"); } catch (e) { root.themes = {}; } } }
     }
 
@@ -86,7 +86,7 @@ ColumnLayout {
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
             text: "Carga los plugins de la shell de Omarchy (Quickshell): widgets de barra, paneles, superposiciones, menús y servicios. "
-                + "Las barras completas no están soportadas. Usan qs.Commons y qs.Ui de Omarchy, que aquí se traducen al tema de HyprFrijol. "
+                + "Las barras completas no están soportadas. Usan qs.Commons y qs.Ui de Omarchy, que aquí se traducen al tema de hyprQ. "
                 + (root.list.length ? root.nOn + (root.nOn === 1 ? " activado" : " activados") + " de " + root.list.length + "." : "Aún no hay ninguno.")
         }
         SwRow {
@@ -112,7 +112,7 @@ ColumnLayout {
         title: "Añadir un plugin"
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-            text: "Una URL de git (se clona en ~/.local/share/hyprfrijol/plugins/<id>) o una carpeta con su manifest.json. Se comprueba el manifiesto y se deja desactivado: al añadirlo no se ejecuta nada. Catálogo: plugins.omarchy.org."
+            text: "Una URL de git (se clona en ~/.local/share/hyprq/plugins/<id>) o una carpeta con su manifest.json. Se comprueba el manifiesto y se deja desactivado: al añadirlo no se ejecuta nada. Catálogo: plugins.omarchy.org."
         }
         RowLayout {
             Layout.fillWidth: true
@@ -200,7 +200,7 @@ ColumnLayout {
                         anchors.fill: parent; anchors.margins: 12
                         spacing: 8
                         Txt { Layout.fillWidth: true; wrapMode: Text.WordWrap; weight: Font.DemiBold; text: "¿Activar «" + row.p.name + "»?"; textFormat: Text.PlainText }
-                        Txt { Layout.fillWidth: true; wrapMode: Text.WordWrap; size: 11.5; text: "Es código sin aislar: se ejecutará dentro de la shell con acceso a tus archivos, la red y tus programas. " + (row.p.tested === "probado" ? "Está marcado como probado en HyprFrijol." : "No está probado en HyprFrijol: puede fallar o verse distinto que en Omarchy.") }
+                        Txt { Layout.fillWidth: true; wrapMode: Text.WordWrap; size: 11.5; text: "Es código sin aislar: se ejecutará dentro de la shell con acceso a tus archivos, la red y tus programas. " + (row.p.tested === "probado" ? "Está marcado como probado en hyprQ." : "No está probado en hyprQ: puede fallar o verse distinto que en Omarchy.") }
                         Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: root.sourceText(row.p) + "\n" + row.p.dir }
                         RowLayout {
                             spacing: 8
@@ -214,7 +214,7 @@ ColumnLayout {
                     visible: row.p.valid
                     Chip { h: 26; visible: row.p.kinds.includes("bar-widget") && row.p.enabled; text: "En la barra"; on: row.p.inBar; onClicked: root.run(["bar", row.p.id, row.p.inBar ? "off" : "on"], "bar") }
                     Button { h: 26; visible: row.p.enabled && (row.viewKind || row.p.kinds.includes("bar-widget")); text: "Abrir"; onClicked: { OmarchyPlugins.summon(row.p.id, ""); } }
-                    Button { h: 26; text: row.p.tested === "probado" && row.p.testedBy === "tú" ? "Quitar «probado»" : "Marcar como probado"; visible: row.p.testedBy !== "hyprfrijol"; onClicked: root.run(["mark", row.p.id, row.p.tested === "probado" ? "no-probado" : "probado"], "mark") }
+                    Button { h: 26; text: row.p.tested === "probado" && row.p.testedBy === "tú" ? "Quitar «probado»" : "Marcar como probado"; visible: row.p.testedBy !== "hyprq"; onClicked: root.run(["mark", row.p.id, row.p.tested === "probado" ? "no-probado" : "probado"], "mark") }
                     Item { Layout.fillWidth: true }
                     Button { h: 26; kind: "link"; text: root.removeId === row.p.id ? "¿Borrar su carpeta? Sí, quitar" : "Quitar"; onClicked: { if (root.removeId === row.p.id) { root.run(["remove", row.p.id], "remove"); root.removeId = ""; } else root.removeId = row.p.id; } }
                 }
@@ -228,7 +228,7 @@ ColumnLayout {
         title: "Temas de Omarchy"
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-            text: "Importa el colors.toml de un tema de Omarchy (archivo, carpeta del tema o URL de git) como una paleta más de Ajustes › Apariencia (grupo «Importadas»). Se guarda en ~/.config/hyprfrijol/palettes-user.json."
+            text: "Importa el colors.toml de un tema de Omarchy (archivo, carpeta del tema o URL de git) como una paleta más de Ajustes › Apariencia (grupo «Importadas»). Se guarda en ~/.config/hyprq/palettes-user.json."
         }
         RowLayout {
             Layout.fillWidth: true
@@ -259,6 +259,6 @@ ColumnLayout {
     Section {
         Layout.fillWidth: true
         title: "Desde la terminal"
-        Mono { tech: true; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "hf-plugin add <url|carpeta> · list · enable <id> · disable <id> · remove <id>\nhf-plugin summon <id> [payload]   (= omarchy-shell shell summon)\nqs -p " + Paths.root.replace(Paths.home, "~") + "/config/quickshell ipc call shell open omarchy:<id>\nhf-plugin theme <colors.toml|carpeta|url> [--apply]" }
+        Mono { tech: true; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "hq-plugin add <url|carpeta> · list · enable <id> · disable <id> · remove <id>\nhf-plugin summon <id> [payload]   (= omarchy-shell shell summon)\nqs -p " + Paths.root.replace(Paths.home, "~") + "/config/quickshell ipc call shell open omarchy:<id>\nhf-plugin theme <colors.toml|carpeta|url> [--apply]" }
     }
 }

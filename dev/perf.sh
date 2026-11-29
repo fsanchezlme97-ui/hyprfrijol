@@ -16,15 +16,15 @@ T=20; VIEW=""; CYC=0
 while getopts "t:v:c:s:" o; do case $o in t) T=$OPTARG;; v) VIEW=$OPTARG;; c) CYC=$OPTARG;; s) SET=$OPTARG;; *) exit 1;; esac; done
 VIEWS="spotlight ajustes energia fondos actualizaciones vista widgets w-clima w-sistema bienvenida atajos musica captura color tareas remoto maquinas impresion restauracion"
 SECTIONS="$(grep -oE '\{ (grp: "[^"]*", )?key: "[a-z]+"' "$ROOT/config/quickshell/modules/settings/SettingsApp.qml" | sed -E 's/.*"([a-z]+)"/\1/' | tr '\n' ' ')"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/hf-perf.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/hq-perf.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 FH="$TMP/home"
 mkdir -p "$FH/.config" "$FH/.local/state" "$FH/.cache"
-cp -rL "$HOME/.config/hyprfrijol" "$FH/.config/" 2>/dev/null || mkdir -p "$FH/.config/hyprfrijol"
-cp -rL "$HOME/.local/state/hyprfrijol" "$FH/.local/state/" 2>/dev/null || true
+cp -rL "$HOME/.config/hyprq" "$FH/.config/" 2>/dev/null || mkdir -p "$FH/.config/hyprq"
+cp -rL "$HOME/.local/state/hyprq" "$FH/.local/state/" 2>/dev/null || true
 [ -d "$HOME/.config/hypr" ] && cp -rL "$HOME/.config/hypr" "$FH/.config/" 2>/dev/null
 if [ -n "${SET:-}" ]; then
-  f="$FH/.config/hyprfrijol/settings.json"; [ -f "$f" ] || echo '{}' > "$f"
+  f="$FH/.config/hyprq/settings.json"; [ -f "$f" ] || echo '{}' > "$f"
   jq "$SET" "$f" > "$f.n" && mv "$f.n" "$f" || { echo "-s: expresión de jq no válida" >&2; exit 1; }
 fi
 
@@ -65,5 +65,5 @@ EOF
 chmod +x "$TMP/probe.sh"
 
 echo "▸ Sesión anidada con HOME falso; medida de ${T} s tras asentarse (~$((T + 30)) s)…"
-( export HF_ROOT="$ROOT" HOME="$FH"; "$ROOT/dev/try.sh" -w 20 -x "$TMP/probe.sh" -o "$TMP/perf.png" 2>&1 ) \
+( export HQ_ROOT="$ROOT" HOME="$FH"; "$ROOT/dev/try.sh" -w 20 -x "$TMP/probe.sh" -o "$TMP/perf.png" 2>&1 ) \
   | sed -n '/--- sonda ---/,/^captura:/p' | grep -vE '^(--- sonda ---|captura:)'

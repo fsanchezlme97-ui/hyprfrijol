@@ -1,6 +1,6 @@
 // «Firmar documentos»: abre un PDF (o una imagen), coloca tu firma —de una foto con el fondo quitado o dibujada
 // con el ratón— y textos (nombre, fecha), y exporta «<nombre>-firmado.pdf». Biblioteca de firmas en
-// ~/.local/share/hyprfrijol/firmas. Todo el trabajo lo hace scripts/hf-sign (PyMuPDF, o Poppler + cairo;
+// ~/.local/share/hyprq/firmas. Todo el trabajo lo hace scripts/hq-sign (PyMuPDF, o Poppler + cairo;
 // ImageMagick para limpiar la foto).
 // Se abre con la vista "firmar" (Spotlight › «Firmar documentos», Shell.open("firmar", "/ruta/doc.pdf")) o por IPC:
 //   qs -p <repo>/config/quickshell ipc call firmar open [/ruta/doc.pdf] · … firmar close
@@ -62,7 +62,7 @@ Scope {
             surfaceFormat.opaque: false
             onVisibleChanged: if (!visible) root.open = false
 
-            readonly property string cmd: Paths.script("hf-sign")
+            readonly property string cmd: Paths.script("hq-sign")
             readonly property string cache: Paths.cache + "/firmar"
             // ---------- estado ----------
             property var st: ({ backend: "", magick: true })
@@ -151,8 +151,8 @@ Scope {
                 });
             }
             function pickDoc(): void {
-                // Selector del portal (GTK) o zenity: scripts/hf-pickfile
-                run([Paths.script("hf-pickfile"), "--title", "Abrir documento para firmar", "--filter", "PDF e imágenes|*.pdf *.png *.jpg *.jpeg *.webp"],
+                // Selector del portal (GTK) o zenity: scripts/hq-pickfile
+                run([Paths.script("hq-pickfile"), "--title", "Abrir documento para firmar", "--filter", "PDF e imágenes|*.pdf *.png *.jpg *.jpeg *.webp"],
                     r => { if (String(r).trim()) win.openDoc(String(r).trim().split("\n")[0]); });
             }
             function pageAspect(): real { const s = info.sizes[page] ?? [595, 842]; return s[0] / s[1]; }
@@ -601,7 +601,7 @@ Scope {
                 property bool working: false
                 property real strength: 0.5
                 function pick(): void {
-                    win.run([Paths.script("hf-pickfile"), "--title", "Foto de tu firma", "--filter", "Imágenes|*.png *.jpg *.jpeg *.webp *.heic"],
+                    win.run([Paths.script("hq-pickfile"), "--title", "Foto de tu firma", "--filter", "Imágenes|*.png *.jpg *.jpeg *.webp *.heic"],
                         r => { if (String(r).trim()) photo.load(String(r).trim().split("\n")[0]); });
                 }
                 function load(path): void { src = path; result = ""; err = ""; nameIn.text = ""; win.dialog = "foto"; process(); }

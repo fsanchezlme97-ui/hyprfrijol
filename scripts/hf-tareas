@@ -1,8 +1,3 @@
-#!/usr/bin/env bash
-# hf-tareas — abre la app «Tareas» de hyprfrijol (la usa hf-tareas.desktop). «hf-tareas add <texto> [AAAA-MM-DD]» añade una.
-ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-case "${1:-}" in -h|--help) sed -n '2,2p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
-if [ "${1:-}" = "add" ] && [ -n "${2:-}" ]; then
-  exec qs -p "$ROOT/config/quickshell" ipc call tasks add "$2" "${3:-}"
-fi
-exec qs -p "$ROOT/config/quickshell" ipc call tareas open
+#!/bin/sh
+# Alias de hq-tareas: el nombre de antes del cambio hyprfrijol → hyprq (los enlaces y atajos viejos lo siguen usando).
+exec "$(dirname "$(readlink -f "$0")")/hq-tareas" "$@"

@@ -1,6 +1,6 @@
 pragma Singleton
 // Tiempo con Open-Meteo (sin clave). Ubicación: ajustes weatherLat / weatherLon / weatherCity; si no hay,
-// se pregunta una vez a https://ipapi.co/json y (o https://ipinfo.io/json si limita) y se guarda en ~/.cache/hyprfrijol/weather.json.
+// se pregunta una vez a https://ipapi.co/json y (o https://ipinfo.io/json si limita) y se guarda en ~/.cache/hyprq/weather.json.
 // La última previsión también se guarda para verla sin conexión. Se refresca cada 30 min mientras se usa.
 //   Weather.users++ / --, temp, code, isDay, city, desc, icon, days [{ d: "vie", max, min, code }], err
 //   Detalle (ventana del clima de la barra): feels, humidity, wind (km/h), today { max, min, pop, sunrise, sunset },

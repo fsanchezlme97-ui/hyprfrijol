@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
-# hyprfrijol — instalación en una línea: descarga el repo y ejecuta ./install.sh
+# hyprq — instalación en una línea: descarga el repo y ejecuta ./install.sh
 #
-#   curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprfrijol/main/install/bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/fsanchezlme97-ui/hyprq/main/install/bootstrap.sh | bash
 #   curl -fsSL …/bootstrap.sh | bash -s -- --dry-run          (cualquier opción de install.sh: --yes, --full, --greeter…)
 #
 # Variables:
-#   HF_DIR     dónde se descarga (por defecto ~/.local/src/hyprfrijol; ~/.local/share/hyprfrijol no, que es la
-#              carpeta de datos de hyprfrijol)
-#   HF_REPO    repositorio git (por defecto https://github.com/fsanchezlme97-ui/hyprfrijol)
-#   HF_BRANCH  rama (por defecto main)
+#   HQ_DIR     dónde se descarga (por defecto ~/.local/src/hyprq; ~/.local/share/hyprq no, que es la
+#              carpeta de datos de hyprq)
+#   HQ_REPO    repositorio git (por defecto https://github.com/fsanchezlme97-ui/hyprq)
+#   HQ_BRANCH  rama (por defecto main)
 #
 # Si ya está descargado, lo actualiza (git pull --ff-only) y vuelve a ejecutar el instalador, que se puede repetir.
 set -euo pipefail
 
-REPO="${HF_REPO:-https://github.com/fsanchezlme97-ui/hyprfrijol}"
-BRANCH="${HF_BRANCH:-main}"
-DIR="${HF_DIR:-$HOME/.local/src/hyprfrijol}"
+REPO="${HQ_REPO:-https://github.com/fsanchezlme97-ui/hyprq}"
+BRANCH="${HQ_BRANCH:-main}"
+DIR="${HQ_DIR:-$HOME/.local/src/hyprq}"
 
 say()  { printf '\033[1;36m▸\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 
-[ "$(id -u)" != 0 ] || [ -n "${HF_ALLOW_ROOT:-}" ] || die "Ejecútalo con tu usuario, no como root (el instalador pide sudo cuando hace falta)."
-case "$REPO" in */OWNER/*) die "Este bootstrap aún tiene el marcador OWNER. Usa: HF_REPO=https://github.com/<usuario>/hyprfrijol bash bootstrap.sh" ;; esac
+[ "$(id -u)" != 0 ] || [ -n "${HQ_ALLOW_ROOT:-}" ] || die "Ejecútalo con tu usuario, no como root (el instalador pide sudo cuando hace falta)."
+case "$REPO" in */OWNER/*) die "Este bootstrap aún tiene el marcador OWNER. Usa: HQ_REPO=https://github.com/<usuario>/hyprq bash bootstrap.sh" ;; esac
 
 if [ -d "$DIR/.git" ]; then
   say "Actualizando $DIR"
-  # hf-update deja el clon en una versión suelta (sin rama): se vuelve a la rama antes de traer lo nuevo
+  # hq-update deja el clon en una versión suelta (sin rama): se vuelve a la rama antes de traer lo nuevo
   git -C "$DIR" symbolic-ref -q HEAD >/dev/null || git -C "$DIR" checkout -q "$BRANCH" 2>/dev/null || true
   git -C "$DIR" pull --ff-only || say "No se pudo actualizar (¿cambios locales?): sigo con lo que hay"
 elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
-  die "$DIR ya existe y no es un clon de git. Bórralo o elige otra carpeta con HF_DIR=…"
+  die "$DIR ya existe y no es un clon de git. Bórralo o elige otra carpeta con HQ_DIR=…"
 elif command -v git >/dev/null; then
   say "Descargando $REPO ($BRANCH) en $DIR"
   mkdir -p "$(dirname "$DIR")"

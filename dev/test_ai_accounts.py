@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pruebas de «hf-ai account» contra un OpenCode de mentira: inicio de sesión, cancelación, cierre y que las cuentas
+"""Pruebas de «hq-ai account» contra un OpenCode de mentira: inicio de sesión, cancelación, cierre y que las cuentas
 nunca se usen sin elegirlas. No toca tu OpenCode ni abre el navegador."""
 import http.server
 import json
@@ -66,7 +66,7 @@ class Fake(http.server.BaseHTTPRequestHandler):
 def main():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fake)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="hf-cuentas-"))
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="hq-cuentas-"))
     try:
         (tmp / ".local/state/opencode").mkdir(parents=True)
         (tmp / ".local/state/opencode/service.json").write_text(json.dumps({"url": f"http://127.0.0.1:{server.server_port}", "password": "p"}))
@@ -76,10 +76,10 @@ def main():
         (tools / "xdg-open").write_text(f'#!/bin/sh\nprintf "%s\\n" "$1" >> "{tmp}/abierto"\n')
         for f in tools.iterdir():
             f.chmod(0o755)
-        env = {"HOME": str(tmp), "PATH": f"{tools}:/usr/bin", "HF_ROOT": str(ROOT)}
+        env = {"HOME": str(tmp), "PATH": f"{tools}:/usr/bin", "HQ_ROOT": str(ROOT)}
 
         def run(*args):
-            r = subprocess.run([sys.executable, str(ROOT / "scripts/hf-ai"), "account", *args], env=env, capture_output=True, text=True, timeout=40)
+            r = subprocess.run([sys.executable, str(ROOT / "scripts/hq-ai"), "account", *args], env=env, capture_output=True, text=True, timeout=40)
             assert r.returncode == 0, r.stderr
             return [json.loads(line) for line in r.stdout.splitlines()]
 
@@ -120,7 +120,7 @@ def main():
         # cancelar (cerrar el proceso) cancela en OpenCode
         LOG.clear()
         STATE.update(url="https://ejemplo.invalid/entrar", status=["pending"])
-        p = subprocess.Popen([sys.executable, str(ROOT / "scripts/hf-ai"), "account", "login", "xai"], env=env, stdout=subprocess.PIPE, text=True)
+        p = subprocess.Popen([sys.executable, str(ROOT / "scripts/hq-ai"), "account", "login", "xai"], env=env, stdout=subprocess.PIPE, text=True)
         assert json.loads(p.stdout.readline())["state"] == "authorize"
         time.sleep(0.3)
         p.send_signal(signal.SIGTERM)
@@ -143,7 +143,7 @@ def main():
         # las cuentas solo se usan si se eligen: ni «Automático», ni el respaldo, ni «el último que respondió»
         code = (
             "import importlib.machinery, importlib.util, json, sys\n"
-            f"l = importlib.machinery.SourceFileLoader('ai', {str(ROOT / 'scripts/hf-ai')!r}); s = importlib.util.spec_from_loader('ai', l)\n"
+            f"l = importlib.machinery.SourceFileLoader('ai', {str(ROOT / 'scripts/hq-ai')!r}); s = importlib.util.spec_from_loader('ai', l)\n"
             "ai = importlib.util.module_from_spec(s); sys.dont_write_bytecode = True; l.exec_module(ai)\n"
             "ai.opencode_remember('openai/nuevo')\n"
             "print(json.dumps({'auto': ai.opencode_auto(), 'solo': ai.opencode_candidates({}), 'elegido': ai.opencode_candidates({'aiModel': 'openai/nuevo'}),\n"
@@ -158,12 +158,12 @@ def main():
         assert got["fijado"] == ["openai/nuevo"], got
 
         # lo mismo con el modelo de una cuenta puesto por defecto en la configuración de OpenCode: si conectaste
-        # ChatGPT en OpenCode y lo dejaste ahí, HyprFrijol no lo usa sin avisar (gastaría tu plan)
+        # ChatGPT en OpenCode y lo dejaste ahí, hyprQ no lo usa sin avisar (gastaría tu plan)
         (tmp / ".config/opencode").mkdir(parents=True, exist_ok=True)
         (tmp / ".config/opencode/opencode.json").write_text(json.dumps({"model": "openai/nuevo"}))
         code = (
             "import importlib.machinery, importlib.util, json, sys\n"
-            f"l = importlib.machinery.SourceFileLoader('ai', {str(ROOT / 'scripts/hf-ai')!r}); s = importlib.util.spec_from_loader('ai', l)\n"
+            f"l = importlib.machinery.SourceFileLoader('ai', {str(ROOT / 'scripts/hq-ai')!r}); s = importlib.util.spec_from_loader('ai', l)\n"
             "ai = importlib.util.module_from_spec(s); sys.dont_write_bytecode = True; l.exec_module(ai)\n"
             "print(json.dumps({'configurado': ai.opencode_configured(), 'auto': ai.opencode_auto(),\n"
             "  'solo': ai.opencode_candidates({}), 'elegido': ai.opencode_candidates({'aiModel': 'openai/nuevo'})}))\n")

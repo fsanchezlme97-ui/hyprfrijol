@@ -236,7 +236,7 @@ ColumnLayout {
     property bool nlWasOn: false
     Process {
         id: nlProbe
-        command: [Paths.script("hf-sunset"), "status"]
+        command: [Paths.script("hq-sunset"), "status"]
         onExited: code => root.nlWasOn = code === 0
     }
     Timer {
@@ -246,7 +246,7 @@ ColumnLayout {
             if (root.nlPreview <= 0) return;
             if (nlProbe.running) { restart(); return; }
             const t = String(root.nlPreview);
-            Quickshell.execDetached([Paths.script("hf-sunset"), "set", String(root.nlPreview)]);
+            Quickshell.execDetached([Paths.script("hq-sunset"), "set", String(root.nlPreview)]);
         }
     }
     function previewTemp(t: int): void {
@@ -259,7 +259,7 @@ ColumnLayout {
         const t = root.nlPreview;
         root.nlPreview = 0;
         nlPush.stop();
-        Quickshell.execDetached(["sh", "-c", 'sleep 0.15; exec "$0" "$@"', Paths.script("hf-sunset")].concat(root.nlWasOn ? ["set", String(t)] : ["off"]));
+        Quickshell.execDetached(["sh", "-c", 'sleep 0.15; exec "$0" "$@"', Paths.script("hq-sunset")].concat(root.nlWasOn ? ["set", String(t)] : ["off"]));
         Settings.set("nightTemp", t);
     }
     Component.onDestruction: endPreview()
@@ -362,7 +362,7 @@ ColumnLayout {
             implicitWidth: 200; implicitHeight: 160
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "hf-identify"
+            WlrLayershell.namespace: "hq-identify"
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.r(14)

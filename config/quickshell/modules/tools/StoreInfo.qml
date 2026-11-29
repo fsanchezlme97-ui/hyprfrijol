@@ -3,7 +3,7 @@
 //   · AUR (RPC v5 info): versión, descripción, web, votos, popularidad, mantenedor, última actualización
 //   · pacman -Si (sin red): versión, tamaños, licencia, web, repositorio
 //   · metainfo de AppStream local (/usr/share/metainfo) si la app está instalada: descripción y capturas
-// Lo descargado se guarda en ~/.cache/hyprfrijol/store/ (un día; sin red se usa la copia vieja).
+// Lo descargado se guarda en ~/.cache/hyprq/store/ (un día; sin red se usa la copia vieja).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -42,8 +42,8 @@ Item {
         if (flatpakId) args.push("flathub-" + flatpakId + ".json", "https://flathub.org/api/v2/appstream/" + flatpakId + "?locale=es",
                                  "flathub-sum-" + flatpakId + ".json", "https://flathub.org/api/v2/summary/" + flatpakId);
         if (aurPkg) args.push("aur-" + aurPkg + ".json", "https://aur.archlinux.org/rpc/v5/info?arg[]=" + encodeURIComponent(aurPkg));
-        if (args.length) { net.command = ["bash", "-c", netScript, "hf-store", cacheDir].concat(args); net.running = true; }
-        loc.command = ["bash", "-c", locScript, "hf-store", repoPkg].concat(appIds);
+        if (args.length) { net.command = ["bash", "-c", netScript, "hq-store", cacheDir].concat(args); net.running = true; }
+        loc.command = ["bash", "-c", locScript, "hq-store", repoPkg].concat(appIds);
         loc.running = true;
     }
 
@@ -51,7 +51,7 @@ Item {
     readonly property string netScript: "d=$1; shift; mkdir -p \"$d\" 2>/dev/null\n"
         + "while [ $# -ge 2 ]; do n=$1; u=$2; shift 2; f=\"$d/$n\"; echo \"@@hl:$n\"\n"
         + "  if [ -s \"$f\" ] && [ $(( $(date +%s) - $(stat -c %Y \"$f\") )) -lt 86400 ]; then echo ok; cat \"$f\"; echo; continue; fi\n"
-        + "  c=$(curl -sSL --max-time 20 -A hyprfrijol -o \"$f.part\" -w '%{http_code}' \"$u\" 2>/dev/null)\n"
+        + "  c=$(curl -sSL --max-time 20 -A hyprq -o \"$f.part\" -w '%{http_code}' \"$u\" 2>/dev/null)\n"
         + "  if [ \"$c\" = 200 ]; then mv -f \"$f.part\" \"$f\"; echo ok; cat \"$f\"; echo\n"
         + "  elif [ \"$c\" = 404 ]; then rm -f \"$f.part\"; echo null > \"$f\"; echo ok; echo null\n"
         + "  else rm -f \"$f.part\"; if [ -s \"$f\" ]; then echo ok; cat \"$f\"; echo; else echo err; fi; fi\n"

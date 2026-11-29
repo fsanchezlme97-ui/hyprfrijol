@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprfrijol": "v0.42.0",
+ "hyprq": "v0.42.1",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-29 12:39",
+ "saved": "2026-11-29 13:02",
  "services": [
   "ufw",
   "cups.socket",
@@ -380,6 +380,6 @@
  ],
  "version": 1,
  "voice": {
-  "helpert": true
+  "helpert": false
  }
 }

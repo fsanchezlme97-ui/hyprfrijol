@@ -1,4 +1,4 @@
-// Compatibilidad con Omarchy · qs.Ui.BarWidget: base de los widgets de barra. La barra de hyprfrijol
+// Compatibilidad con Omarchy · qs.Ui.BarWidget: base de los widgets de barra. La barra de hyprq
 // (bar/OmarchySlot.qml) le pone bar (fachada, ver modules/omarchy/BarApi.qml), moduleName, settings y fixedEdge.
 import QtQuick
 import qs.Commons

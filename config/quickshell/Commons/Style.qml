@@ -1,5 +1,5 @@
 pragma Singleton
-// Compatibilidad con Omarchy · qs.Commons.Style → medidas y movimiento de hyprfrijol.
+// Compatibilidad con Omarchy · qs.Commons.Style → medidas y movimiento de hyprq.
 // Cubre lo que usan los plugins publicados (leídos el 2026-11-07 en plugins.omarchy.org, ver dev/DESARROLLO.md):
 // Style.space(px) / spaceReal(px), Style.font.* (caption…displayLarge, family), Style.spacing.*, Style.cornerRadius,
 // Style.gapsOut, Style.bar.* (sizeHorizontal, iconSlot, iconFont…), los estados de los controles
@@ -120,7 +120,7 @@ QtObject {
         readonly property int popupPadding: root.space(14)
     }
 
-    // ---------- tipografía (escala rem de Omarchy sobre 12 px × escala del texto de hyprfrijol)
+    // ---------- tipografía (escala rem de Omarchy sobre 12 px × escala del texto de hyprq)
     readonly property string fontFamily: Theme.font
     readonly property string resolvedFontFamily: Theme.font
     readonly property string menuFontFamily: Theme.font
@@ -146,7 +146,7 @@ QtObject {
         readonly property int iconLarge: root.fontPx(1.5)
     }
 
-    // ---------- barra: el contenido de la barra de hyprfrijol se dibuja a 32 px y se escala (Settings.barScale)
+    // ---------- barra: el contenido de la barra de hyprq se dibuja a 32 px y se escala (Settings.barScale)
     readonly property bool barScaleWithFont: false
     readonly property var barOverrides: ({})
     readonly property QtObject bar: QtObject {

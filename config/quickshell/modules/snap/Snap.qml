@@ -3,7 +3,7 @@
 //   (respeta la barra, gaps_out, gaps_in y el borde de Hyprland).
 // - Flechas para moverte por las zonas, Intro para aplicar, 1–6 elige la disposición.
 // - «Grupos recientes»: cuando acoplas 2+ ventanas en un mismo espacio se recuerda el grupo; restaurar
-//   vuelve a colocarlas (y abre las apps que falten). Se guarda en ~/.local/state/hyprfrijol/snap-groups.json
+//   vuelve a colocarlas (y abre las apps que falten). Se guarda en ~/.local/state/hyprq/snap-groups.json
 // Atajos globales propios: hf:snapleft, hf:snapright, hf:snapup (maximizar en zona), hf:snapdown (restaurar:
 // la ventana vuelve al tamaño y sitio que tenía si ya flotaba; si estaba en mosaico, vuelve al mosaico; en un
 // espacio flotante sin tamaño previo, tamaño cómodo en el centro — services/WinMode.qml).
@@ -41,7 +41,7 @@ Overlay {
     property var prevGeom: ({})           // dirección → { at, size } antes de acoplarla (solo si ya flotaba)
 
     readonly property var targetClient: { HyprClients.refreshes; return HyprClients.client(target); }
-    readonly property bool dry: Quickshell.env("HF_TRY") === "1"
+    readonly property bool dry: Quickshell.env("HQ_TRY") === "1"
 
     // ---------- geometría ----------
     function zoneRect(mon, z): var {
@@ -121,7 +121,7 @@ Overlay {
                 const e = HyprClients.entryFor(s.cls);
                 if (e) {
                     later.push({ cls: s.cls, layout: g.layout, zone: s.zone, until: Date.now() + 20000 });
-                    if (dry) console.info("[snap] (HF_TRY) abrir " + e.id); else e.execute();
+                    if (dry) console.info("[snap] (HQ_TRY) abrir " + e.id); else e.execute();
                 }
             }
         }
@@ -283,7 +283,7 @@ Overlay {
         }
         HyprClients.refresh();
     }
-    // Encajar al soltar (config/hypr/frijol/floatsnap.lua llama a «snap drop <ventana> <x> <y>» al soltar una
+    // Encajar al soltar (config/hypr/hq/floatsnap.lua llama a «snap drop <ventana> <x> <y>» al soltar una
     // ventana flotante arrastrada): borde izquierdo/derecho → mitad · esquina → cuarto · arriba (o sobre la barra)
     // → toda el área. Soltada lejos de los bordes, una ventana que estaba encajada recupera su tamaño anterior.
     // Ajustes › Escritorio › «Encajar al soltar en los bordes» (dragSnap, por defecto sí).
@@ -341,10 +341,10 @@ Overlay {
         function drop(address: string, x: int, y: int): void { win.dropAt(address, x, y); }
     }
 
-    GlobalShortcut { appid: "hf"; name: "snapleft"; description: "HyprFrijol: a la izquierda (mosaico) / acoplar a la izquierda"; onPressed: win.arrow("l", [0, 0, .5, 1]) }
-    GlobalShortcut { appid: "hf"; name: "snapright"; description: "HyprFrijol: a la derecha (mosaico) / acoplar a la derecha"; onPressed: win.arrow("r", [.5, 0, .5, 1]) }
-    GlobalShortcut { appid: "hf"; name: "snapup"; description: "HyprFrijol: arriba (mosaico) / ocupar toda el área"; onPressed: win.arrow("u", [0, 0, 1, 1]) }
-    GlobalShortcut { appid: "hf"; name: "snapdown"; description: "HyprFrijol: restaurar la ventana"; onPressed: win.arrow("d", null) }
+    GlobalShortcut { appid: "hf"; name: "snapleft"; description: "hyprQ: a la izquierda (mosaico) / acoplar a la izquierda"; onPressed: win.arrow("l", [0, 0, .5, 1]) }
+    GlobalShortcut { appid: "hf"; name: "snapright"; description: "hyprQ: a la derecha (mosaico) / acoplar a la derecha"; onPressed: win.arrow("r", [.5, 0, .5, 1]) }
+    GlobalShortcut { appid: "hf"; name: "snapup"; description: "hyprQ: arriba (mosaico) / ocupar toda el área"; onPressed: win.arrow("u", [0, 0, 1, 1]) }
+    GlobalShortcut { appid: "hf"; name: "snapdown"; description: "hyprQ: restaurar la ventana"; onPressed: win.arrow("d", null) }
 
     MouseArea { anchors.fill: parent; onClicked: Shell.close() }
 

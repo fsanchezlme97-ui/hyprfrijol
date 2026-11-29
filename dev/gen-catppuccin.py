@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera el subconjunto de Catppuccin Icons (catppuccin/vscode-icons, MIT) que usa HyprFrijol.
+"""Genera el subconjunto de Catppuccin Icons (catppuccin/vscode-icons, MIT) que usa hyprQ.
 
 Uso:  dev/gen-catppuccin.py <carpeta «extension» descomprimida del .vsix>
       (descarga: https://github.com/catppuccin/vscode-icons/releases → catppuccin-vsc-icons-X.Y.Z.vsix; es un zip)

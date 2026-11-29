@@ -1,7 +1,7 @@
 pragma Singleton
-// Plugins de Omarchy en hyprfrijol: estado que enseña la shell. El trabajo lo hace scripts/hf-plugin (añadir,
-// validar, activar, «probado / no probado», ajustes por widget); aquí solo se lee `hf-plugin list --json` y se
-// vuelve a leer cuando cambia ~/.config/hyprfrijol/omarchy-plugins.json (lo reescribe hf-plugin en cada cambio).
+// Plugins de Omarchy en hyprq: estado que enseña la shell. El trabajo lo hace scripts/hq-plugin (añadir,
+// validar, activar, «probado / no probado», ajustes por widget); aquí solo se lee `hq-plugin list --json` y se
+// vuelve a leer cuando cambia ~/.config/hyprq/omarchy-plugins.json (lo reescribe hq-plugin en cada cambio).
 //
 // Lo usan: modules/omarchy/OmarchyHost.qml (servicios y vistas: panel / overlay / menu), bar/OmarchySlot.qml
 // (widgets de barra) y Ajustes › Plugins de Omarchy. Abrir un plugin = Shell.open("omarchy:<id>", payload),
@@ -17,7 +17,7 @@ Singleton {
 
     readonly property bool on: Settings.get("omarchyPlugins", true)
     readonly property string pluginsDir: dir
-    property string dir: Paths.home + "/.local/share/hyprfrijol/plugins"
+    property string dir: Paths.home + "/.local/share/hyprq/plugins"
     property var plugins: []
     property bool listed: false
     property string listError: ""
@@ -120,7 +120,7 @@ Singleton {
             required property string pluginId
             property var appLibrary: null
             readonly property var bar: barInfo
-            readonly property var barConfig: ({ id: "hyprfrijol.bar", position: barInfo.position, layout: {} })
+            readonly property var barConfig: ({ id: "hyprq.bar", position: barInfo.position, layout: {} })
             readonly property var idleConfig: ({})
             function serviceFor(id) { return String(id) === pluginId ? (root.services[pluginId] ?? null) : null; }
             function firstPartyServiceFor(id) { return null; }
@@ -131,7 +131,7 @@ Singleton {
             function isPluginOpen(id) { return root.isOpen(String(id)); }
             function updateEntryInline(id, settings) {
                 if (String(id) !== pluginId) return false;
-                Quickshell.execDetached([Paths.script("hf-plugin"), "set", pluginId, JSON.stringify(settings ?? {})]);
+                Quickshell.execDetached([Paths.script("hq-plugin"), "set", pluginId, JSON.stringify(settings ?? {})]);
                 return true;
             }
             function mutateShellConfig(mutator) { return false; }
@@ -148,7 +148,7 @@ Singleton {
     Process {
         id: lister
         running: true
-        command: [Paths.script("hf-plugin"), "list", "--json"]
+        command: [Paths.script("hq-plugin"), "list", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -157,7 +157,7 @@ Singleton {
                     root.plugins = j.plugins ?? [];
                     root.listError = "";
                 } catch (e) {
-                    root.listError = "hf-plugin list no respondió JSON";
+                    root.listError = "hq-plugin list no respondió JSON";
                 }
                 root.listed = true;
                 root.rebuild();
@@ -166,7 +166,7 @@ Singleton {
         stderr: StdioCollector { onStreamFinished: if (text.trim()) root.listError = text.trim() }
     }
     FileView {
-        path: Paths.home + "/.config/hyprfrijol/omarchy-plugins.json"
+        path: Paths.home + "/.config/hyprq/omarchy-plugins.json"
         watchChanges: true
         printErrors: false
         onFileChanged: root.refresh()

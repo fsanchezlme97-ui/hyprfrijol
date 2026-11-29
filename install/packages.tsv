@@ -1,4 +1,4 @@
-# hyprfrijol — dependencias por familia de distro (lo lee install.sh)
+# hyprq — dependencias por familia de distro (lo lee install.sh)
 #
 # Columnas (separadas por TABULADOR): id  nivel  arch  fedora  suse  debian  void  descripción  función  órdenes
 #   nivel:  required    imprescindible para arrancar la sesión
@@ -6,14 +6,14 @@
 #           optional    solo con --full o si respondes «s» a la pregunta
 #           base        sistema mínimo: sesión de usuario (D-Bus/logind) y drivers gráficos abiertos
 #           greeter     solo con --greeter (login visual con greetd)
-#           manual      solo para cierto hardware o arranque: nunca se instala sola (ni con --full); hf-deps install <id>
+#           manual      solo para cierto hardware o arranque: nunca se instala sola (ni con --full); hq-deps install <id>
 #   paquetes: varios separados por comas · «-» = no hay paquete en esa familia (el instalador avisa)
 #             «aur:x» = solo en AUR (Arch: se instala con paru/yay si hay)
 #   La columna «debian» vale para Debian, Ubuntu, Pop!_OS y Linux Mint (los nombres coinciden).
 #   Los que no estén en los repositorios activos se saltan y salen en el resumen final.
-#   función: la parte de hyprfrijol que lo usa (clave de las líneas «#@función» de abajo). La usan
-#            scripts/hf-deps (status · missing · install <función|id> · explain <orden>) y hf-doctor.
-#   órdenes: programas que trae (separados por comas; vacío si no trae ninguno): hf-deps explain <orden>.
+#   función: la parte de hyprq que lo usa (clave de las líneas «#@función» de abajo). La usan
+#            scripts/hq-deps (status · missing · install <función|id> · explain <orden>) y hq-doctor.
+#   órdenes: programas que trae (separados por comas; vacío si no trae ninguno): hq-deps explain <orden>.
 #   install.sh solo lee las 8 primeras columnas.
 #
 # Comprobado el 2026-11-07 contra: archlinux.org/packages + AUR RPC (Arch), mdapi.fedoraproject.org
@@ -31,7 +31,7 @@
 # archive.ubuntu.com (resolute main+universe), el primary de Tumbleweed, el repodata de Void,
 # archlinux.org/packages + AUR RPC, mdapi.fedoraproject.org/f44 y repology.org/api/v1.
 #
-# Funciones: #@función<TAB>clave<TAB>nombre (el orden es el de hf-deps status)
+# Funciones: #@función<TAB>clave<TAB>nombre (el orden es el de hq-deps status)
 #@función	sesion	Sesión y lo básico
 #@función	apariencia	Ajustes › Apariencia
 #@función	fondos	Ajustes › Fondos de pantalla
@@ -73,7 +73,7 @@ portal-hyprland	required	xdg-desktop-portal-hyprland	xdg-desktop-portal-hyprland
 quickshell	required	quickshell	quickshell	quickshell	quickshell	quickshell	el shell (barra, paneles, Spotlight…)	sesion	qs,quickshell
 qt-modules	required	qt6-declarative,qt6-svg,qt6-wayland,qt6-imageformats	qt6-qtdeclarative,qt6-qtsvg,qt6-qtwayland,qt6-qtimageformats	qt6-declarative-imports,libQt6Svg6,qt6-wayland,qt6-imageformats	qml6-module-qtquick,qml6-module-qtquick-controls,qml6-module-qtquick-layouts,qml6-module-qtquick-effects,qml6-module-qtquick-shapes,qml6-module-qtquick-window,qml6-module-qtcore,qt6-svg-plugins,qt6-wayland,qt6-image-formats-plugins	qt6-declarative,qt6-svg,qt6-wayland,qt6-imageformats	módulos QML que usa el shell (iconos SVG, efectos, formatos de imagen)	sesion	
 matugen	required	matugen	matugen	matugen	-	matugen	colores a partir del fondo (si no hay paquete: cargo install matugen)	sesion	matugen
-python3	required	python	python3	python3	python3	python3	hf-apply y sus extensiones	sesion	python3
+python3	required	python	python3	python3	python3	python3	hq-apply y sus extensiones	sesion	python3
 jq	required	jq	jq	jq	jq	jq	scripts	sesion	jq
 wl-clipboard	required	wl-clipboard	wl-clipboard	wl-clipboard	wl-clipboard	wl-clipboard	portapapeles (wl-copy / wl-paste)	sesion	wl-copy,wl-paste
 polkit	required	polkit	polkit	polkit	polkitd,pkexec	polkit	permisos de administrador (el agente lo pone el shell)	sesion	pkexec
@@ -110,7 +110,7 @@ system-apps	recommended	btop,pavucontrol	btop,pavucontrol	btop,pavucontrol	btop,
 flatpak	recommended	flatpak	flatpak	flatpak	flatpak	flatpak	apps de Flathub (Aplicaciones, Subtítulos en vivo)	aplicaciones	flatpak
 desktop-files	recommended	desktop-file-utils	desktop-file-utils	desktop-file-utils	desktop-file-utils	desktop-file-utils	registrar apps y web apps (update-desktop-database)	aplicaciones	update-desktop-database
 files	optional	nautilus	nautilus	nautilus	nautilus	nautilus	gestor de archivos (HF.files)	aplicaciones	nautilus
-nautilus-ext	optional	nautilus-python	nautilus-python	python313-nautilus	python3-nautilus	nautilus-python	menú «HyprFrijol» en Nautilus (convertir, OCR, firmar…)	aplicaciones	
+nautilus-ext	optional	nautilus-python	nautilus-python	python313-nautilus	python3-nautilus	nautilus-python	menú «hyprQ» en Nautilus (convertir, OCR, firmar…)	aplicaciones	
 # — Ajustes › Pantallas
 hyprsunset	recommended	hyprsunset	hyprsunset	hyprsunset	hyprsunset	-	luz nocturna	pantallas	hyprsunset
 # — Ajustes › Ratón y panel táctil
@@ -118,7 +118,7 @@ tablet	optional	aur:opentabletdriver	-	-	-	-	tabletas gráficas (OpenTabletDrive
 # — Ajustes › Red
 networkmanager	recommended	networkmanager	NetworkManager,NetworkManager-wifi	NetworkManager	network-manager	NetworkManager	red y Wi-Fi (nmcli)	red	nmcli
 nm-editor	recommended	nm-connection-editor	nm-connection-editor	NetworkManager-connection-editor	nm-connection-editor	network-manager-applet	editor avanzado de conexiones y VPN (nm-connection-editor)	red	nm-connection-editor
-# VPN de empresa (hf-vpn install fortinet|gp; comprobado el 2026-11-07: archlinux.org + AUR RPC, mdapi f44, primary de Tumbleweed,
+# VPN de empresa (hq-vpn install fortinet|gp; comprobado el 2026-11-07: archlinux.org + AUR RPC, mdapi f44, primary de Tumbleweed,
 # madison de Debian, Launchpad y repology). Debian 13 no trae fortisslvpn (Ubuntu sí): se salta y se usa OpenConnect.
 # gpclient: Arch extra; Ubuntu ppa:yuezk/globalprotect-openconnect; Fedora COPR yuezk/globalprotect-openconnect; openSUSE OBS home:yuezk.
 vpn-fortinet	optional	networkmanager-openconnect,openfortivpn,aur:networkmanager-fortisslvpn	NetworkManager-openconnect,NetworkManager-openconnect-gnome,openfortivpn,NetworkManager-fortisslvpn,NetworkManager-fortisslvpn-gnome	NetworkManager-openconnect,NetworkManager-applet-openconnect,openfortivpn,NetworkManager-fortisslvpn,NetworkManager-applet-fortisslvpn	network-manager-openconnect,network-manager-openconnect-gnome,openfortivpn,network-manager-fortisslvpn,network-manager-fortisslvpn-gnome	NetworkManager-openconnect,openfortivpn	VPN FortiGate SSL (FortiClient): contraseña y 2FA, SSO/SAML en el navegador, certificado	red	openconnect,openfortivpn
@@ -131,10 +131,10 @@ firewall	optional	ufw	firewalld	firewalld	ufw	ufw	cortafuegos (firewalld o ufw)	
 bluetooth	optional	bluez,bluez-utils	bluez	bluez	bluez	bluez	Bluetooth	bluetooth	bluetoothctl
 bt-sendto	optional	gnome-bluetooth-3.0,bluez-obex	gnome-bluetooth,bluez-obexd	gnome-bluetooth	gnome-bluetooth-sendto	gnome-bluetooth	enviar archivos por Bluetooth (bluetooth-sendto)	bluetooth	bluetooth-sendto
 # — Ajustes › Escritorio remoto
-ssh-server	optional	openssh	openssh-server	openssh	openssh-server	openssh	entrar a este equipo por SSH (hf-remote acceso on: sshd, cortafuegos y Tailscale)	remoto	sshd
+ssh-server	optional	openssh	openssh-server	openssh	openssh-server	openssh	entrar a este equipo por SSH (hq-remote acceso on: sshd, cortafuegos y Tailscale)	remoto	sshd
 remote-anydesk	optional	aur:anydesk-bin	-	-	-	-	AnyDesk para conectarte a otros equipos (en Wayland no acepta conexiones entrantes: para eso, RustDesk o RDP)	remoto	anydesk
 remote	optional	wayvnc,openssl	wayvnc,openssl	wayvnc,openssl	wayvnc,openssl	wayvnc,openssl	compartir este escritorio por VNC (wayvnc; openssl para el cifrado)	remoto	wayvnc,wayvncctl,openssl
-remote-rustdesk	optional	aur:rustdesk-bin	-	-	-	-	entrar a esta sesión con RustDesk, también desde el móvil (necesita además el portal: hf-remote rustdesk portal; luego sudo systemctl enable --now rustdesk)	remoto	rustdesk
+remote-rustdesk	optional	aur:rustdesk-bin	-	-	-	-	entrar a esta sesión con RustDesk, también desde el móvil (necesita además el portal: hq-remote rustdesk portal; luego sudo systemctl enable --now rustdesk)	remoto	rustdesk
 remote-rdp	optional	aur:hypr-rdp	-	-	-	-	compartir esta sesión por RDP (entrar desde Windows con mstsc; hypr-rdp)	remoto	hypr-rdp
 remote-client	optional	remmina,freerdp,libvncserver	remmina,remmina-plugins-rdp,remmina-plugins-vnc	remmina,remmina-plugin-rdp,remmina-plugin-vnc	remmina,remmina-plugin-rdp,remmina-plugin-vnc	remmina,freerdp	conectarse a Windows por RDP y a otros por VNC (Remmina: el más compatible; sin él, FreeRDP o Conexiones)	remoto	remmina
 remote-krdc	optional	krdc	krdc	krdc	krdc	-	conectarse a escritorios remotos con KRDC (Ajustes › Escritorio remoto)	remoto	krdc
@@ -147,7 +147,7 @@ easyeffects	optional	easyeffects	easyeffects	easyeffects	easyeffects	easyeffects
 printing	recommended	cups,cups-filters,system-config-printer	cups,cups-client,cups-filters,system-config-printer	cups,cups-client,cups-filters,system-config-printer	cups,cups-client,cups-filters,system-config-printer	cups,cups-filters,system-config-printer	impresoras: lpstat, lpoptions y el asistente (servicio: systemctl enable --now cups.socket)	impresoras	lpstat,lpoptions,cancel,system-config-printer
 scanner	optional	sane,simple-scan	sane-backends,simple-scan	sane-backends,simple-scan	sane-utils,simple-scan	sane,simple-scan	escáneres (scanimage y Escáner de documentos)	impresoras	scanimage,simple-scan
 # — Ajustes › Almacenamiento
-udisks	recommended	udisks2	udisks2	udisks2	udisks2	udisks2	memorias USB y tarjetas SD: montar, expulsar y avisos (hf-devices)	almacenamiento	udisksctl
+udisks	recommended	udisks2	udisks2	udisks2	udisks2	udisks2	memorias USB y tarjetas SD: montar, expulsar y avisos (hq-devices)	almacenamiento	udisksctl
 fs-drivers	recommended	ntfs-3g,exfatprogs	ntfs-3g,exfatprogs	ntfs-3g,exfatprogs	ntfs-3g,exfatprogs	ntfs-3g,exfatprogs	discos de Windows (NTFS) y memorias exFAT, aunque el kernel no traiga o no cargue su driver	almacenamiento	ntfs-3g,mkfs.exfat
 disks	optional	gnome-disk-utility	gnome-disk-utility	gnome-disk-utility	gnome-disk-utility	gnome-disk-utility	GNOME Discos: formatear y particionar (Ajustes › Almacenamiento)	almacenamiento	gnome-disks
 disks-kde	optional	partitionmanager	partitionmanager	partitionmanager	partitionmanager	-	KDE Partition Manager: formatear y particionar (Ajustes › Almacenamiento)	almacenamiento	partitionmanager
@@ -156,13 +156,13 @@ disks-gparted	optional	gparted	gparted	gparted	gparted	-	GParted: formatear y pa
 power	recommended	power-profiles-daemon,upower	power-profiles-daemon,upower	power-profiles-daemon,upower	power-profiles-daemon,upower	power-profiles-daemon,upower	batería y modos de energía	energia	powerprofilesctl,upower
 hybrid-gpu	manual	aur:envycontrol	-	supergfxctl	-	-	cambiar de GPU en portátiles híbridos (envycontrol o supergfxctl; solo con dos GPU)	energia	envycontrol,supergfxctl
 # — Ajustes › Sistema y recuperación
-git	recommended	git	git	git	git	git	actualizar HyprFrijol por versiones (hf-update)	sistema	git
-pciutils	recommended	pciutils	pciutils	pciutils	pciutils	pciutils	nombre de la GPU (lspci) en Acerca y hf-doctor	sistema	lspci
+git	recommended	git	git	git	git	git	actualizar hyprQ por versiones (hq-update)	sistema	git
+pciutils	recommended	pciutils	pciutils	pciutils	pciutils	pciutils	nombre de la GPU (lspci) en Acerca y hq-doctor	sistema	lspci
 firmware	optional	fwupd	fwupd	fwupd	fwupd	fwupd	actualizaciones de firmware	sistema	fwupdmgr
 backup	optional	pika-backup	deja-dup	pika-backup	deja-dup	pika-backup	copias de seguridad (Pika Backup; Déjà Dup donde no hay)	sistema	pika-backup,deja-dup
 pacman-contrib	recommended	pacman-contrib	-	-	-	-	ver qué hay por actualizar sin tocar el sistema (checkupdates)	sistema	checkupdates
 snapper	optional	snapper,snap-pac	snapper	snapper	snapper	snapper	instantáneas del sistema (solo con btrfs)	sistema	snapper
-vulkan-tools	optional	vulkan-tools	vulkan-tools	vulkan-tools	vulkan-tools	Vulkan-Tools	vulkaninfo para hf-doctor	sistema	vulkaninfo
+vulkan-tools	optional	vulkan-tools	vulkan-tools	vulkan-tools	vulkan-tools	Vulkan-Tools	vulkaninfo para hq-doctor	sistema	vulkaninfo
 limine-snapper	manual	aur:limine-snapper-sync	-	-	-	-	instantáneas en el menú de arranque Limine (solo con Limine + btrfs)	sistema	limine-snapper-sync
 # — Ajustes › Usuarios
 accounts	recommended	accountsservice	accountsservice	accountsservice	accountsservice	accountsservice	nombre y avatar de tu cuenta (AccountsService)	usuarios	
@@ -179,9 +179,9 @@ typing	recommended	wtype	wtype	wtype	wtype	wtype	escribir emojis / dictado en la
 alsa	recommended	alsa-utils	alsa-utils	alsa-utils	alsa-utils	alsa-utils	grabar el micrófono con arecord (si no hay pw-record)	dictado	arecord
 pw-tools	recommended	pipewire	pipewire-utils	pipewire-tools	pipewire-bin	pipewire	pw-record y pw-dump: dictado y «micrófono en uso»	dictado	pw-record,pw-dump,pw-play
 ydotool	recommended	ydotool	ydotool	ydotool	ydotool	-	escribir en apps XWayland y clics simulados (si wtype no basta)	dictado	ydotool
-whisper	optional	whisper-cpp	whisper-cpp	-	whisper.cpp,whisper.cpp-tools	-	motor de dictado local whisper.cpp (whisper-server queda residente; modelos: hf-dictate manage, de huggingface.co/ggerganov/whisper.cpp)	dictado	whisper-cli,whisper-server
+whisper	optional	whisper-cpp	whisper-cpp	-	whisper.cpp,whisper.cpp-tools	-	motor de dictado local whisper.cpp (whisper-server queda residente; modelos: hq-dictate manage, de huggingface.co/ggerganov/whisper.cpp)	dictado	whisper-cli,whisper-server
 whisper-gpu	optional	ggml-vulkan	-	-	libggml0-backend-vulkan	-	whisper.cpp en la GPU con Vulkan (AMD/Intel/NVIDIA; dictado con «small» o «turbo» al momento)	dictado	
-vosk	recommended	python-vosk,vosk-api	-	-	-	-	Vosk: dictado en tiempo real, palabra a palabra (motor por defecto si está; si no, whisper); sin paquete: hf-dictate install-vosk (venv con pip en ~/.local/share/hyprfrijol/whisper/vosk-venv) · modelos de alphacephei.com/vosk/models	dictado	
+vosk	recommended	python-vosk,vosk-api	-	-	-	-	Vosk: dictado en tiempo real, palabra a palabra (motor por defecto si está; si no, whisper); sin paquete: hq-dictate install-vosk (venv con pip en ~/.local/share/hyprq/whisper/vosk-venv) · modelos de alphacephei.com/vosk/models	dictado	
 # — Ajustes › Asistente de IA
 ollama	optional	ollama	ollama	ollama	-	-	IA local con Ollama (en otras distros: ollama.com/download)	ia	ollama
 ollama-gpu	optional	ollama-vulkan	-	-	-	-	Ollama en la gráfica con Vulkan (AMD, Intel o NVIDIA): respuestas en ~1 s en vez de ~30 (en otras distros el instalador de ollama.com ya la usa)	ia	
@@ -204,21 +204,21 @@ fd	optional	fd	fd-find	fd	fd-find	fd	búsqueda de archivos más rápida en Spotl
 bat	recommended	bat	bat	bat	bat	bat	lector de archivos de las órdenes de voz («lee <archivo>»; sin él, less)	dictado	bat
 calculator	optional	libqalculate	qalculate	qalculate	qalc	libqalculate	calculadora avanzada de Spotlight (qalc)	spotlight	qalc
 # — Archivos y PDF (Nautilus, Firmar)
-pymupdf	recommended	python-pymupdf	python3-PyMuPDF	python313-PyMuPDF	python3-pymupdf	python3-PyMuPDF	Firmar documentos PDF (hf-sign); sin él usa Poppler y se pierden enlaces y formularios	archivos	
-pygobject	recommended	python-gobject	python3-gobject	python313-gobject	python3-gi	python3-gobject	selector de archivos, enviar al móvil y avisos del asistente y procesos en curso (hf-pickfile, hf-phone, hf-ai, hf-jobs)	archivos	
-pdftools	recommended	poppler	poppler-utils	poppler-tools	poppler-utils	poppler-utils	OCR y conversión de PDF desde Nautilus (pdftoppm, hf-fileact)	archivos	pdftoppm,pdfinfo,pdftotext
+pymupdf	recommended	python-pymupdf	python3-PyMuPDF	python313-PyMuPDF	python3-pymupdf	python3-PyMuPDF	Firmar documentos PDF (hq-sign); sin él usa Poppler y se pierden enlaces y formularios	archivos	
+pygobject	recommended	python-gobject	python3-gobject	python313-gobject	python3-gi	python3-gobject	selector de archivos, enviar al móvil y avisos del asistente y procesos en curso (hq-pickfile, hq-phone, hq-ai, hq-jobs)	archivos	
+pdftools	recommended	poppler	poppler-utils	poppler-tools	poppler-utils	poppler-utils	OCR y conversión de PDF desde Nautilus (pdftoppm, hq-fileact)	archivos	pdftoppm,pdfinfo,pdftotext
 rembg	optional	aur:python-rembg	-	-	-	-	quitar el fondo de firmas e imágenes (en otras distros: pipx install rembg)	archivos	rembg
 # — Descargas
-ytdlp	recommended	yt-dlp	yt-dlp	yt-dlp	yt-dlp	yt-dlp	descargas de vídeo y audio (hf-download)	descargas	yt-dlp
-gallerydl	optional	aur:gallery-dl	-	-	gallery-dl	gallery-dl	descargas de galerías de imágenes (hf-download)	descargas	gallery-dl
-aria2	optional	aria2	aria2	aria2	aria2	aria2	descargas de archivos más rápidas (sin él, hf-download usa su propio descargador)	descargas	aria2c
+ytdlp	recommended	yt-dlp	yt-dlp	yt-dlp	yt-dlp	yt-dlp	descargas de vídeo y audio (hq-download)	descargas	yt-dlp
+gallerydl	optional	aur:gallery-dl	-	-	gallery-dl	gallery-dl	descargas de galerías de imágenes (hq-download)	descargas	gallery-dl
+aria2	optional	aria2	aria2	aria2	aria2	aria2	descargas de archivos más rápidas (sin él, hq-download usa su propio descargador)	descargas	aria2c
 # — Modo juego (Steam)
 gamescope	optional	gamescope	gamescope	gamescope	gamescope	gamescope	Modo juego (Steam) en Spotlight y en el login (gamescope)	juegos	gamescope
 # — Login visual (greeter)
 greetd	greeter	greetd	greetd	greetd	greetd	greetd	login visual (--greeter)	login	greetd
 pamkeyring	greeter	gnome-keyring	gnome-keyring-pam	gnome-keyring-pam	libpam-gnome-keyring	gnome-keyring	el login desbloquea el llavero (Chrome no pide contraseña al abrirse)	login	
 qtmultimedia	recommended	qt6-multimedia,qt6-multimedia-ffmpeg	qt6-qtmultimedia	qt6-multimedia	qml6-module-qtmultimedia	qt6-multimedia	fondo en movimiento (vídeo) en el bloqueo, el selector de fondos y el login visual	fondos	
-# — Apps KDE/Qt (por defecto en hyprfrijol)
+# — Apps KDE/Qt (por defecto en hyprq)
 falkon	optional	falkon	falkon	falkon	falkon	falkon	navegador KDE/Qt con QtWebEngine	aplicaciones	falkon
 qutebrowser	optional	qutebrowser	qutebrowser	qutebrowser	qutebrowser	qutebrowser	navegador Qt (alternativa)	aplicaciones	qutebrowser
 dolphin	optional	dolphin	dolphin	dolphin	dolphin	dolphin	gestor de archivos de KDE	aplicaciones	dolphin

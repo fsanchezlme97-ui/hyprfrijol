@@ -4,7 +4,7 @@ pragma Singleton
 //   sinks / sources (dispositivos), streams (apps reproduciendo), kind(n) → "bluetooth" | "headphones" |
 //   "hdmi" | "usb" | "speakers" | "mic" | "webcam", kindIcon(n), kindLabel(n), nodeName(n), appName(s), appIcon(s),
 //   setDefault(n), refreshPorts() (puerto activo de cada salida con «pactl -f json list sinks») y portSets/setPort()
-//   para elegir entre parlante y auricular de la misma tarjeta (scripts/hf-audio).
+//   para elegir entre parlante y auricular de la misma tarjeta (scripts/hq-audio).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -64,7 +64,7 @@ Singleton {
     // (solo si tiene 2 o más disponibles: parlante + auricular en la misma tarjeta)
     property var portSets: ({})
     function setPort(sinkName: string, port: string): void {
-        Quickshell.execDetached([Paths.script("hf-audio"), "port", sinkName, port]);
+        Quickshell.execDetached([Paths.script("hq-audio"), "port", sinkName, port]);
         portRefresh.restart();
     }
     Timer { id: portRefresh; interval: 400; onTriggered: root.refreshPorts() }

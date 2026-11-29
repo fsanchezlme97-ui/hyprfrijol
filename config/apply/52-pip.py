@@ -50,6 +50,6 @@ def hypr_lua(s, c):
     title = TITLE.replace("\\", "\\\\")
     return [
         "if HF.rules and HF.rules.pip then HF.rules.pip:set_enabled(false) end",
-        f'hl.window_rule({{ name = "hf-pip", match = {{ title = "{title}" }}, float = true, pin = true, '
+        f'hl.window_rule({{ name = "hq-pip", match = {{ title = "{title}" }}, float = true, pin = true, '
         f'keep_aspect_ratio = true, move = {{ "{x}", "{y}" }} }})',
     ]

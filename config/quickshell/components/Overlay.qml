@@ -54,7 +54,7 @@ PanelWindow {
     Timer { running: win.warming; interval: 500; onTriggered: win.warming = false }
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "hf-" + view
+    WlrLayershell.namespace: "hq-" + view
     WlrLayershell.keyboardFocus: shown && grabKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }

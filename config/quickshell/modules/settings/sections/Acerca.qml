@@ -1,5 +1,5 @@
 // Ajustes › Acerca del sistema — nombre del equipo (hostnamectl), distro, kernel, versiones de Hyprland y
-// Quickshell, hardware; sincronizar/exportar el perfil de escritorio (~/.config/hyprfrijol).
+// Quickshell, hardware; sincronizar/exportar el perfil de escritorio (~/.config/hyprq).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -29,8 +29,8 @@ RowLayout {
             + "echo \"mem=$(awk '/MemTotal/{printf \"%.0f GB\", $2/1048576}' /proc/meminfo)\"; "
             + "echo \"disk=$(df -h / | awk 'NR==2{print $2\" · \"$5\" usado\"}') · $(findmnt -no FSTYPE /)\"; "
             + "echo \"updated=$(grep -a 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -1 | cut -c2-17)\"; "
-            + "echo \"git=$(git -C ~/.config/hyprfrijol remote get-url origin 2>/dev/null)\"; echo \"gitrepo=$([ -d ~/.config/hyprfrijol/.git ] && echo si)\"; "
-            // versión de HyprFrijol: la más nueva del CHANGELOG (o, si no está, la etiqueta de git)
+            + "echo \"git=$(git -C ~/.config/hyprq remote get-url origin 2>/dev/null)\"; echo \"gitrepo=$([ -d ~/.config/hyprq/.git ] && echo si)\"; "
+            // versión de hyprQ: la más nueva del CHANGELOG (o, si no está, la etiqueta de git)
             + "r=\"$0\"; v=$(grep -m1 -o '^## \\[[0-9.]*\\]' \"$r/CHANGELOG.md\" 2>/dev/null | tr -d '#[] '); [ -n \"$v\" ] || v=$(git -C \"$r\" describe --tags --abbrev=0 2>/dev/null); echo \"hf=${v#v}\"", Paths.root]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -41,7 +41,7 @@ RowLayout {
         }
     }
     function fmtDate(s) { if (!s) return "—"; const d = new Date(s.replace(" ", "T")); return isNaN(d) ? s : Qt.locale("es_ES").toString(d, "d MMM yyyy · HH:mm"); }
-    readonly property string report: "Sistema: " + (sys.distro ?? "") + "\nKernel: " + (sys.kernel ?? "") + "\nEscritorio: Hyprland " + (sys.hypr ?? "") + " + Quickshell " + (sys.qs ?? "") + " (HyprFrijol " + (sys.hf ?? "") + ")"
+    readonly property string report: "Sistema: " + (sys.distro ?? "") + "\nKernel: " + (sys.kernel ?? "") + "\nEscritorio: Hyprland " + (sys.hypr ?? "") + " + Quickshell " + (sys.qs ?? "") + " (hyprQ " + (sys.hf ?? "") + ")"
         + "\nProcesador: " + (sys.cpu ?? "") + "\nGráficos: " + (sys.gpu ?? "") + "\nMemoria: " + (sys.mem ?? "") + "\nAlmacenamiento: " + (sys.disk ?? "")
         + "\nEstilo: Math" + (Theme.glassy ? " con transparencia" : "") + " · " + Theme.paletteName
 
@@ -51,7 +51,7 @@ RowLayout {
         Layout.preferredWidth: 1
         Layout.alignment: Qt.AlignTop
         pad: 18
-        // Logo de HyprFrijol (assets/brand): letras blancas en tema oscuro; en claro, la tarjeta oscura del README
+        // Logo de hyprQ (assets/brand): letras blancas en tema oscuro; en claro, la tarjeta oscura del README
         Image {
             id: logo
             Layout.fillWidth: true
@@ -99,7 +99,7 @@ RowLayout {
         }
         Kv { k: "Sistema"; v: root.sys.distro ?? "…" }
         Kv { k: "Kernel"; v: root.sys.kernel ?? "…" }
-        Kv { k: "Escritorio"; v: "HyprFrijol " + (root.sys.hf ?? "") + " · Hyprland " + (root.sys.hypr ?? "") }
+        Kv { k: "Escritorio"; v: "hyprQ " + (root.sys.hf ?? "") + " · Hyprland " + (root.sys.hypr ?? "") }
         Kv { k: "Quickshell"; v: root.sys.qs ?? "…" }
         Kv { k: "Procesador"; v: root.sys.cpu ?? "…" }
         Kv { k: "Gráficos"; v: root.sys.gpu ?? "…" }
@@ -122,7 +122,7 @@ RowLayout {
             Layout.topMargin: 8
             spacing: 8
             Button { text: "Copiar información"; onClicked: { Quickshell.execDetached(["wl-copy", root.report]); copied.restart(); } }
-            Button { text: "Informe para soporte"; onClicked: Pkg.runInTerminal("{ echo '" + root.report.replaceAll("'", "") + "'; echo; hyprctl version; echo; journalctl --user -b -p warning -n 60 --no-pager; } | tee ~/hyprfrijol-informe.txt", "Informe para soporte") }
+            Button { text: "Informe para soporte"; onClicked: Pkg.runInTerminal("{ echo '" + root.report.replaceAll("'", "") + "'; echo; hyprctl version; echo; journalctl --user -b -p warning -n 60 --no-pager; } | tee ~/hyprq-informe.txt", "Informe para soporte") }
             Txt { visible: copied.running; text: "Copiado ✓"; color: Theme.p; size: 11.5 }
             Timer { id: copied; interval: 1800 }
         }
@@ -150,14 +150,14 @@ RowLayout {
         }
         Txt {
             Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap
-            text: sync.method === "git" ? (root.sys.git ? "Repositorio: " + root.sys.git : "Repositorio git privado en ~/.config/hyprfrijol · historial de cambios y vuelta atrás.")
-                : sync.method === "sync" ? "Comparte ~/.config/hyprfrijol con Syncthing entre tus equipos."
+            text: sync.method === "git" ? (root.sys.git ? "Repositorio: " + root.sys.git : "Repositorio git privado en ~/.config/hyprq · historial de cambios y vuelta atrás.")
+                : sync.method === "sync" ? "Comparte ~/.config/hyprq con Syncthing entre tus equipos."
                 : "Un archivo con todo, también tus datos y tus fondos: Sistema y recuperación › Respaldo."
         }
         LabeledRow {
             visible: sync.method === "git"
             label: "Remoto"; labelWidth: 70
-            Field { icon: ""; text: root.sys.git ?? ""; placeholder: "git@github.com:tu-usuario/escritorio.git · Enter"; onAccepted: { Quickshell.execDetached(["sh", "-c", "cd ~/.config/hyprfrijol && { [ -d .git ] || git init -q; } && { git remote set-url origin \"$0\" 2>/dev/null || git remote add origin \"$0\"; }", text.trim()]); refresh.restart(); } }
+            Field { icon: ""; text: root.sys.git ?? ""; placeholder: "git@github.com:tu-usuario/escritorio.git · Enter"; onAccepted: { Quickshell.execDetached(["sh", "-c", "cd ~/.config/hyprq && { [ -d .git ] || git init -q; } && { git remote set-url origin \"$0\" 2>/dev/null || git remote add origin \"$0\"; }", text.trim()]); refresh.restart(); } }
         }
         SwRow { label: "Incluir lista de apps instaladas"; sub: "pacman -Qqe y flatpak list"; key: "syncApps"; def: true }
         SwRow { label: "Incluir fondos de pantalla"; key: "syncWallpapers"; def: false }
@@ -172,18 +172,18 @@ RowLayout {
                 onClicked: {
                     const apps = Settings.get("syncApps", true) ? "pacman -Qqe > apps-pacman.txt; command -v flatpak >/dev/null && flatpak list --app --columns=application > apps-flatpak.txt; " : "";
                     const walls = Settings.get("syncWallpapers", false) ? "mkdir -p fondos; cp -u \"$(xdg-user-dir PICTURES)\"/Wallpapers/* \"$(xdg-user-dir PICTURES)\"/Fondos/* fondos/ 2>/dev/null; " : "";
-                    syncProc.command = ["sh", "-c", "cd ~/.config/hyprfrijol && { [ -d .git ] || git init -q; } && "
+                    syncProc.command = ["sh", "-c", "cd ~/.config/hyprq && { [ -d .git ] || git init -q; } && "
                         // las claves, el perfil (600: foto, equipo, acceso remoto) y las copias de settings.json nunca al remoto
                         + "for p in secrets/ perfil.json 'settings.json.*'; do grep -qxF \"$p\" .gitignore 2>/dev/null || echo \"$p\" >> .gitignore; done && "
                         + "git rm -r -q --cached --ignore-unmatch secrets perfil.json 'settings.json.*' >/dev/null 2>&1; " + apps + walls
-                        + "git add -A && { git commit -qm \"hyprfrijol: $(date '+%F %T')\" || true; } && { git remote get-url origin >/dev/null 2>&1 && git push -q -u origin HEAD 2>&1 && echo OK-PUSH || echo OK-LOCAL; }"];
+                        + "git add -A && { git commit -qm \"hyprq: $(date '+%F %T')\" || true; } && { git remote get-url origin >/dev/null 2>&1 && git push -q -u origin HEAD 2>&1 && echo OK-PUSH || echo OK-LOCAL; }"];
                     syncProc.running = true;
                 }
             }
             Button {
                 Layout.fillWidth: true
                 text: "Respaldo completo…"
-                // El .tar de toda la carpeta llevaba también secrets/ (claves): ahora es el respaldo de hf-perfil, sin claves
+                // El .tar de toda la carpeta llevaba también secrets/ (claves): ahora es el respaldo de hq-perfil, sin claves
                 onClicked: Shell.open("ajustesapp", "sistema#Crear respaldo")
             }
         }
@@ -195,7 +195,7 @@ RowLayout {
                     : (text.trim() || "No se pudo sincronizar")
             }
         }
-        Mono { tech: true; Layout.fillWidth: true; text: "En otro equipo: git clone <remoto> ~/.config/hyprfrijol && hf-apply"; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; elide: Text.ElideNone }
+        Mono { tech: true; Layout.fillWidth: true; text: "En otro equipo: git clone <remoto> ~/.config/hyprq && hq-apply"; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; elide: Text.ElideNone }
         Txt { Layout.fillWidth: true; muted: true; size: 11.5; wrapMode: Text.WordWrap; text: root.syncMsg || "No incluye contraseñas ni llaves." }
     }
     Section {

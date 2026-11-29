@@ -2,7 +2,7 @@
 // recientes), «Añadir a mis fondos» o «Poner», usarlo como origen del cambio automático (wallpaperSource =
 // "unsplash"), clave de la API (obligatoria y gratuita: llavero o archivo 600, nunca settings.json) y caché con
 // límite (unsplashCacheMB). Cada foto lleva el nombre de su autor (lo piden las normas de Unsplash).
-// Todo lo hace scripts/hf-unsplash; esta tarjeta solo enseña y llama (como ui/WallhavenCard).
+// Todo lo hace scripts/hq-unsplash; esta tarjeta solo enseña y llama (como ui/WallhavenCard).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -24,7 +24,7 @@ Section {
     property string working: ""            // id en curso
     readonly property bool useIt: Settings.get("wallpaperSource", "carpeta") === "unsplash"
     readonly property string order: Settings.get("unsplashOrder", "popular")
-    readonly property string cmd: Paths.script("hf-unsplash")
+    readonly property string cmd: Paths.script("hq-unsplash")
     headerRight: Sw { checked: root.useIt; enabled: root.key.stored; onToggled: v => Settings.set("wallpaperSource", v ? "unsplash" : "carpeta") }
 
     function mb(b): string { return (Number(b || 0) / 1048576).toFixed(b > 104857600 ? 0 : 1).replace(".", ",") + " MB"; }
@@ -82,7 +82,7 @@ Section {
         id: kset
         property string value: ""
         command: [root.cmd, "key", "set"]
-        environment: ({ HF_UNSPLASH_KEY_IN: kset.value })
+        environment: ({ HQ_UNSPLASH_KEY_IN: kset.value })
         stdout: StdioCollector {
             onStreamFinished: {
                 kset.value = "";

@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""hq-mcp — servidor MCP (stdio, JSON-RPC 2.0) para que Claude u otro cliente MCP maneje hyprq.
+
+  claude mcp add hyprq -- /ruta/a/hyprq/scripts/hq-mcp
+
+Herramientas: get_state, set_settings, apply_actions, undo, wallpaper, open_view, workspace, notify y las
+mismas que usa el asistente del panel (hq-ai TOOL_SPECS): list_windows, read_active_window, read_screen,
+notifications, find_files, list_apps, list_settings, system_status, window_action, launch_app, open_url, media,
+volume, brightness, do_not_disturb, caffeine, timer, window_mode, pomodoro, clear_notifications, list_devices,
+device_action, list_downloads, download, download_control, wallhaven_search, wallhaven_wallpaper, unsplash_search, unsplash_wallpaper, diagnose, check_deps.
+Cada herramienta lleva anotaciones MCP: readOnlyHint (consultas: sin aprobación) o no (cambios: el cliente pide permiso)
+y destructiveHint para lo que no se puede deshacer (cerrar ventanas, expulsar, cancelar descargas).
+Todo pasa por las mismas piezas que el panel: scripts/hq-ai (acciones validadas + deshacer, consultas de solo
+lectura), hq-apply, hq-wallpaper y `qs ipc`. Respeta Ajustes › IA (aiControlShell, aiReadDesktop,
+aiContextCapture). Solo biblioteca estándar.
+"""
+import json, os, subprocess, sys, pathlib
+
+ROOT = pathlib.Path(os.environ.get("HQ_ROOT") or pathlib.Path(__file__).resolve().parent.parent)
+os.environ.setdefault("HQ_ROOT", str(ROOT))
+HLAI = str(ROOT / "scripts/hq-ai")
+QS = ["qs", "-p", str(ROOT / "config/quickshell"), "ipc", "call"]
+PROTOCOL = "2025-06-18"
+
+sys.dont_write_bytecode = True
+from importlib.machinery import SourceFileLoader  # noqa: E402
+hlai = SourceFileLoader("hlai", HLAI).load_module()
+
+
+def sh(cmd, timeout=30):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    return (r.stdout or "").strip(), (r.stderr or "").strip(), r.returncode
+
+
+def apply(actions):
+    return hlai.do_apply(actions)
+
+
+def t_get_state(_):
+    s = hlai.settings()
+    st = hlai.STATE
+    out = {
+        "settings": {k: s.get(k) for k in list(hlai.SET_KEYS) + ["aiProvider", "aiModel"] if k in s},
+        "wallpaper": (st / "wallpaper-path").read_text().strip() if (st / "wallpaper-path").exists() else None,
+        "dnd": (st / "dnd").exists(),
+        "openView": sh(QS + ["shell", "current"])[0],
+    }
+    w, _, _ = sh(["hyprctl", "activewindow", "-j"])
+    ws, _, _ = sh(["hyprctl", "activeworkspace", "-j"])
+    try:
+        aw = json.loads(w or "{}")
+        # mismas reglas que el panel: sin «leer el escritorio» o con una app privada delante, nada de la ventana
+        if hlai.can_read(s) and not hlai.is_private(aw.get("class"), s):
+            out["activeWindow"] = {"class": aw.get("class"), "title": hlai.redact(aw.get("title") or "", s)[0]}
+    except Exception:
+        pass
+    try:
+        out["workspace"] = json.loads(ws or "{}").get("id")
+    except Exception:
+        pass
+    return out
+
+
+def t_set_settings(a):
+    acts = [{"type": "set", "key": k, "value": v} for k, v in (a.get("settings") or {}).items()]
+    ok = hlai.validate(acts)
+    rejected = sorted({x["key"] for x in acts} - {x["key"] for x in ok})
+    res = apply(ok) if ok else {"undo": None, "labels": []}
+    if rejected:
+        res["rejected"] = rejected
+    return res
+
+
+def t_apply_actions(a):
+    acts = a.get("actions") or []
+    runs = [x for x in acts if isinstance(x, dict) and x.get("type") == "run"]
+    # usar la pantalla (clics y teclas, scripts/hq-screen) solo con la confirmación del panel o de la voz: nunca por MCP
+    ptr = [x for x in acts if isinstance(x, dict) and x.get("type") == "pointer"]
+    # la memoria de Emma y el diario solo los escribe ella con tu aprobación: un recuerdo puesto desde fuera iría en
+    # cada prompt (inyección persistente)
+    mine = [x for x in acts if isinstance(x, dict) and x.get("type") in ("remember", "forget", "note")]
+    res = apply([x for x in acts if not (isinstance(x, dict) and x.get("type") in ("pointer", "remember", "forget", "note"))])
+    notes = (["Las acciones 'run' no se ejecutan por MCP; usa tu propia herramienta de terminal."] if runs else []) \
+        + (["Las acciones 'pointer' (clics y teclas en la pantalla) no se ejecutan por MCP."] if ptr else []) \
+        + (["Los recuerdos y el diario del asistente no se tocan por MCP."] if mine else [])
+    if notes:
+        res["note"] = " ".join(notes)
+    return res
+
+
+def t_undo(a):
+    return hlai.do_undo(str(a.get("id", "")))
+
+
+def t_wallpaper(a):
+    return apply([{"type": "wallpaper", "value": str(a.get("value", "next"))}])
+
+
+def t_open_view(a):
+    if not hlai.allowed()[0]:
+        return {"error": "Controlar el shell está desactivado en Ajustes › IA"}
+    v = str(a.get("view", ""))
+    if v == "":
+        sh(QS + ["shell", "close"]); return {"ok": True}
+    if a.get("arg"):
+        sh(QS + ["shell", "openWith", v, str(a["arg"])])
+    else:
+        sh(QS + ["shell", "open", v])
+    return {"ok": True}
+
+
+def t_workspace(a):
+    return apply([{"type": "workspace", "value": a.get("id")}])
+
+
+def t_notify(a):
+    if not hlai.allowed()[0]:
+        return {"error": "Controlar el shell está desactivado en Ajustes › IA"}
+    sh(["notify-send", "-a", "Claude", str(a.get("title", "Claude")), str(a.get("body", ""))])
+    return {"ok": True}
+
+
+SET_PROPS = {k: ({"enum": [x for x in v[1]]} if v[1] else {"type": "integer"} if k.startswith("gaps") else {"type": "string"})
+             for k, v in hlai.SET_KEYS.items()}
+TOOLS = [
+    ("get_state", "Estado actual de hyprq: ajustes de apariencia, fondo, no molestar, ventana y espacio activos.",
+     {"type": "object", "properties": {}}, t_get_state),
+    ("set_settings", "Cambia ajustes del escritorio (estilo, paleta, barra, huecos, PiP… y cualquier otra clave que liste "
+     "list_settings, con su mismo tipo). Devuelve un id para deshacer y las claves rechazadas.",
+     {"type": "object", "properties": {"settings": {"type": "object", "properties": SET_PROPS, "additionalProperties": True}},
+      "required": ["settings"]}, t_set_settings),
+    ("apply_actions", "Aplica un plan (lista ordenada de acciones del esquema de hyprq) con un solo id para deshacer. "
+     + hlai.SCHEMA_DOC.replace("\n", " "),
+     {"type": "object", "properties": {"actions": {"type": "array", "items": {"type": "object"}}}, "required": ["actions"]}, t_apply_actions),
+    ("undo", "Deshace un cambio aplicado antes (id devuelto por set_settings/apply_actions).",
+     {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}, t_undo),
+    ("wallpaper", "Cambia el fondo: next, prev, random o una ruta absoluta a una imagen/vídeo. También regenera los colores.",
+     {"type": "object", "properties": {"value": {"type": "string"}}, "required": ["value"]}, t_wallpaper),
+    ("open_view", "Abre un panel del shell (o lo cierra con view vacío). Panel lateral: view 'ia' con arg 'wa'|'yt'|'pin'.",
+     {"type": "object", "properties": {"view": {"type": "string", "enum": [""] + list(hlai.VIEWS) + ["ia"]}, "arg": {"type": "string"}},
+      "required": ["view"]}, t_open_view),
+    ("workspace", "Va a un espacio de trabajo (1–9; el 5 es el flotante).",
+     {"type": "object", "properties": {"id": {"type": "integer", "minimum": 1, "maximum": 10}}, "required": ["id"]}, t_workspace),
+    ("notify", "Muestra una notificación en el escritorio.",
+     {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}}, "required": ["title"]}, t_notify),
+]
+# Las herramientas del asistente (mismo registro que el panel lateral y Spotlight «?»)
+TOOLS += [(n, d, sch, (lambda name: (lambda a: hlai.tool_call(name, a)))(n)) for n, d, sch, _k, _b in hlai.TOOL_SPECS]
+BY_NAME = {t[0]: t for t in TOOLS}
+
+# Nivel de aprobación (anotaciones MCP): las de solo lectura no cambian nada (el cliente puede dejarlas pasar sin
+# preguntar); las demás cambian el escritorio y el cliente debe pedir permiso; destructiveHint = sin vuelta atrás.
+READ_ONLY = {"get_state"} | {n for n, _d, _s, k, _b in hlai.TOOL_SPECS if k == "query"}
+DESTRUCTIVE = set(getattr(hlai, "DESTRUCTIVE_TOOLS", set()))
+
+
+def annotations(name):
+    ro = name in READ_ONLY
+    return {"readOnlyHint": ro, "destructiveHint": (not ro) and name in DESTRUCTIVE, "idempotentHint": ro,
+            "openWorldHint": name in ("wallhaven_search", "wallhaven_wallpaper", "unsplash_search", "unsplash_wallpaper", "download", "open_url")}
+
+
+def handle(msg):
+    method, params = msg.get("method"), msg.get("params") or {}
+    if method == "initialize":
+        return {"protocolVersion": params.get("protocolVersion") or PROTOCOL,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": "hyprq", "version": "1.0.0"},
+                "instructions": "Controla el escritorio hyprq (Hyprland + Quickshell). Consulta antes de actuar (get_state, "
+                                "list_windows, system_status, list_settings) y devuelve al usuario el id de deshacer de cada cambio."}
+    if method == "ping":
+        return {}
+    if method == "tools/list":
+        return {"tools": [{"name": n, "description": d, "inputSchema": s, "annotations": annotations(n)} for n, d, s, _ in TOOLS]}
+    if method == "tools/call":
+        t = BY_NAME.get(params.get("name"))
+        if not t:
+            raise LookupError(f"Herramienta desconocida: {params.get('name')}")
+        try:
+            res = t[3](params.get("arguments") or {})
+            return {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}], "isError": bool(isinstance(res, dict) and res.get("error"))}
+        except Exception as e:
+            return {"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True}
+    if method in ("resources/list",):
+        return {"resources": []}
+    if method in ("prompts/list",):
+        return {"prompts": []}
+    raise NotImplementedError(method)
+
+
+def main():
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except Exception:
+            out = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
+            print(json.dumps(out), flush=True); continue
+        if not isinstance(msg, dict):
+            out = {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
+            print(json.dumps(out), flush=True); continue
+        if "id" not in msg:          # notificación (initialized, cancelled…)
+            continue
+        try:
+            out = {"jsonrpc": "2.0", "id": msg["id"], "result": handle(msg)}
+        except NotImplementedError as e:
+            out = {"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32601, "message": f"Método no soportado: {e}"}}
+        except Exception as e:
+            out = {"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32602, "message": str(e)}}
+        print(json.dumps(out, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()

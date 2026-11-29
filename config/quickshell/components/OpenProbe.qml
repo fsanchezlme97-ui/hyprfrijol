@@ -1,4 +1,4 @@
-// Sonda de apertura (solo con HF_PROBE_OPEN=1 en el entorno de Quickshell; si no, no hace nada): mide desde
+// Sonda de apertura (solo con HQ_PROBE_OPEN=1 en el entorno de Quickshell; si no, no hace nada): mide desde
 // Shell.open()/Shell.stamp() hasta el primer fotograma de la ventana y los saltos de fotogramas durante la
 // animación de entrada (450 ms). Sale en `qs log` como:
 //   [probe] spotlight visible=38ms frames=27 maxGap=21ms slow=0
@@ -12,7 +12,7 @@ Item {
     id: p
     property string name
     property bool shown
-    readonly property bool on: Quickshell.env("HF_PROBE_OPEN") === "1"
+    readonly property bool on: Quickshell.env("HQ_PROBE_OPEN") === "1"
     property real t0: 0
     property real first: 0
     property real last: 0

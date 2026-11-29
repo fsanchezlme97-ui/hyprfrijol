@@ -1,7 +1,7 @@
-// Ajustes › Asistente de IA › Proveedor y permisos («iaproveedor»; la entrada «ia» es Inicio) — proveedor/modelo/servidor (los usa scripts/hf-ai: aiProvider, aiModel, aiEndpoint,
+// Ajustes › Asistente de IA › Proveedor y permisos («iaproveedor»; la entrada «ia» es Inicio) — proveedor/modelo/servidor (los usa scripts/hq-ai: aiProvider, aiModel, aiEndpoint,
 // aiKeyEnv), personalidad (aiName, aiPersona) y permisos del asistente (aiContextWindow, aiContextClipboard…).
-// Gemini: la clave se guarda con `hf-ai key set gemini` (llavero con secret-tool o ~/.config/hyprfrijol/secrets,
-// nunca en settings.json); la lista de modelos sale de `hf-ai models gemini` y «Probar conexión» de `hf-ai test`.
+// Gemini: la clave se guarda con `hq-ai key set gemini` (llavero con secret-tool o ~/.config/hyprq/secrets,
+// nunca en settings.json); la lista de modelos sale de `hq-ai models gemini` y «Probar conexión» de `hq-ai test`.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -18,10 +18,10 @@ ColumnLayout {
     readonly property string prov: Settings.get("aiProvider", "claude-code")
     property var ollamaModels: []
     property var geminiModels: []
-    property var ocModels: []           // hf-ai models opencode: [[proveedor/modelo, nombre, prestaciones]…], los gratuitos primero
+    property var ocModels: []           // hq-ai models opencode: [[proveedor/modelo, nombre, prestaciones]…], los gratuitos primero
     property string ocModelsErr: ""
-    property string ocAuto: ""           // hf-ai models opencode "auto": el modelo que se usaría sin elegir ninguno
-    property var ocCaps: ({})            // hf-ai models opencode "caps": {modelo: {"in": [...], "out": [...]}}
+    property string ocAuto: ""           // hq-ai models opencode "auto": el modelo que se usaría sin elegir ninguno
+    property var ocCaps: ({})            // hq-ai models opencode "caps": {modelo: {"in": [...], "out": [...]}}
     function capName(x) { return ({ image: "imágenes", audio: "audio", video: "vídeo", files: "archivos", pdf: "PDF" })[x] ?? x; }
     // Lo que puede hacer el modelo elegido (o el automático): lo admite y lo que devuelve
     readonly property string capTxt: {
@@ -36,7 +36,7 @@ ColumnLayout {
     property string geminiModelsErr: ""
     property string status: ""
     property var key: ({ stored: false, where: "", hint: "" })
-    property var voiceLocal: undefined     // hf-ai status: voz local (Piper) instalada; sin ella la voz usa Gemini TTS
+    property var voiceLocal: undefined     // hq-ai status: voz local (Piper) instalada; sin ella la voz usa Gemini TTS
     readonly property bool announces: Settings.get("aiAnnounceGreet", false) || Settings.get("aiAnnounceUrgent", false)
     readonly property bool needKey: prov === "gemini" || root.announces || (Settings.get("aiVoice", false) && root.voiceLocal === false)
     property string keyMsg: ""
@@ -53,11 +53,11 @@ ColumnLayout {
     Process {
         id: stat
         running: true
-        command: [Paths.script("hf-ai"), "status"]
+        command: [Paths.script("hq-ai"), "status"]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); root.voiceLocal = !!j.voiceLocal; root.status = j.available ? "Disponible" : (j.hint || j.error || "No disponible"); } catch (e) { root.status = ""; } } }
     }
     Timer { id: statTimer; interval: 900; onTriggered: { stat.running = false; stat.running = true; } }
-    // IA de terminal instaladas (hf-ai clis): claude → Claude Code, ollama → Ollama, el resto → proveedor "cli" (aiCli)
+    // IA de terminal instaladas (hq-ai clis): claude → Claude Code, ollama → Ollama, el resto → proveedor "cli" (aiCli)
     property var clis: []
     readonly property var termClis: clis.filter(c => c.provider === "cli")
     readonly property string cliId: Settings.get("aiCli", "")
@@ -65,7 +65,7 @@ ColumnLayout {
     readonly property bool hasOpencode: clis.some(c => c.provider === "opencode")
     Process {
         running: true
-        command: [Paths.script("hf-ai"), "clis"]
+        command: [Paths.script("hq-ai"), "clis"]
         stdout: StdioCollector { onStreamFinished: { try { root.clis = JSON.parse(text).clis ?? []; } catch (e) {} } }
     }
     function isPrimary(c): bool { return root.prov === c.provider && (c.provider !== "cli" || root.cliId === c.id); }
@@ -82,7 +82,7 @@ ColumnLayout {
         Settings.setMany(ch);
     }
 
-    // ---- cuentas con inicio de sesión (hf-ai account; las guarda OpenCode) ----
+    // ---- cuentas con inicio de sesión (hq-ai account; las guarda OpenCode) ----
     property var accounts: []
     property string accountsErr: ""
     property string signing: ""          // cuenta con el inicio de sesión en marcha
@@ -91,7 +91,7 @@ ColumnLayout {
     function login(id) {
         root.sign = { state: "start" };
         root.signing = id;
-        accLogin.command = [Paths.script("hf-ai"), "account", "login", id];
+        accLogin.command = [Paths.script("hq-ai"), "account", "login", id];
         accLogin.running = true;
     }
     function useAccount(a) {
@@ -102,7 +102,7 @@ ColumnLayout {
     Process {
         id: accList
         running: root.hasOpencode
-        command: [Paths.script("hf-ai"), "account", "list"]
+        command: [Paths.script("hq-ai"), "account", "list"]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); root.accounts = j.accounts ?? []; root.accountsErr = j.error ?? ""; } catch (e) { root.accountsErr = "No se pudo preguntar a OpenCode"; } } }
     }
     Process {
@@ -130,25 +130,25 @@ ColumnLayout {
     Process {
         id: keyStat
         running: root.needKey
-        command: [Paths.script("hf-ai"), "key", "status", "gemini"]
+        command: [Paths.script("hq-ai"), "key", "status", "gemini"]
         stdout: StdioCollector { onStreamFinished: { try { root.key = JSON.parse(text); } catch (e) {} } }
     }
     Process {
         id: gmodels
         running: root.prov === "gemini"
-        command: [Paths.script("hf-ai"), "models", "gemini"]
+        command: [Paths.script("hq-ai"), "models", "gemini"]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); root.geminiModels = j.models ?? []; root.geminiModelsErr = j.error ?? ""; } catch (e) {} } }
     }
     Process {
         running: root.prov === "opencode"
-        command: [Paths.script("hf-ai"), "models", "opencode"]
+        command: [Paths.script("hq-ai"), "models", "opencode"]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); root.ocModels = j.models ?? []; root.ocModelsErr = j.error ?? ""; root.ocAuto = j.auto ?? ""; root.ocCaps = j.caps ?? {}; } catch (e) {} } }
     }
     Process {
         id: keySet
         property string value: ""
-        command: [Paths.script("hf-ai"), "key", "set", "gemini"]
-        environment: ({ HF_AI_KEY_IN: keySet.value })
+        command: [Paths.script("hq-ai"), "key", "set", "gemini"]
+        environment: ({ HQ_AI_KEY_IN: keySet.value })
         stdout: StdioCollector {
             onStreamFinished: {
                 keySet.value = "";
@@ -164,12 +164,12 @@ ColumnLayout {
     }
     Process {
         id: keyClear
-        command: [Paths.script("hf-ai"), "key", "clear", "gemini"]
+        command: [Paths.script("hq-ai"), "key", "clear", "gemini"]
         onExited: { root.keyErr = false; root.keyMsg = "Clave borrada"; root.testMsg = ""; root.refreshGemini(); statTimer.restart(); }
     }
     Process {
         id: tester
-        command: [Paths.script("hf-ai"), "test"]
+        command: [Paths.script("hq-ai"), "test"]
         onRunningChanged: root.testing = running
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); root.testOk = !!j.ok; root.testMsg = j.text; } catch (e) { root.testOk = false; root.testMsg = "No se pudo probar"; } } }
     }
@@ -308,7 +308,7 @@ ColumnLayout {
             LabeledRow {
                 visible: root.prov === "openai-compatible"
                 label: "Variable de la clave"; labelWidth: 120
-                Field { icon: ""; text: Settings.get("aiKeyEnv", "HF_AI_KEY"); placeholder: "HF_AI_KEY"; onAccepted: Settings.set("aiKeyEnv", text.trim()) }
+                Field { icon: ""; text: Settings.get("aiKeyEnv", "HQ_AI_KEY"); placeholder: "HQ_AI_KEY"; onAccepted: Settings.set("aiKeyEnv", text.trim()) }
             }
             RowLayout {
                 visible: root.prov !== "off"
@@ -337,8 +337,8 @@ ColumnLayout {
             SwRow { label: "Ver capturas que adjuntes"; sub: root.prov === "gemini" ? "Gemini recibe la imagen tal cual" : "captura + OCR local (tesseract)"; key: "aiContextCapture"; def: true }
             SwRow { label: "Proponer comandos de terminal"; sub: "nunca los ejecuta sin que pulses"; key: "aiTerminal"; def: true }
             SwRow { label: "Controlar el escritorio"; sub: "ajustes, ventanas, apps, música, volumen, temporizadores… (con Deshacer)"; key: "aiControlShell"; def: true }
-            // scripts/hf-screen: analiza la pantalla (OCR + elementos numerados), señala con un cursor fantasma y hace
-            // clic o escribe con un puntero virtual; cada paso se confirma (hf-ai meta)
+            // scripts/hq-screen: analiza la pantalla (OCR + elementos numerados), señala con un cursor fantasma y hace
+            // clic o escribe con un puntero virtual; cada paso se confirma (hq-ai meta)
             SwRow { label: "Usar la pantalla"; sub: "señala con un cursor fantasma dónde hará clic o escribirá, y lo hace cuando lo apruebas"; key: "aiScreenControl"; def: true }
             SwRow { label: "Consultar el escritorio"; sub: "ventanas abiertas, avisos, archivos y estado, solo cuando lo necesite"; key: "aiReadDesktop"; def: true }
             SwRow { label: "Confirmar antes de aplicar cambios"; sub: "y siempre se pueden deshacer"; key: "aiConfirm"; def: true }
@@ -354,7 +354,7 @@ ColumnLayout {
         }
     }
 
-    // IA que ya tienes instalada (hf-ai clis): elegirla de principal o de respaldo con un clic
+    // IA que ya tienes instalada (hq-ai clis): elegirla de principal o de respaldo con un clic
     Section {
         Layout.fillWidth: true
         title: "IA ya instalada en este equipo"
@@ -411,7 +411,7 @@ ColumnLayout {
                 Button { visible: acc.modelData.connected && acc.modelData.model !== "" && !acc.inUse; text: "Usar"; h: 28; onClicked: root.useAccount(acc.modelData) }
                 Button { visible: !acc.modelData.connected && acc.modelData.available; enabled: root.signing === ""; text: "Iniciar sesión"; h: 28; onClicked: root.login(acc.modelData.id) }
                 Button { visible: acc.modelData.removable; kind: "ghost"; text: "Cerrar sesión"; h: 28
-                         onClicked: { accLogout.command = [Paths.script("hf-ai"), "account", "logout", acc.modelData.id]; accLogout.running = true; } }
+                         onClicked: { accLogout.command = [Paths.script("hq-ai"), "account", "logout", acc.modelData.id]; accLogout.running = true; } }
             }
         }
         // el inicio de sesión en marcha
@@ -443,7 +443,7 @@ ColumnLayout {
         Button { kind: "link"; text: "Usar Gemini con una clave ↗"; onClicked: { Settings.set("aiProvider", "gemini"); Qt.openUrlExternally("https://aistudio.google.com/apikey"); } }
     }
 
-    // Modelos (hf-ai provider_for / fallback_for): modelo por tarea y respaldo si el proveedor falla
+    // Modelos (hq-ai provider_for / fallback_for): modelo por tarea y respaldo si el proveedor falla
     Section {
         Layout.fillWidth: true
         visible: root.prov !== "off"
@@ -478,7 +478,7 @@ ColumnLayout {
                 onAccepted: Settings.set("aiFallbackModel", text.trim())
             }
         }
-        // hf-ai WAIT: lo que se espera al principal antes de preguntar al respaldo (voz; al escribir, el triple)
+        // hq-ai WAIT: lo que se espera al principal antes de preguntar al respaldo (voz; al escribir, el triple)
         LabeledRow {
             visible: Settings.get("aiFallbackProvider", "") !== ""
             label: "Saltar"; labelWidth: 120
@@ -497,7 +497,7 @@ ColumnLayout {
         }
     }
 
-    // Leer en voz alta (aiVoice): la voz de Emma (local, Piper) solo lee, no conversa. hf-ai announce y greet;
+    // Leer en voz alta (aiVoice): la voz de Emma (local, Piper) solo lee, no conversa. hq-ai announce y greet;
     // Notifs.qml lee los urgentes. Nunca en «no molestar».
     Section {
         Layout.fillWidth: true
@@ -510,7 +510,7 @@ ColumnLayout {
         Button {
             visible: root.voiceLocal === false
             text: "Instalar la voz de Emma (Piper, ~250 MB, sin internet)"
-            onClicked: { Pkg.runInTerminal(Paths.script("hf-ai") + " voice-install --tty", "Voz del asistente"); voiceLater.n = 0; voiceLater.restart(); }
+            onClicked: { Pkg.runInTerminal(Paths.script("hq-ai") + " voice-install --tty", "Voz del asistente"); voiceLater.n = 0; voiceLater.restart(); }
         }
         SwRow {
             visible: Settings.get("aiVoice", false) === true
@@ -525,7 +525,7 @@ ColumnLayout {
         Timer { id: voiceLater; interval: 5000; repeat: true; property int n: 0; onTriggered: { stat.running = false; stat.running = true; if (++n > 24 || root.voiceLocal) stop(); } }
     }
 
-    // Personalidad (aiName, aiPersona): scripts/hf-ai persona_doc las AÑADE al prompt base, que no se puede
+    // Personalidad (aiName, aiPersona): scripts/hq-ai persona_doc las AÑADE al prompt base, que no se puede
     // sustituir (sus reglas de acciones y permisos mandan siempre). La IA no puede tocarlas (DENY_KEYS ^ai[A-Z]).
     Section {
         Layout.fillWidth: true
@@ -597,14 +597,14 @@ ColumnLayout {
         }
     }
 
-    // «Aprobar siempre esta acción» (tarjeta del plan en el panel): aiAlwaysApprove, con su nombre de `hf-ai approvals`
+    // «Aprobar siempre esta acción» (tarjeta del plan en el panel): aiAlwaysApprove, con su nombre de `hq-ai approvals`
     readonly property var always: Settings.get("aiAlwaysApprove", [])
     property var alwaysLabels: ({})
     onAlwaysChanged: { appr.running = false; appr.running = true; }
     Process {
         id: appr
         running: true
-        command: [Paths.script("hf-ai"), "approvals"]
+        command: [Paths.script("hq-ai"), "approvals"]
         stdout: StdioCollector { onStreamFinished: { try { const m = {}; JSON.parse(text).forEach(x => m[x.kind] = x.label); root.alwaysLabels = m; } catch (e) {} } }
     }
     Section {

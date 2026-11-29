@@ -1,4 +1,4 @@
--- Paleta Grafito (por defecto). La versión generada vive en ~/.local/state/hyprfrijol/colors.lua
+-- Paleta Grafito (por defecto). La versión generada vive en ~/.local/state/hyprq/colors.lua
 return {
     primary          = "rgb(c9c6dc)",
     onPrimary        = "rgb(31303f)",

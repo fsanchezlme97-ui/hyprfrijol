@@ -35,7 +35,7 @@ ColumnLayout {
     // Del catálogo + los instalados con hyprpm que no están en él
     readonly property var all: catalog.concat(Object.keys(pstate).filter(n => !catalog.some(c => c.plugin === n)).map(n => ({
         id: n, name: n, plugin: n, by: "", cat: "otros", install: "hyprpm", compat: "", repo: "", url: "",
-        desc: "Instalado con hyprpm (no está en el catálogo de HyprFrijol).", compatNote: "", options: []
+        desc: "Instalado con hyprpm (no está en el catálogo de hyprQ).", compatNote: "", options: []
     })))
     readonly property var shown: all.filter(p => (cat === "todo" || p.cat === cat)
         && (tab === "todos" || (tab === "instalados") === (pstate[p.plugin] !== undefined))
@@ -194,7 +194,7 @@ ColumnLayout {
         }
         if (p.id === "hyprglass") h.push(["Se suma al desenfoque del estilo «Cristal» del shell: con ventanas opacas apenas se nota.", false]);
         if (p.id === "Hypr-DarkWindow" || p.id === "hyprwinwrap")
-            h.push(["No tiene opciones aquí: sus reglas por ventana van en ~/.config/hyprfrijol/local.lua (mira su README).", false]);
+            h.push(["No tiene opciones aquí: sus reglas por ventana van en ~/.config/hyprq/local.lua (mira su README).", false]);
         return h;
     }
 

@@ -1,7 +1,7 @@
 // Bienvenida (design «Bienvenida», «BienvenidaEstilo», «BienvenidaHerramientas»): asistente de primer arranque
 // en 6 pasos — idioma y región, estilo y color, fondo, barra, herramientas y resumen. Cada cambio se aplica al
-// momento (Settings → hf-apply), así se ve detrás. Vista "bienvenida".
-// Se abre solo la primera vez (si ~/.config/hyprfrijol/settings.json no tiene "welcomeDone") y al cerrarlo
+// momento (Settings → hq-apply), así se ve detrás. Vista "bienvenida".
+// Se abre solo la primera vez (si ~/.config/hyprq/settings.json no tiene "welcomeDone") y al cerrarlo
 // se marca como hecho. Para volver a verlo: Ajustes › Aplicaciones, Spotlight («bienvenida») o
 //   qs -p <repo>/config/quickshell ipc call shell open bienvenida
 import QtQuick
@@ -15,7 +15,7 @@ import "../settings/ui"
 
 Scope {
     id: root
-    property int step: parseInt(Quickshell.env("HF_WELCOME_STEP") || "0") || 0
+    property int step: parseInt(Quickshell.env("HQ_WELCOME_STEP") || "0") || 0
     property var packs: ({ esen: true })
     property string fm: "dolphin"
     property var locales: []
@@ -54,7 +54,7 @@ Scope {
         // Después de instalar: las apps de GNOME recomendadas como predeterminadas (solo las instaladas;
         // el navegador no se toca) y el gestor de archivos elegido para las carpetas
         const post = [];
-        if (packs.esen) post.push(Paths.script("hf-defaults") + " recommended --force >/dev/null");
+        if (packs.esen) post.push(Paths.script("hq-defaults") + " recommended --force >/dev/null");
         post.push("xdg-mime default " + fmDesktop[fm] + " inode/directory");
         Settings.set("fileManager", fm);
         const run = cmds.filter(c => !c.startsWith("#"));
@@ -89,7 +89,7 @@ Scope {
     function syncView() {
         if (Shell.view !== "bienvenida" && wz.wasShown) { wz.wasShown = false; root.finish(); }
         // Al volver a abrirlo (Ajustes › Aplicaciones, Spotlight) empieza desde el principio
-        if (Shell.view === "bienvenida" && !wz.wasShown) { wz.wasShown = true; root.step = parseInt(Quickshell.env("HF_WELCOME_STEP") || "0") || 0; root.installed = false; }
+        if (Shell.view === "bienvenida" && !wz.wasShown) { wz.wasShown = true; root.step = parseInt(Quickshell.env("HQ_WELCOME_STEP") || "0") || 0; root.installed = false; }
     }
     Connections {
         target: Shell

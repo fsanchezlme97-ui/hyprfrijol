@@ -1,7 +1,7 @@
 # Pantallas: Settings "monitors" = { "DP-1": { mode, position, scale, transform, vrr (0…3), hdr, mirror, disabled } } y
 # uiScale.
 # primaryMonitor: la pantalla principal (el espacio 1 se abre en ella).
-# wsPerMonitor (por defecto true): cada pantalla con sus espacios (1-10, 11-20…; orden y reglas en frijol/workspaces.lua).
+# wsPerMonitor (por defecto true): cada pantalla con sus espacios (1-10, 11-20…; orden y reglas en hq/workspaces.lua).
 import json, re
 
 def _q(v):
@@ -47,7 +47,7 @@ def hypr_lua(s, c):
     prim = s.get("primaryMonitor") or ""
     if not (prim and re.match(r"^[\w.-]+$", prim)):
         prim = ""
-    # Espacios por pantalla: el orden (y sus reglas) lo calcula frijol/workspaces.lua con las pantallas conectadas
+    # Espacios por pantalla: el orden (y sus reglas) lo calcula hq/workspaces.lua con las pantallas conectadas
     # de verdad (una principal guardada que ya no está no se queda con el 1-10); aquí solo los datos
     if s.get("wsPerMonitor", True) is not False:
         out.append("HF.wsPerMonitor = true")

@@ -1,0 +1,638 @@
+#!/usr/bin/env python3
+"""hq-screen — Emma ve la pantalla, la señala y la usa (Computer Use), siempre con tu permiso (hq-ai lo confirma).
+
+  hq-screen parse                      analiza la pantalla activa (Screen Parsing): captura (hq-ai peek, que respeta las
+                                       apps privadas) + OCR (tesseract) → elementos con texto numerados (Set-of-Mark) y
+                                       la captura con sus números, para el modelo con visión. → JSON
+  hq-screen show [segundos]            superposición: enseña en la pantalla los elementos numerados del último análisis
+  hq-screen point X Y [--label T] [--box X Y W H] [--secs S]
+                                       cursor fantasma: señala un punto (coordenadas globales de Hyprland)
+  hq-screen hide                       quita la superposición
+  hq-screen resolve '<acción JSON>'    → la acción con "at": [x, y] globales (de "mark" o de "x", "y" 0-1000 sobre la
+                                       última captura analizada); error si no se puede
+  hq-screen do '<acción JSON>'         señala con el cursor fantasma y la hace. Acciones (op):
+       point · click · double · right · move     sobre "mark" N o "x", "y" (0-1000 sobre la captura)
+       type {"text"}                             escribe (pegando fuera de las terminales, como el dictado)
+       key {"keys": "ctrl+s"}                    atajo o tecla (Return, Tab, Escape, flechas…)
+       scroll {"value": "down"|"up", "amount"}   rueda (sobre "mark" o "x", "y" si se dan)
+
+El clic va por el protocolo de puntero virtual de Wayland (zwlr_virtual_pointer_v1, un cliente mínimo aquí abajo) en el
+compositor de $WAYLAND_DISPLAY: sin ydotool ni permisos de /dev/uinput. El cursor se coloca con hl.dsp.cursor.move.
+La superposición (cursor fantasma, resaltado y números) la dibuja modules/puntero/Puntero.qml (qs ipc «puntero»).
+"""
+import json
+import os
+import pathlib
+import re
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HOME = pathlib.Path.home()
+CACHE = HOME / ".cache/hyprq/pantalla"
+LAST = CACHE / "ultima.json"
+MAX_AGE = 180                 # s que vale el último análisis para resolver números (hq-ai exige además uno en la misma petición)
+APPLY_AGE = 300               # s que puede esperar una tarjeta aprobada: después la pantalla puede haber cambiado
+MAX_MARKS = 120
+TERMS = ("kitty", "foot", "alacritty", "wezterm", "ghostty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
+         "xterm", "konsole", "org.kde.konsole", "gnome-terminal", "org.gnome.terminal", "org.gnome.ptyxis",
+         "org.gnome.console", "kgx", "footclient", "xfce4-terminal", "terminator", "tilix", "com.gexperts.tilix",
+         "st", "urxvt")
+KEYS = {"enter": "Return", "intro": "Return", "return": "Return", "tab": "Tab", "esc": "Escape", "escape": "Escape",
+        "space": "space", "espacio": "space", "backspace": "BackSpace", "borrar": "BackSpace", "delete": "Delete",
+        "supr": "Delete", "up": "Up", "down": "Down", "left": "Left", "right": "Right", "arriba": "Up", "abajo": "Down",
+        "izquierda": "Left", "derecha": "Right", "home": "Home", "inicio": "Home", "end": "End", "fin": "End",
+        "pageup": "Prior", "pagedown": "Next", "avpag": "Next", "repag": "Prior"}
+MODS = {"ctrl": "ctrl", "control": "ctrl", "shift": "shift", "mayus": "shift", "mayús": "shift", "alt": "alt",
+        "super": "logo", "logo": "logo", "win": "logo", "meta": "logo"}
+
+
+def out(o, code=0):
+    print(json.dumps(o, ensure_ascii=False))
+    sys.exit(code)
+
+
+def run(cmd, timeout=30, **kw):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **kw).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def jrun(cmd):
+    try:
+        return json.loads(run(cmd) or "null")
+    except ValueError:
+        return None
+
+
+def hypr(dispatch):
+    subprocess.run(["hyprctl", "dispatch", dispatch], capture_output=True)
+
+
+def qs(*args):
+    subprocess.run(["qs", "-p", str(ROOT / "config/quickshell"), "ipc", "call", "puntero", *map(str, args)],
+                   capture_output=True, timeout=5)
+
+
+# ---------------------------------------------------------------- análisis de la pantalla (Screen Parsing + SoM)
+def focused_monitor():
+    mons = jrun(["hyprctl", "monitors", "-j"]) or []
+    return next((m for m in mons if m.get("focused")), None)
+
+
+def ocr_elements(img, scale):
+    """Palabras de tesseract (TSV) → frases: las de una misma línea se juntan salvo que haya un hueco grande (dos
+    botones en la misma fila son dos elementos). Coordenadas en píxeles de la captura.
+    A escala 1 el texto de las apps es pequeño y tesseract pierde el claro sobre oscuro: se le da en gris y al doble."""
+    f = 2 if scale < 1.5 else 1
+    pre = CACHE / "ocr.png"
+    old = os.umask(0o077)
+    try:
+        ok = subprocess.run(["magick", str(img), "-colorspace", "Gray", "-resize", f"{f * 100}%", str(pre)],
+                            capture_output=True, timeout=30).returncode == 0
+    finally:
+        os.umask(old)
+    tsv = run(["tesseract", str(pre if ok else img), "-", "-l", "spa+eng", "--psm", "11", "tsv"], timeout=60)
+    pre.unlink(missing_ok=True)
+    if not ok:
+        f = 1
+    words = []
+    for ln in tsv.splitlines()[1:]:
+        c = ln.split("\t")
+        if len(c) < 12 or c[0] != "5":
+            continue
+        t = c[11].strip()
+        try:
+            conf = float(c[10])
+            x, y, w, h = (round(int(v) / f) for v in c[6:10])
+        except ValueError:
+            continue
+        if not t or conf < 45 or not re.search(r"\w", t) or h < 6 * scale * 0.8 or h > 90 * scale:
+            continue
+        words.append({"key": (c[2], c[3], c[4]), "t": t, "x": x, "y": y, "w": w, "h": h, "c": conf})
+    els, cur = [], None
+    for wd in words:     # tesseract las da ya en orden de lectura dentro de cada línea
+        if cur and cur["key"] == wd["key"] and wd["x"] - (cur["x"] + cur["w"]) < max(cur["h"], wd["h"]) * 1.1:
+            x2, y2 = max(cur["x"] + cur["w"], wd["x"] + wd["w"]), max(cur["y"] + cur["h"], wd["y"] + wd["h"])
+            cur.update(t=cur["t"] + " " + wd["t"], y=min(cur["y"], wd["y"]), c=min(cur["c"], wd["c"]))
+            cur.update(w=x2 - cur["x"], h=y2 - cur["y"])
+            continue
+        if cur:
+            els.append(cur)
+        cur = dict(wd)
+    if cur:
+        els.append(cur)
+    # fuera el ruido (letras sueltas que el OCR «ve» en fondos e iconos): cuanto más corto, más seguro tiene que estar
+    els = [e for e in els if e["c"] >= (88 if len(e["t"]) == 1 else 70 if len(e["t"]) == 2 else 55 if len(e["t"]) < 4 else 0)]
+    els.sort(key=lambda e: (round((e["y"] + e["h"] / 2) / (14 * scale)), e["x"]))
+    return els[:MAX_MARKS]
+
+
+def draw_marks(img, els, dest, scale):
+    """La captura con un recuadro y un número por elemento (Set-of-Mark), para que el modelo diga «el 12»."""
+    fs = max(11, round(13 * scale))
+    # Noto Sans va en install/packages.tsv (fonts-noto); sin ella, la fuente de serie de ImageMagick
+    args = ["magick", str(img), "-strokewidth", str(max(1, round(scale))), "-font", "Noto-Sans-Bold", "-pointsize", str(fs)]
+    for i, e in enumerate(els, 1):
+        x0, y0, x1, y1 = e["x"] - 2, e["y"] - 2, e["x"] + e["w"] + 2, e["y"] + e["h"] + 2
+        lab = str(i)
+        lw, lh = fs * 0.62 * len(lab) + 6, fs + 4
+        lx, ly = max(0, x0 - 1), max(0, y0 - lh)
+        args += ["-fill", "none", "-stroke", "#FF2D7A", "-draw", f"rectangle {x0},{y0} {x1},{y1}",
+                 "-stroke", "none", "-fill", "#FF2D7A", "-draw", f"rectangle {lx},{ly} {lx + lw:.0f},{ly + lh}",
+                 "-fill", "white", "-draw", f"text {lx + 3},{ly + fs} '{lab}'"]
+    old = os.umask(0o077)
+    try:
+        ok = subprocess.run(args + [str(dest)], capture_output=True, timeout=60).returncode == 0
+        if not ok:
+            args[4:6] = []
+            ok = subprocess.run(args + [str(dest)], capture_output=True, timeout=60).returncode == 0
+    finally:
+        os.umask(old)
+    return ok
+
+
+def parse():
+    if not shutil.which("tesseract"):
+        return {"ok": False, "error": "Falta tesseract (OCR) para analizar la pantalla"}
+    if not shutil.which("magick"):
+        return {"ok": False, "error": "Falta ImageMagick para marcar los elementos"}
+    mon = focused_monitor()
+    if not mon:
+        return {"ok": False, "error": "No sé qué pantalla está activa"}
+    # ni el cursor fantasma ni el panel del asistente deben salir en la captura (ni tapar lo de debajo)
+    qs("hide")
+    subprocess.run(["qs", "-p", str(ROOT / "config/quickshell"), "ipc", "call", "sidepanel", "aside", "true"],
+                   capture_output=True, timeout=5)
+    try:
+        time.sleep(0.45)
+        cap = json.loads(run([str(ROOT / "scripts/hq-ai"), "peek"], timeout=20) or "{}")
+    except ValueError:
+        cap = {}
+    finally:
+        subprocess.run(["qs", "-p", str(ROOT / "config/quickshell"), "ipc", "call", "sidepanel", "aside", "false"],
+                       capture_output=True, timeout=5)
+    if not cap.get("path"):
+        return {"ok": False, "error": "No puedo mirar la pantalla: " + (cap.get("skip") or "falló la captura")}
+    scale = float(mon.get("scale") or 1)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    os.chmod(CACHE, 0o700)
+    els = ocr_elements(cap["path"], scale)
+    marked = CACHE / "marcada.png"
+    if not draw_marks(cap["path"], els, marked, scale):
+        marked = pathlib.Path(cap["path"])
+    W, H = int(mon["width"]), int(mon["height"])       # píxeles de la captura (grim -o)
+    ox, oy = int(mon["x"]), int(mon["y"])
+    marks = []
+    for i, e in enumerate(els, 1):
+        marks.append({"n": i, "text": e["t"][:80], "icon": not readable(e["t"]),
+                      # global (lógico) = origen de la pantalla + píxel / escala
+                      "x": round(ox + e["x"] / scale), "y": round(oy + e["y"] / scale),
+                      "w": max(1, round(e["w"] / scale)), "h": max(1, round(e["h"] / scale)),
+                      # posición 0-1000 sobre la captura (la que ve el modelo)
+                      "cx": round((e["x"] + e["w"] / 2) * 1000 / W), "cy": round((e["y"] + e["h"] / 2) * 1000 / H)})
+    res = {"ok": True, "time": time.time(), "image": cap["path"], "marked": str(marked),
+           "monitor": {"name": mon.get("name"), "x": ox, "y": oy, "w": round(W / scale), "h": round(H / scale), "scale": scale},
+           "marks": marks}
+    old = os.umask(0o077)
+    try:
+        LAST.write_text(json.dumps(res, ensure_ascii=False))
+    finally:
+        os.umask(old)
+    return res
+
+
+def last():
+    try:
+        d = json.loads(LAST.read_text())
+    except (OSError, ValueError):
+        return None
+    return d if time.time() - d.get("time", 0) < MAX_AGE else None
+
+
+def readable(t):
+    """¿Es un nombre? Una o dos letras sueltas («U», «X») son lo que el OCR cree ver en un icono, no lo que hace."""
+    return len(re.findall(r"[^\W_]", t)) >= 3
+
+def snap(a, e):
+    """El paso va al centro del elemento y se llama como lo que se lee en él (nunca como diga el modelo); sin un nombre
+    de verdad queda «blind»: no se aprueba de oído, hay que ver dónde señala (AiChat.qml)."""
+    a["at"] = [e["x"] + e["w"] // 2, e["y"] + e["h"] // 2]
+    a["box"] = [e["x"], e["y"], e["w"], e["h"]]
+    a["label"] = e["text"] if readable(e["text"]) else "un icono sin texto"
+    if not readable(e["text"]):
+        a["blind"] = True
+
+def norm(text):
+    """Minúsculas, sin tildes ni signos: para comparar lo que lee el OCR con lo que dice el usuario."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", str(text).lower())
+    return " ".join(re.findall(r"\w+", "".join(c for c in t if not unicodedata.combining(c))))
+
+def row_of(d, e):
+    """El texto de la fila de «e» (los elementos a su altura, ± 0,6 de su alto), de izquierda a derecha."""
+    cy = e["y"] + e["h"] / 2
+    same = sorted((o for o in d["marks"] if abs(o["y"] + o["h"] / 2 - cy) <= 0.6 * e["h"]), key=lambda o: o["x"])
+    return " · ".join(o["text"] for o in same if readable(o["text"]))
+
+def twins(d, e):
+    """Los elementos legibles con el mismo texto que «e» (él incluido), de arriba abajo, con el texto de su fila:
+    dos correos de «Juan Pérez» son dos sitios posibles para «responde a Juan»."""
+    key = norm(e["text"])
+    if not readable(e["text"]) or not key:
+        return []
+    same = sorted((o for o in d["marks"] if norm(o["text"]) == key), key=lambda o: (o["y"], o["x"]))
+    return [dict(o, row=row_of(d, o)) for o in same] if len(same) > 1 else []
+
+ORDINAL = {"primero": 0, "primera": 0, "de arriba": 0, "ultimo": -1, "ultima": -1, "de abajo": -1}
+
+def pick_twin(cands, hint):
+    """El candidato que deja claro el mensaje («el de la cena», «el último»), o None si no queda claro."""
+    h = norm(hint)
+    for k, i in ORDINAL.items():
+        if re.search(rf"\b(el|la) {k}\b", h):
+            return cands[i]
+    shared = set(norm(cands[0]["text"]).split())
+    rows = [set(norm(c["row"]).split()) - shared for c in cands]
+    words = [w for w in set(h.split()) if len(w) >= 4 and w not in shared]
+    for w in words:
+        hit = [c for c, r in zip(cands, rows) if w in r]
+        if len(hit) == 1:
+            return hit[0]
+    return None
+
+def resolve(a, hint=""):
+    """«mark» N o «x», «y» (0-1000 sobre la captura analizada) → "at" [x, y] globales y "box" del elemento.
+    Si el elemento tiene gemelos (el mismo texto en otra fila) y «hint» (lo que pidió el usuario) no dice cuál, la
+    acción vuelve con "choices": [{"n", "row", "box"}] y no se aplica hasta que el usuario elija."""
+    a = dict(a)
+    if isinstance(a.get("at"), list) or (a.get("mark") is None and a.get("x") is None):
+        return a                         # ya resuelta al proponerla (un análisis nuevo cambiaría los números)
+    d = last()
+    if not d:
+        raise ValueError("No hay un análisis reciente de la pantalla: mírala antes (consulta «ui»)")
+    m = d["monitor"]
+    a["t"] = d["time"]                   # cuándo se analizó: una tarjeta aprobada tarde no hace clic a ciegas
+    if a.get("mark") is not None:
+        try:
+            n = int(a["mark"])
+        except (TypeError, ValueError):
+            raise ValueError("«mark» tiene que ser un número de la captura") from None
+        e = next((e for e in d["marks"] if e["n"] == n), None)
+        if not e:
+            raise ValueError(f"No hay ningún elemento con el número {n}")
+        tw = twins(d, e)
+        if tw and not a.get("picked"):
+            e = pick_twin(tw, hint) or e
+            if not pick_twin(tw, hint):
+                a["choices"] = [{"n": c["n"], "row": c["row"][:90], "box": [c["x"], c["y"], c["w"], c["h"]]} for c in tw]
+        snap(a, e)
+        if tw:                           # la tarjeta dice cuál: «Juan Pérez · Cena viernes», no solo «Juan Pérez»
+            a["label"] = row_of(d, e)[:60] or a["label"]
+    else:
+        try:
+            x, y = float(a["x"]), float(a["y"])
+        except (TypeError, ValueError, KeyError):
+            raise ValueError("«x» e «y» tienen que ser números de 0 a 1000") from None
+        if not (0 <= x <= 1000 and 0 <= y <= 1000):
+            raise ValueError("«x» e «y» van de 0 a 1000 (sobre la captura)")
+        a["at"] = [round(m["x"] + x * m["w"] / 1000), round(m["y"] + y * m["h"] / 1000)]
+        px, py = a["at"]
+        near = [e for e in d["marks"] if e["x"] - 6 <= px <= e["x"] + e["w"] + 6 and e["y"] - 6 <= py <= e["y"] + e["h"] + 6]
+        e = min(near, key=lambda e: e["w"] * e["h"]) if near else None
+        # junto a un elemento, el clic va a su centro: lo que dice la tarjeta y donde se hace clic son lo mismo
+        if e:
+            snap(a, e)
+        else:
+            a["label"], a["blind"] = f"un punto sin texto ({round(x)}, {round(y)})", True
+    return a
+
+
+# ---------------------------------------------------------------- puntero virtual (Wayland, sin dependencias)
+class Wayland:
+    """Cliente mínimo del protocolo Wayland: registro, zwlr_virtual_pointer_manager_v1 y un puntero virtual."""
+
+    def __init__(self):
+        disp = os.environ.get("WAYLAND_DISPLAY") or "wayland-0"
+        path = disp if disp.startswith("/") else os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), disp)
+        self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.s.connect(path)
+        self.s.settimeout(3)
+        self.next, self.buf = 2, b""
+
+    def new(self):
+        self.next += 1
+        return self.next - 1
+
+    def send(self, obj, op, payload=b""):
+        self.s.sendall(struct.pack("<II", obj, (8 + len(payload)) << 16 | op) + payload)
+
+    @staticmethod
+    def string(t):
+        b = t.encode() + b"\0"
+        return struct.pack("<I", len(b)) + b + b"\0" * (-len(b) % 4)
+
+    def roundtrip(self):
+        """wl_display.sync y espera su «done»; devuelve los eventos que llegaron antes."""
+        cb, evs = self.new(), []
+        self.send(1, 0, struct.pack("<I", cb))
+        while True:
+            while len(self.buf) < 8:
+                chunk = self.s.recv(65536)
+                if not chunk:
+                    raise ConnectionError("el compositor cerró la conexión")
+                self.buf += chunk
+            obj, so = struct.unpack_from("<II", self.buf)
+            size, op = so >> 16, so & 0xFFFF
+            while len(self.buf) < size:
+                self.buf += self.s.recv(65536)
+            payload, self.buf = self.buf[8:size], self.buf[size:]
+            if obj == 1 and op == 0:      # wl_display.error
+                oid, code = struct.unpack_from("<II", payload)
+                raise RuntimeError(f"error de Wayland (objeto {oid}, código {code})")
+            if obj == cb:
+                return evs
+            evs.append((obj, op, payload))
+
+    def globals(self):
+        reg = self.new()
+        self.send(1, 1, struct.pack("<I", reg))
+        out = {}
+        for obj, op, p in self.roundtrip():
+            if obj == reg and op == 0:
+                name, ln = struct.unpack_from("<II", p)
+                iface = p[8:8 + ln - 1].decode()
+                ver = struct.unpack_from("<I", p, 8 + ln + (-ln % 4))[0]
+                out[iface] = (name, ver)
+        return reg, out
+
+    def pointer(self):
+        reg, g = self.globals()
+        if "zwlr_virtual_pointer_manager_v1" not in g:
+            raise RuntimeError("el compositor no ofrece puntero virtual (zwlr_virtual_pointer_manager_v1)")
+        name, ver = g["zwlr_virtual_pointer_manager_v1"]
+        mgr = self.new()
+        self.send(reg, 0, struct.pack("<I", name) + self.string("zwlr_virtual_pointer_manager_v1")
+                  + struct.pack("<II", min(ver, 2), mgr))
+        vp = self.new()
+        self.send(mgr, 0, struct.pack("<II", 0, vp))      # asiento por defecto
+        self.roundtrip()
+        return vp
+
+
+def ms():
+    return int(time.monotonic() * 1000) & 0xFFFFFFFF
+
+
+BUTTONS = {"left": 0x110, "right": 0x111, "middle": 0x112}
+
+
+def vp_click(button="left", times=1):
+    wl = Wayland()
+    vp = wl.pointer()
+    for i in range(times):
+        for state in (1, 0):
+            wl.send(vp, 2, struct.pack("<III", ms(), BUTTONS[button], state))
+            wl.send(vp, 4)
+            wl.roundtrip()
+            time.sleep(0.03)
+        if i + 1 < times:
+            time.sleep(0.08)
+    wl.send(vp, 8)
+    wl.roundtrip()
+
+
+def vp_scroll(direction, amount=3):
+    wl = Wayland()
+    vp = wl.pointer()
+    sign = 1 if direction == "down" else -1
+    for _ in range(max(1, min(20, amount))):
+        wl.send(vp, 5, struct.pack("<I", 0))                                     # fuente: rueda
+        wl.send(vp, 7, struct.pack("<IIii", ms(), 0, sign * 15 * 256, sign))     # axis_discrete (vertical)
+        wl.send(vp, 4)
+        wl.roundtrip()
+        time.sleep(0.04)
+    wl.send(vp, 8)
+    wl.roundtrip()
+
+
+# ---------------------------------------------------------------- teclado (wtype) y escritura
+def active_class():
+    return str((jrun(["hyprctl", "activewindow", "-j"]) or {}).get("class") or "").lower()
+
+
+def plain(text):
+    """Sin caracteres de control, invisibles ni de dirección del texto (lo que se ve en la tarjeta es lo que se escribe)."""
+    import unicodedata
+    return not any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in text)
+
+
+def no_terminal():
+    """En una terminal, escribir o pulsar Intro ejecuta comandos: eso va por la tarjeta de comandos (con su texto entero)."""
+    if active_class() in TERMS:
+        raise ValueError("No escribo ni pulso teclas en una terminal: para comandos te propongo el comando")
+
+
+def type_text(text):
+    """Como el dictado: en las terminales con wtype; en lo demás pegando (wtype pierde espacios y tildes en los
+    editores web), sin dejar el texto en el historial del portapapeles y devolviendo lo que había."""
+    if active_class() in TERMS or not shutil.which("wl-copy"):
+        subprocess.run(["wtype", "--", text], capture_output=True)
+        return
+    saved = subprocess.run(["wl-paste", "-n"], capture_output=True, timeout=3).stdout if shutil.which("wl-paste") else None
+    types = run(["wl-paste", "-l"]) if saved is not None else ""
+    # wl-copy se queda en segundo plano sirviendo el texto: sin tuberías propias (capture_output esperaría para siempre)
+    subprocess.run(["wl-copy", "--sensitive", "--", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    time.sleep(0.08)
+    subprocess.run(["wtype", "-M", "ctrl", "-k", "v", "-m", "ctrl"], capture_output=True)
+    time.sleep(0.25)
+    if saved and "x-kde-passwordManagerHint" not in types and run(["wl-paste", "-n"]) == text:
+        subprocess.run(["wl-copy", "--sensitive"], input=saved, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+
+
+def keys_cmd(combo):
+    """«ctrl+shift+t», «Enter», «F5» → la orden de wtype."""
+    parts = [p.strip().lower() for p in re.split(r"[+ ]+", str(combo)) if p.strip()]
+    if not parts:
+        raise ValueError("Falta la tecla")
+    mods, key = [MODS[p] for p in parts[:-1] if p in MODS], parts[-1]
+    if any(p not in MODS for p in parts[:-1]):
+        raise ValueError(f"Modificador desconocido en «{combo}»")
+    key = KEYS.get(key, key if len(key) == 1 or re.fullmatch(r"f\d{1,2}", key) else None)
+    if not key:
+        raise ValueError(f"Tecla desconocida: «{combo}»")
+    key = key.upper() if re.fullmatch(r"f\d{1,2}", key) else key
+    cmd = ["wtype"]
+    for m in mods:
+        cmd += ["-M", m]
+    cmd += ["-k", key]
+    for m in reversed(mods):
+        cmd += ["-m", m]
+    return cmd
+
+
+def press_keys(combo):
+    subprocess.run(keys_cmd(combo), capture_output=True)
+
+
+# ---------------------------------------------------------------- acciones
+OPS = ("point", "click", "double", "right", "move", "type", "key", "scroll")
+
+
+def describe(a):
+    lab = str(a.get("label") or "").strip()[:60]
+    op = a.get("op")
+    return {"point": "Aquí", "click": "Clic", "double": "Doble clic", "right": "Clic derecho", "move": "Mover aquí",
+            "type": "Escribir", "key": "Pulsar " + str(a.get("keys") or ""), "scroll": "Desplazar"}.get(op, op) \
+        + (f": {lab}" if lab and op not in ("key",) else "")
+
+
+def show_pointer(a, secs=8):
+    x, y = a["at"]
+    bx, by, bw, bh = a.get("box") or [0, 0, 0, 0]
+    c = jrun(["hyprctl", "cursorpos", "-j"]) or {}
+    qs("point", json.dumps({"x": x, "y": y, "box": [bx, by, bw, bh], "label": describe(a), "ms": int(secs * 1000),
+                           "from": [c.get("x", x - 160), c.get("y", y + 120)]}, ensure_ascii=False))
+
+
+def do(a):
+    op = a.get("op")
+    if op not in OPS:
+        raise ValueError(f"Acción desconocida: {op}")
+    a = resolve(a)
+    if "at" in a and time.time() - float(a.get("t") or 0) > APPLY_AGE:
+        raise ValueError("La pantalla se analizó hace demasiado y puede haber cambiado: vuelve a pedírmelo")
+    if "at" in a:
+        show_pointer(a, 3 if op != "point" else 10)
+        if op == "point":
+            return {"ok": True}
+        time.sleep(0.55)                                  # que se vea a dónde va antes de hacerlo
+        x, y = a["at"]
+        hypr(f"hl.dsp.cursor.move({{ x = {int(x)}, y = {int(y)} }})")
+        time.sleep(0.06)
+    elif op in ("point", "click", "double", "right", "move"):
+        raise ValueError("Falta dónde: «mark» o «x», «y»")
+    if op in ("click", "double", "right"):
+        vp_click("right" if op == "right" else "left", 2 if op == "double" else 1)
+    elif op == "type":
+        if "at" in a:                                     # escribir en un campo: primero se enfoca
+            vp_click("left")
+            time.sleep(0.15)
+        text = str(a.get("text") or "")
+        if not text or not plain(text):
+            raise ValueError("Falta el texto que escribir (o lleva saltos de línea o caracteres invisibles)")
+        no_terminal()
+        type_text(text[:300])
+    elif op == "key":
+        no_terminal()
+        press_keys(a.get("keys") or a.get("value") or "")
+    elif op == "scroll":
+        vp_scroll("up" if str(a.get("value") or "down") == "up" else "down", int(a.get("amount") or 3))
+    return {"ok": True}
+
+
+def selftest():
+    """Comprobaciones sin pantalla: agrupado de palabras, resolución de coordenadas y teclas."""
+    global LAST
+    import tempfile
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    LAST = tmp / "u.json"
+    LAST.write_text(json.dumps({"time": time.time(), "monitor": {"x": 100, "y": 0, "w": 1000, "h": 500, "scale": 2},
+                                "marks": [{"n": 1, "text": "Guardar", "x": 120, "y": 10, "w": 40, "h": 10},
+                                          {"n": 2, "text": "U", "x": 400, "y": 10, "w": 12, "h": 14}]}))
+    r = resolve({"op": "click", "mark": 1})
+    assert r["at"] == [140, 15] and r["label"] == "Guardar" and not r.get("blind"), r
+    r = resolve({"op": "click", "mark": 2, "label": "Responder"})   # icono: ni «U» ni lo que diga el modelo
+    assert r["label"] == "un icono sin texto" and r["blind"], r
+    assert resolve({"op": "click", "x": 500, "y": 1000})["at"] == [600, 500]
+    r = resolve({"op": "click", "x": 65, "y": 50, "label": "Aceptar"})     # junto a la marca: va a su centro
+    assert r["label"] == "Guardar" and r["at"] == [140, 15], r
+    r = resolve({"op": "click", "x": 900, "y": 900, "label": "Aceptar"})
+    assert r["label"].startswith("un punto sin texto") and r["blind"], r
+    for bad in ({"op": "click", "mark": 3}, {"op": "click", "x": 1200, "y": 3}, {"op": "click", "mark": "x"}):
+        try:
+            resolve(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    assert keys_cmd("ctrl+s") == ["wtype", "-M", "ctrl", "-k", "s", "-m", "ctrl"]
+    assert keys_cmd("Intro") == ["wtype", "-k", "Return"] and keys_cmd("f5") == ["wtype", "-k", "F5"]
+    for bad in ("", "hyper+x", "ctrl+banana"):
+        try:
+            keys_cmd(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    assert describe({"op": "click", "label": "Guardar"}) == "Clic: Guardar"
+    # gemelos: dos correos de «Juan Pérez»; el mensaje decide cuál o se pregunta
+    LAST.write_text(json.dumps({"time": time.time(), "monitor": {"x": 0, "y": 0, "w": 1000, "h": 500, "scale": 1},
+                                "marks": [{"n": 1, "text": "Juan Pérez", "x": 10, "y": 100, "w": 80, "h": 14},
+                                          {"n": 2, "text": "Factura noviembre", "x": 200, "y": 101, "w": 120, "h": 14},
+                                          {"n": 3, "text": "Juan Perez", "x": 10, "y": 200, "w": 80, "h": 14},
+                                          {"n": 4, "text": "Cena viernes", "x": 200, "y": 199, "w": 100, "h": 14},
+                                          {"n": 5, "text": "Responder", "x": 600, "y": 20, "w": 70, "h": 14}]}))
+    r = resolve({"op": "click", "mark": 1})
+    assert [c["n"] for c in r["choices"]] == [1, 3] and r["choices"][0]["row"] == "Juan Pérez · Factura noviembre", r
+    r = resolve({"op": "click", "mark": 1}, "responde a juan lo de la cena")
+    assert "choices" not in r and r["at"] == [50, 207] and r["label"] == "Juan Perez · Cena viernes", r
+    assert resolve({"op": "click", "mark": 3}, "el de la factura")["at"] == [50, 107]
+    assert resolve({"op": "click", "mark": 1}, "contesta el último correo de Juan")["at"] == [50, 207]
+    assert "choices" in resolve({"op": "click", "mark": 1}, "responde a juan")
+    assert "choices" not in resolve({"op": "click", "mark": 5}) and resolve({"op": "click", "mark": 5})["label"] == "Responder"
+    r = resolve({"op": "click", "mark": 3, "picked": True})     # ya elegido por el usuario: no vuelve a preguntar
+    assert "choices" not in r and r["at"] == [50, 207]
+    assert plain("Hola, ¿qué tal? Ñandú") and not plain("ls\nrm") and not plain("abc\u202edcba") and not plain("a\u200bb")
+    try:                                 # tarjeta aprobada tarde: no hace nada (ni siquiera señala)
+        do({"op": "click", "at": [1, 1], "t": 0})
+        raise AssertionError("clic con un análisis viejo")
+    except ValueError:
+        pass
+    print("ok")
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else "help"
+    try:
+        if cmd == "parse":
+            r = parse()
+            out(r, 0 if r.get("ok") else 1)
+        elif cmd == "show":
+            d = last()
+            if not d:
+                out({"ok": False, "error": "No hay un análisis reciente de la pantalla"}, 1)
+            qs("marks", json.dumps([{k: e[k] for k in ("n", "x", "y", "w", "h")} for e in d["marks"]]),
+               int(float(args[1]) * 1000) if len(args) > 1 else 8000)
+            out({"ok": True, "marks": len(d["marks"])})
+        elif cmd == "point":
+            a = {"op": "point", "at": [int(float(args[1])), int(float(args[2]))]}
+            if "--label" in args:
+                a["label"] = args[args.index("--label") + 1]
+            if "--box" in args:
+                i = args.index("--box")
+                a["box"] = [int(float(v)) for v in args[i + 1:i + 5]]
+            secs = float(args[args.index("--secs") + 1]) if "--secs" in args else 8
+            show_pointer(a, secs)
+            out({"ok": True})
+        elif cmd == "hide":
+            qs("hide")
+            out({"ok": True})
+        elif cmd == "resolve":
+            out({"ok": True, "action": resolve(json.loads(args[1]), args[2] if len(args) > 2 else "")})
+        elif cmd == "do":
+            out(do(json.loads(args[1])))
+        elif cmd == "selftest":
+            selftest()
+        else:
+            print(__doc__.strip())
+    except (ValueError, RuntimeError, OSError, IndexError) as e:
+        out({"ok": False, "error": str(e)}, 1)
+
+
+if __name__ == "__main__":
+    main()

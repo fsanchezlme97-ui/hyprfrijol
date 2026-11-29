@@ -1,5 +1,5 @@
 // Superficie con los tokens del estilo Math. El desenfoque lo pone Hyprland (layer_rule blur sobre el espacio
-// de nombres "hf-…" de la ventana); aquí se dibuja todo lo demás. Según el material (S.material):
+// de nombres "hq-…" de la ventana); aquí se dibuja todo lo demás. Según el material (S.material):
 //   sólido   Material 3: superficie tonal sólida, sin borde; elevación con sombra en dos capas (una cercana y nítida,
 //            otra amplia y difusa) y un filo de luz de 1 px arriba en los paneles y popups
 //   cristal  (transparencia) vidrio esmerilado como el de macOS, el mismo en la barra, el dock y los paneles
@@ -44,7 +44,7 @@ Item {
         visible: root.shadow && (root.big ? Theme.shadowBig.a : Theme.shadow.a) > 0
         anchors.fill: bgRect
         radius: root.rr
-        // Radio y caída según el estilo y Ajustes › Apariencia › Sombras (hf-apply: S.shBlur/shY…)
+        // Radio y caída según el estilo y Ajustes › Apariencia › Sombras (hq-apply: S.shBlur/shY…)
         offset.y: root.big ? Theme.shBigY : Theme.shY
         blur: root.big ? Theme.shBigBlur : Theme.shBlur
         spread: Theme.shSpread

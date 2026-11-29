@@ -1,8 +1,8 @@
 pragma Singleton
-// Ajustes del usuario: ~/.config/hyprfrijol/settings.json (una sola fuente de verdad).
+// Ajustes del usuario: ~/.config/hyprq/settings.json (una sola fuente de verdad).
 // Los valores por defecto están en config/defaults/settings.json.
 //   Settings.get("estilo")            → valor (o el de por defecto)
-//   Settings.set("estilo", "flat")    → guarda y aplica (hf-apply: tema, Hyprland, hyprlock, kitty…)
+//   Settings.set("estilo", "flat")    → guarda y aplica (hq-apply: tema, Hyprland, hyprlock, kitty…)
 //   Settings.setMany({ a: 1, b: 2 })
 //   Settings.patch({ a: 1 }, ["b"])   (las claves de la lista se borran → valor por defecto) · Settings.reset(["a", "b"])
 // Cualquier módulo puede usar claves nuevas sin tocar este archivo; pon su valor por defecto en
@@ -28,7 +28,7 @@ Singleton {
         _mark(obj, []);
         saveTimer.restart();
     }
-    // Lo cambiado y aún sin guardar. Si otro programa (hf-apply set, el asistente) escribe el archivo en ese rato,
+    // Lo cambiado y aún sin guardar. Si otro programa (hq-apply set, el asistente) escribe el archivo en ese rato,
     // al recargarlo se vuelve a poner encima: ni se pierde lo suyo ni lo nuestro.
     property var _dirty: ({})
     property var _gone: []
@@ -38,9 +38,9 @@ Singleton {
         _dirty = d;
         _gone = _gone.filter(k => !(k in (obj ?? {}))).concat(remove ?? []);
     }
-    // Claves que solo usa el shell: guardarlas no necesita hf-apply (tema, Hyprland, kitty…)
+    // Claves que solo usa el shell: guardarlas no necesita hq-apply (tema, Hyprland, kitty…)
     // Las de la IA también: las leen los scripts y el panel al usarlas, así que cambiar de proveedor o de modelo
-    // no recarga nada (antes hf-apply recargaba Hyprland y el panel se cerraba al elegir el proveedor).
+    // no recarga nada (antes hq-apply recargaba Hyprland y el panel se cerraba al elegir el proveedor).
     readonly property var _shellOnly: ["alarms", "timerMin", "worldClocks", "dockApps", "bongoSleep", "calendarCollapsed", "spotlightOrder",
                                        "storeSources", "welcomeDone", "aiOnboarded", "aiAlwaysApprove", "voiceCommands", "voiceAliases", "remoteHosts",
                                        "deskOrder", "barTrayHidden",
@@ -69,7 +69,7 @@ Singleton {
     // barMode: "fija" (pegada al borde) · "flotante" (separada del borde gapsOut px).
     // barLayout: "completa" (de borde a borde) · "archipielago" (cada grupo en su propia píldora) · "isla" (mide lo que
     // su contenido; barAlign "inicio" · "centro" · "fin" la coloca a lo largo del borde).
-    // Los valores de antes de 0.28.0 (barMode isla, archipielago, media, muesca, marco…) los convierte hf-migrate; aquí
+    // Los valores de antes de 0.28.0 (barMode isla, archipielago, media, muesca, marco…) los convierte hq-migrate; aquí
     // solo se leen con cuidado por si aún no ha pasado.
     readonly property int barSize: { const v = Math.round(Number(get("barHeight", 34)) || 34); return v <= 32 ? 32 : v >= 36 ? 36 : 34; }
     readonly property string barPos: get("barPos", "abajo")
@@ -145,13 +145,13 @@ Singleton {
     // (los separadores puestos a mano quitan el automático de al lado: ver BarH/BarV)
     function barGroup(m: string): string { if (m.startsWith("sep:")) return "sep"; return ["clima", "recursos", "impresora"].includes(m) || m.startsWith("propio:") ? "info" : "util"; }
 
-    // Si hf-apply está a medias no se corta (podía saltarse la recarga de Hyprland): se repite al acabar
+    // Si hq-apply está a medias no se corta (podía saltarse la recarga de Hyprland): se repite al acabar
     property bool _again: false
     function apply(): void { if (applier.running) _again = true; else applier.running = true; }
 
     FileView {
         id: userFile
-        path: Paths.home + "/.config/hyprfrijol/settings.json"
+        path: Paths.home + "/.config/hyprq/settings.json"
         watchChanges: true
         printErrors: false
         atomicWrites: true
@@ -191,6 +191,6 @@ Singleton {
             if (!keys.length || keys.some(k => !root._shellOnly.includes(k))) root.apply();
         }
     }
-    Process { id: mkdir; command: ["mkdir", "-p", Paths.home + "/.config/hyprfrijol"] }
-    Process { id: applier; command: [Paths.script("hf-apply")]; onExited: if (root._again) { root._again = false; running = true; } }
+    Process { id: mkdir; command: ["mkdir", "-p", Paths.home + "/.config/hyprq"] }
+    Process { id: applier; command: [Paths.script("hq-apply")]; onExited: if (root._again) { root._again = false; running = true; } }
 }
