@@ -331,6 +331,7 @@ SCHEMA_DOC = """Acciones disponibles (lista JSON de objetos, se aplican en orden
 - {"type":"file","op":"reveal"|"open","path":"/ruta/absoluta"}   enseñar un archivo en su carpeta o abrirlo con su app
                                               (rutas de la consulta files; solo si te piden abrirlo o ir a él).
                                               «abre su carpeta» / «llévame a donde está» → "reveal" con la ruta del archivo
+- {"type":"mkfile","path":"~/Documentos/notas.txt"}   crear un archivo vacío (nunca pisa uno que exista; mismas rutas que mkdir)
 - {"type":"mkdir","path":"~/Escritorio/Pruebas"}   crear una carpeta (siempre dentro de su carpeta personal; sin decir dónde: en ella.
                                               Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos valen como primer tramo)
 - {"type":"run","command":"…"}               comando de terminal; el usuario debe confirmarlo antes
@@ -568,7 +569,7 @@ def user_dir(name):
     d = run(["xdg-user-dir", key]).strip() if shutil.which("xdg-user-dir") else ""
     return d if d and pathlib.Path(d).is_dir() else None
 
-def mkdir_ok(path):
+def mkdir_ok(path, file=False):
     """La ruta absoluta de la carpeta a crear, o None: solo dentro de la carpeta personal, nada oculto ni de credenciales,
     sin pisar un archivo. Si la carpeta ya existe vale igual (no hace nada)."""
     path = str(path or "").strip()
@@ -595,7 +596,9 @@ def mkdir_ok(path):
     if any(part.startswith(".") for part in rel.parts) or FILE_SECRET.search(rp.name) \
             or any(rel.as_posix() == d or rel.as_posix().startswith(d + "/") for d in FILE_DENY):
         return None
-    for q in [rp, *rp.parents]:
+    if file and rp.is_dir():
+        return None
+    for q in ([rp, *rp.parents] if not file else list(rp.parents)):
         if q.exists():
             if not q.is_dir():
                 return None
@@ -687,6 +690,17 @@ def _selftest_files():
         assert (h / "a/b").is_dir() and r == {"kind": "rmdir", "paths": [str((h / "a").resolve()), str((h / "a/b").resolve())]}, r
         undo_record(r)
         assert not (h / "a").exists()
+        assert validate([{"type": "mkfile", "path": str(h / "n/notas.txt")}]) == [{"type": "mkfile", "path": str((h / "n/notas.txt").resolve())}]
+        assert validate([{"type": "mkfile", "path": str(h)}]) == [] and validate([{"type": "mkfile", "path": "~/.bashrc"}]) == []
+        r = exec_action({"type": "mkfile", "path": str(h / "n/notas.txt")})
+        assert (h / "n/notas.txt").is_file() and r["kind"] == "rmfile"
+        assert exec_action({"type": "mkfile", "path": str(h / "n/notas.txt")})["kind"] == "result"
+        (h / "n/notas.txt").write_text("hola")
+        undo_record(r)
+        assert (h / "n/notas.txt").exists()          # con contenido no se borra
+        (h / "n/notas.txt").write_text("")
+        undo_record(r)
+        assert not (h / "n").exists()
         assert run_query({"type": "read_file", "path": str(h / ".ssh/id_ed25519")}, {}, {})[1].startswith("No puedo")
     finally:
         HOME = old
@@ -727,6 +741,8 @@ def label(a):
         return "Abrir " + re.sub(r"^https?://(www\.)?", "", str(v))[:40]
     if t == "mkdir":
         return "Crear la carpeta " + pathlib.Path(str(a.get("path") or "")).name
+    if t == "mkfile":
+        return "Crear el archivo " + pathlib.Path(str(a.get("path") or "")).name
     if t == "file":
         name = pathlib.Path(str(a.get("path") or "")).name
         if a.get("op") == "reveal":
@@ -855,7 +871,7 @@ def preview(a, s=None):
             return a.get("desktop") or ""
         if t == "url":
             return str(a.get("value"))[:80]
-        if t == "file" or t == "mkdir":
+        if t in ("file", "mkdir", "mkfile"):
             return str(a.get("path") or "").replace(str(HOME), "~", 1)[:120]
     except Exception:
         return ""
@@ -981,9 +997,9 @@ def validate(actions):
                     ok.append({"type": "url", "value": w})
             elif t == "url" and isinstance(a.get("value"), str) and re.match(r"^https?://\S+$", a["value"]):
                 ok.append(a)
-            elif t == "mkdir":
-                if (rp := mkdir_ok(a.get("path"))):
-                    ok.append({"type": "mkdir", "path": rp})
+            elif t in ("mkdir", "mkfile"):
+                if (rp := mkdir_ok(a.get("path"), file=t == "mkfile")):
+                    ok.append({"type": t, "path": rp})
             elif t == "file" and a.get("op") in ("reveal", "open", None):
                 if a.get("op") is None:      # los modelos pequeños a veces no lo ponen: un archivo se abre, una carpeta se enseña
                     a["op"] = "reveal" if os.path.isdir(os.path.expanduser(str(a.get("path") or ""))) else "open"
@@ -1575,6 +1591,14 @@ def exec_action(a):
         return {"kind": "winmode", "mode": prev} if prev in ("mosaico", "desplazamiento", "flotante") else None
     elif t == "url":
         subprocess.Popen(["xdg-open", v], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif t == "mkfile":
+        rp = pathlib.Path(a["path"])
+        if rp.exists():
+            return {"kind": "result", "msg": f"El archivo {rp.name} ya existe"}
+        made = [q for q in reversed(list(rp.parents)) if not q.exists() and HOME.resolve() in q.parents]
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.touch(exist_ok=False)
+        return {"kind": "rmfile", "path": str(rp), "empty": True, "dirs": [str(q) for q in made]}
     elif t == "mkdir":
         rp = pathlib.Path(a["path"])
         if rp.is_dir():
@@ -1756,7 +1780,15 @@ def undo_record(r):
     elif k == "download_ctl" and r.get("op"):
         script_json("hf-download", r["op"], r["id"])
     elif k == "rmfile" and r.get("path"):
-        pathlib.Path(r["path"]).unlink(missing_ok=True)
+        f = pathlib.Path(r["path"])
+        if r.get("empty") and f.exists() and f.stat().st_size > 0:
+            return                           # ya escribiste algo en él: no se pierde
+        f.unlink(missing_ok=True)
+        for q in reversed(r.get("dirs") or []):
+            try:
+                os.rmdir(q)
+            except OSError:
+                pass
     elif k == "rmdir":
         for q in reversed(r.get("paths") or []):
             try:

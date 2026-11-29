@@ -1281,8 +1281,11 @@ def file_pcm(path):
         raise RuntimeError("No pude leer el audio: " + r.stderr.decode(errors="replace").strip()[-160:])
     return r.stdout
 
+# lo provisional de un turno largo en la conversación solo mira los últimos 25 s (si no, cada uno re-transcribía minutos de audio)
+PARTIAL_BYTES = 25 * RATE * 2
+
 def next_floor(floor, db, warm=False):
-    """Suelo de ruido de la VAD: baja deprisa y sube despacio (en el primer 0,3 s, rápido: calibra el cuarto). Antes solo subía con ruido a menos de 8 dB del suelo: en un
+    """Suelo de ruido de la VAD: baja deprisa y sube despacio (en el primer 0,2 s, rápido: calibra el cuarto). Antes solo subía con ruido a menos de 8 dB del suelo: en un
     cuarto a −37 dB (suelo inicial −60) nunca aprendía, el ruido contaba como voz y el turno tardaba segundos en cerrarse."""
     if db < -75:
         if warm:
@@ -1739,7 +1742,7 @@ class Session:
         live_end = self.src is None or self.live_pace     # se corta por silencio (y en pruebas a tiempo real)
         floor = -45.0                             # baja en un momento en un cuarto callado y sube en uno ruidoso
         on_count = 0
-        pre = collections.deque(maxlen=10)        # 300 ms antes de que empiece a hablar
+        pre = collections.deque(maxlen=14)        # 420 ms antes de que empiece a hablar
         phrase = None                             # bytearray de la frase en curso
         speech_frames = silence_frames = 0
         last_endw = 0.0
@@ -1789,7 +1792,7 @@ class Session:
                 # Vosk puro: todo el audio va al reconocedor, que da las palabras al momento y cierra las frases
                 voiced = db > (thr_off if vspeech else thr_on)
                 if not vspeech:
-                    floor = next_floor(floor, db, nframe <= 10)
+                    floor = next_floor(floor, db, nframe <= 6)
                 if voiced:
                     last_voice_t = time.time()
                     if not vspeech:
@@ -1829,9 +1832,9 @@ class Session:
                         break
                 continue
             if phrase is None:
-                floor = next_floor(floor, db, nframe <= 10)
+                floor = next_floor(floor, db, nframe <= 6)
                 pre.append(fr)
-                on_count = on_count + 1 if db > thr_on and nframe > 10 else 0       # el primer 0,3 s solo calibra el ruido del cuarto
+                on_count = on_count + 1 if db > thr_on and nframe > 6 else 0       # los primeros 0,2 s solo calibran el ruido del cuarto (el pre-rollo guarda el inicio)
                 if on_count >= 3:
                     phrase = bytearray(b"".join(pre)); pre.clear()
                     speech_frames, silence_frames = on_count, 0
@@ -1877,7 +1880,7 @@ class Session:
                 if not self.vosk and sil >= 0.35 and self.tail_pid != self.phrase_id and plen > 0.5:   # con Vosk el provisional ya va en vivo
                     with self.cv:
                         if self.partial_free():
-                            self.partial_job = (self.phrase_id, bytes(phrase)); self.tail_pid = self.phrase_id
+                            self.partial_job = (self.phrase_id, bytes(phrase[-PARTIAL_BYTES:] if self.kind == "conversacion" else phrase)); self.tail_pid = self.phrase_id
                             last_partial = time.time()
                 if self.ptext[0] == self.phrase_id:
                     pause = end_pause(self.ptext[1], self.pause)
@@ -1906,7 +1909,7 @@ class Session:
                     and silence_frames * FRAME_S < 0.15:
                 with self.cv:
                     if self.partial_free():
-                        self.partial_job = (self.phrase_id, bytes(phrase))
+                        self.partial_job = (self.phrase_id, bytes(phrase[-PARTIAL_BYTES:] if self.kind == "conversacion" else phrase))
                         last_partial = time.time()
         if phrase is not None and not self.cancel.is_set() and speech_frames >= 8 and not (self.kind == "conversacion" and self.cmd_done):
             self.finalize(phrase, speech_frames * FRAME_S, silence_frames * FRAME_S)

@@ -532,6 +532,20 @@ def parse(text, s=None, wake=True, custom_ok=True, fix=True):
             return I("mkdir", f"Crear la carpeta «{name}»" + (f" en {PLACES[where] or 'tu carpeta personal'}" if where else ""),
                      name=name, where=PLACES.get(where, ""), path=(where + "/" if where in PLACES and PLACES[where] else "~/") + name)
 
+    # --- crear un archivo vacío: «crea un archivo de texto llamado notas en documentos»
+    m = re.fullmatch(r"(?:crea(?:me)?|crear|haz(?:me)?|hacer|genera|anade|agrega)\s+(?:un\s+)?(?:nuevo\s+)?(?:archivo|fichero|documento)(?:\s+(?:de texto|vacio|en blanco|nuevo))*"
+                     r"(?:\s+(?:llamado|que se llame|que se llama|con (?:el )?nombre(?: de)?|de nombre|titulado))?\s+(.+?)"
+                     r"(?:\s+(?:en|dentro de|dentro)\s+(?:la carpeta\s+(?:de\s+)?)?(?:el |la |mi |mis |tu |los |las )?(" + "|".join(sorted(PLACES, key=len, reverse=True)) + r"))?", t)
+    if m and not re.match(r"(?:en|dentro|con|de|que|llamado)\b", m.group(1)) and m.group(1) not in ("nuevo", "vacio", "en blanco", "de texto"):
+        raw_name = re.sub(r"[/\\]+", " ", q(m, 1)).strip(" .,;:¿?¡!\"'«»“”")[:80].strip()
+        name, ext = file_query(raw_name)
+        name = re.sub(r"\s+", " ", name).strip()
+        if name:
+            name = name if "." in name.strip(".") else f"{name}.{ext or 'txt'}"
+            where = m.group(2) or ""
+            return I("mkfile", f"Crear el archivo «{name}»" + (f" en {PLACES[where] or 'tu carpeta personal'}" if where else ""),
+                     name=name, where=PLACES.get(where, ""), path=(where + "/" if where in PLACES and PLACES[where] else "~/") + name)
+
     # --- el navegador con una página: «abre el navegador en YouTube», «abre Chrome y ve a github.com»
     m = re.fullmatch(r"(?:(?:abre(?:me)?|abrir|lanza|inicia|arranca|ve a|ir a|entra en|llevame a)\s+)?(?:el |mi )?"
                      r"(?:navegador|google chrome|chrome|firefox|brave|chromium|internet)\s+(en|con|y ve a|y abre|y entra en|e ir a|y busca|y buscame)\s+(.+)", t)
@@ -917,8 +931,8 @@ def plan_of(it):
         return {"hf-ai": [{"type": "open", "value": it["value"]}]}
     if k == "launch":
         return {"hf-ai": [{"type": "launch", "app": it["app"]}]}
-    if k == "mkdir":
-        return {"hf-ai": [{"type": "mkdir", "path": it["path"]}]}
+    if k in ("mkdir", "mkfile"):
+        return {"hf-ai": [{"type": k, "path": it["path"]}]}
     if k == "url":
         return {"open": open_url(it["url"], dry=True)}
     if k == "play":
@@ -1008,8 +1022,8 @@ def execute(it, s=None, no_ai=False):
             return {"ok": True, "msg": "Abrí " + it["guess_url"].split("//", 1)[1], "url": it["guess_url"]}
         return r
     r = hf_ai(plan_of(it)["hf-ai"])
-    if k == "mkdir" and r["ok"] and r["msg"] == "Hecho":
-        r["msg"] = f"Listo, creé la carpeta {it['name']}" + (f" en {it['where']}" if it["where"] else " en tu carpeta personal")
+    if k in ("mkdir", "mkfile") and r["ok"] and r["msg"] == "Hecho":
+        r["msg"] = f"Listo, creé {'la carpeta' if k == 'mkdir' else 'el archivo'} {it['name']}" + (f" en {it['where']}" if it["where"] else " en tu carpeta personal")
     return r
 
 def _launch_cmd(key, s):
@@ -1038,7 +1052,7 @@ SELFTEST = [
     ("Encuentra el archivo presupuesto", "findfile"), ("Busca los archivos de fotos de la boda", "findfile"),
     ("Lee el archivo notas.md", "readfile"), ("Enséñame el contenido de todo.txt", "readfile"),
     ("Léeme el archivo de la lista de la compra", "readfile"), ("Muéstrame lo que pone en config.json", "readfile"),
-    ("Crea una carpeta llamada Pruebas en el escritorio", "mkdir"), ("Haz una carpeta Facturas en documentos", "mkdir"),
+    ("Crea una carpeta llamada Pruebas en el escritorio", "mkdir"), ("Crea un archivo de texto llamado notas en documentos", "mkfile"), ("Haz una carpeta Facturas en documentos", "mkdir"),
     ("Abre el navegador en YouTube", "url"), ("Abre el navegador y ve a github.com", "url"), ("Abre google punto com", "url"),
     ("Abre YouTube", "url"), ("Abre Firefox", "launch"), ("Sube el volumen", "volume"),
     ("Busca recetas de paella", "url"), ("Pon Bohemian Rhapsody en YouTube", "play"), ("¿Qué tal estás?", "unknown"),
@@ -1154,7 +1168,7 @@ INTENT_DOC = [
     ["Volumen y brillo", "«sube/baja el volumen» · «volumen al 40 %» · «silencia» · «activa el sonido» · «sube/baja el brillo» · «brillo al 70»"],
     ["Navegador", "«abre <web>» · «abre el navegador en <web>» · «busca <algo> (en Google/Wikipedia/YouTube)» · «nueva pestaña» · «cierra la pestaña» · «atrás» · «adelante» · «recarga» · «baja/sube» · «busca <x> en la página»"],
     ["Escritorio", "«abre <app>» · «abre los ajustes» · «captura de pantalla» · «bloquea» · «no molestar» · «escritorio 3» · «cierra/maximiza la ventana» · «fondo siguiente» · «modo oscuro» · «temporizador de 10 minutos» · «cafeína» · «silencia el micro»"],
-    ["Archivos", "«crea una carpeta llamada <x> en el escritorio (documentos, descargas…)» · «busca el archivo <x>» · «dónde está <x>»: lo busca en Spotlight · «lee <archivo>» · «enséñame el contenido de <x>»: lo abre en una ventana para leerlo (solo texto, hasta 2 MB)"],
+    ["Archivos", "«crea una carpeta llamada <x> en el escritorio (documentos, descargas…)» · «crea un archivo llamado <x> en documentos» · «busca el archivo <x>» · «dónde está <x>»: lo busca en Spotlight · «lee <archivo>» · «enséñame el contenido de <x>»: lo abre en una ventana para leerlo (solo texto, hasta 2 MB)"],
     ["Tareas y preguntas", "«recuérdame <algo> (mañana)» · «añade una tarea <algo>» · «qué hora es» · «qué día es hoy»"],
     ["Energía", "«apaga / reinicia / suspende el equipo» · «cierra sesión»: abre el menú con esa opción marcada; se confirma con Intro"],
     ["Tuyas", "las órdenes propias y las palabras que añadas abajo van antes que todas estas"],

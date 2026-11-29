@@ -3,6 +3,23 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.42.0] — 2026-11-29
+
+### Novedades
+- **«Crea un archivo llamado notas en documentos»** (también «lista de compras punto md»): crea un archivo vacío con la misma
+  seguridad que las carpetas (solo en tu carpeta personal, nada oculto, no pisa uno existente). Sin extensión pone `.txt`.
+  Al deshacer, si ya escribiste algo en él, no lo borra. El asistente tiene la acción `mkfile`.
+
+### Mejoras
+- **Turnos muy largos más ligeros**: lo provisional de la conversación solo mira los últimos 25 s del turno (antes
+  re-transcribía todo el audio cada vez). Probado con un turno de 49 s: el texto final sale entero.
+- Probado de punta a punta en la sesión anidada (voz → `hf-voice turn` → carpeta y navegador reales, y un turno de charla con
+  Emma).
+
+### Correcciones
+- El inicio del turno ya no se pierde con la calibración del ruido: se calibra en los primeros 0,2 s y el pre-rollo sube a
+  0,42 s (la primera palabra, «Mira,», se perdía si hablabas nada más abrirse el micrófono).
+
 ## [0.41.0] — 2026-11-29
 
 ### Novedades
