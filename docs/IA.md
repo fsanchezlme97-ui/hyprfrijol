@@ -288,7 +288,9 @@ por defecto: avisos urgentes y el saludo con lo pendiente del día).
 El **dictado nunca usa IA** (la antigua limpieza `dictationAI` se retiró; `hf-migrate --retired-only` quita la clave con
 copia en `settings.json.antes-sin-ia-dictado`). Las órdenes de voz («Distro, …» al dictar, o dentro de la conversación) las entiende
 `scripts/hf-voice`: primero las órdenes propias (`voiceCommands`) y los sinónimos (`voiceAliases`), luego las de serie
-(con **buscar archivo**, que abre Spotlight en `/`, y **leer archivo**, que lo abre en kitty con `bat`). Si nada
+(con **buscar archivo**, que abre Spotlight en `/`, **leer archivo**, que lo abre en kitty con `bat`, **crear una carpeta**
+(«crea una carpeta llamada X en el escritorio»; solo dentro de tu carpeta personal, sin pisar nada y con deshacer; la acción
+`mkdir` de `hf-ai` sirve igual al asistente) y **el navegador con una página** («abre el navegador en YouTube»)). Si nada
 encaja, una **IA local** (Ollama, nunca la nube) elige entre las órdenes conocidas: devuelve `{"orden", "valor"}` con
 salida JSON limitada, la orden pasa otra vez por las reglas y nunca escribe un comando suyo (`voiceLocalAI`,
 `voiceLocalModel`). Si tampoco, la frase va escrita al panel (`qs ipc call sidepanel ask`) si `voiceAiFallback` está

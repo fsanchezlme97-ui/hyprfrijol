@@ -3,6 +3,33 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.41.0] — 2026-11-29
+
+### Novedades
+- **«Crea una carpeta llamada X en el escritorio»** (o en Documentos, Descargas, Imágenes, Música, Vídeos o tu carpeta personal)
+  por voz y en la conversación: se hace al momento, Emma dice dónde la creó y se puede deshacer. Solo crea dentro de tu carpeta
+  personal, nunca en carpetas ocultas ni de claves, y no pisa un archivo. El asistente tiene la misma acción (`mkdir`) para
+  frases más largas («crea una carpeta Facturas dentro de documentos y ábrela»).
+- **«Abre el navegador en YouTube»**, «con la página de Wikipedia», «y ve a github.com», «y busca recetas de arroz»: antes se
+  perdía; ahora abre la web (o la busca en Google si no es una conocida).
+
+### Correcciones
+- **La voz decía «Hecho» sin haber hecho nada** cuando una orden no se podía validar (una app que no existe, por ejemplo): hf-ai
+  devolvía igualmente un «deshacer» vacío. Ahora dice que no pudo, y si lo que pediste no era una app («abre una carpeta
+  nueva») se lo pasa a Emma.
+- «Abre google.com» abría una dirección inventada (`googlecom.com`): el punto de la dirección se perdía.
+- **«Callar a Emma» dejaba la conversación colgada** si solo sonaba la primera frase y la respuesta ya había acabado, y el botón
+  de parar no cortaba el resto de la respuesta; ahora corta todo y vuelve a escuchar. Una frase leída antes ya no se repite si
+  la respuesta final cambia de principio.
+- **Un aviso (temporizador, batería…) mientras hablas ya no tira tu turno**: solo pausa el micrófono si estás callado y no
+  acabas de hablar. Si el aviso acaba antes de que el micrófono termine de cancelarse, la conversación ya no se cierra sola.
+- **Ruido fuerte desde el primer instante** (−32 dB o más) ya no abre una frase fantasma de minutos: el primer 0,3 s solo
+  calibra el cuarto. Un micrófono con puerta de ruido (que da silencio digital entre palabras) vuelve a bajar el suelo.
+- **Bajar la voz a mitad de un turno largo ya no lo cierra**: el margen de silencio vuelve a 17 dB (con un tope de 16 dB sobre el
+  suelo del cuarto, para que en un cuarto callado un susurro siga contando como voz). Probado con una caída de 16 dB.
+- «Adiós» y «chao» muy cortos (desde 0,4 s) ya no se descartan como alucinación; con Vosk o Nemotron el turno tiene un tope de
+  60 s (0.40.3 lo había subido a 240 para todos); un turno que acaba en punto espera 0,9 s en vez de 0,8 s.
+
 ## [0.40.3] — 2026-11-29
 
 ### Correcciones

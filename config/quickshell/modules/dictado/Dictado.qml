@@ -40,6 +40,7 @@ Scope {
     property bool cmdOk: true
     property bool ready: false              // el modelo ya está cargado
     property bool speaking: false
+    property double speechOffAt: 0          // cuándo se calló la última vez (un aviso no interrumpe la transcripción de tu turno)
     property real endWait: 0                // 0..1: lo que falta de silencio para que Emma tome el turno (conversación)
     property real secs: 0
     property var levels: Array(12).fill(0)
@@ -88,7 +89,7 @@ Scope {
             levels = levels.slice(1).concat([j.v]);
             secs = j.t ?? secs;
             break;
-        case "speech": speaking = j.on; if (j.on) endWait = 0; break;
+        case "speech": speaking = j.on; if (j.on) endWait = 0; else speechOffAt = Date.now(); break;
         case "endwait": endWait = j.p ?? 0; break;
         case "partial": partial = j.text; break;
         case "phrase":
@@ -167,6 +168,7 @@ Scope {
     property bool pausing: false             // se cancela la escucha a propósito (suena un aviso): la conversación sigue
     function listen(): void {
         if (conv && Shell.aiSpeaking) { waitSpeak = true; convWatch.restart(); return; }   // convWatch: por si aiSpeaking se queda pegado
+        if (conv && pausing && proc.running) { listenSoon.restart(); return; }              // el aviso acabó antes de que hf-dictate terminara de cancelar
         if (conv && !proc.running && !Shell.locked) start("conversacion", null, false);
     }
     // lo que dijiste: despedida, orden conocida (hf-voice turn) o pregunta para Emma
@@ -210,7 +212,10 @@ Scope {
             if (root.conv && Shell.aiSpeaking) {
                 convWatch.stop();
                 // un aviso (temporizador, batería…) suena mientras escuchas: el micrófono lo oiría como tu turno
-                if (proc.running && root.phase === "rec") { root.pausing = true; root.waitSpeak = true; root.send("cancel"); }
+                // (no si estás hablando o acabas de callar: tu turno se está transcribiendo y se perdería)
+                if (proc.running && root.phase === "rec" && !root.speaking && root.endWait === 0 && Date.now() - root.speechOffAt > 4000) {
+                    root.pausing = true; root.waitSpeak = true; convWatch.restart(); root.send("cancel");
+                }
             }
             else if (root.waitSpeak) { root.waitSpeak = false; if (root.conv) listenSoon.restart(); }
         }
@@ -221,7 +226,7 @@ Scope {
     // termina. En la conversación, pulsar mientras escucha o piensa la termina.
     function voiceDo(what): void {
         if (what === "conversacion" || what === "comando") {
-            if (conv) { if (Shell.aiSpeaking) hush(); else convEnd("Conversación terminada"); return; }
+            if (conv) { if (Shell.aiSpeaking) shush(); else convEnd("Conversación terminada"); return; }
             if (Audio.micMuted) { Audio.toggleMic(); note("Micrófono activado"); return; }
             if (proc.running) { cancel(); return; }
             convStart();

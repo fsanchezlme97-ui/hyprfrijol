@@ -642,7 +642,8 @@ Item {
     function convSayFinal(full) {
         full = String(full ?? "").trim();
         if (convEarly === "") { convSay(full); return; }
-        const rest = full.startsWith(convEarly) ? full.slice(convEarly.length).trim() : full;
+        const at = full.indexOf(convEarly);
+        const rest = at >= 0 ? full.slice(at + convEarly.length).trim() : full;
         convEarly = "";
         if (sayEarly.running) { if (rest !== "") convRest = rest; else convFinalSeen = true; }
         else convSayNow(rest);
@@ -654,7 +655,12 @@ Item {
         target: Shell
         function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; root.convApplySay = false; root.convEarly = ""; root.convRest = null; root.convFinalSeen = false; } }
         // «Callar a Emma»: corta la respuesta que está pensando (Dictado.qml corta la voz); en conversación vuelve a escuchar
-        function onAiStop() { root.convEarly = ""; root.convRest = null; root.convFinalSeen = false; if (root.busy) { root.convReply = false; root.queued = null; root.stop(); if (Shell.convOn) Shell.convTurnDone(); } }
+        function onAiStop() {
+            const early = sayEarly.running;             // sonaba solo la primera frase y la respuesta ya había acabado: nadie más volvería a escuchar
+            root.convEarly = ""; root.convRest = null; root.convFinalSeen = false;
+            if (root.busy) { root.convReply = false; root.queued = null; root.stop(); if (Shell.convOn) Shell.convTurnDone(); }
+            else if (early && Shell.convOn) Shell.convTurnDone();
+        }
         function onConvAsk(text) {
             const p = root.plain(text).replace(/^(emma|oye|vale)\s+/, "").replace(/\s*por favor$/, "");
             const i = root.messages.length - 1, last = root.messages[i];
@@ -2154,6 +2160,7 @@ print(json.dumps(out[:300]))
                         if (!sendBtn.halt) { root.ask(input.text); return; }
                         if (root.busy) root.stop();
                         if (Shell.aiSpeaking) Quickshell.execDetached([Paths.script("hf-ai"), "speak", "--stop"]);
+                        if (Shell.convOn) Shell.aiStop();      // en la conversación también corta lo que falta por decir y vuelve a escuchar
                     }
                 }
             }

@@ -82,7 +82,7 @@ Imágenes: con visión (claude-code por stream-json, Gemini inline_data, OpenAI 
   "vision") se mandan reducidas a 1568 px (ImageMagick); si no, su texto por OCR. aiVision true/false lo fuerza.
 Pruebas sin gastar: aiProvider "mock" responde con la lista JSON de $HF_AI_MOCK o ~/.cache/hyprfrijol/ai-mock.json.
 """
-import json, os, re, shlex, signal, subprocess, sys, time, pathlib, shutil, urllib.request, urllib.error, urllib.parse
+import json, os, re, shlex, signal, subprocess, sys, time, pathlib, shutil, unicodedata, urllib.request, urllib.error, urllib.parse
 
 HOME = pathlib.Path.home()
 ROOT = pathlib.Path(os.environ.get("HF_ROOT") or pathlib.Path(__file__).resolve().parent.parent)
@@ -331,6 +331,8 @@ SCHEMA_DOC = """Acciones disponibles (lista JSON de objetos, se aplican en orden
 - {"type":"file","op":"reveal"|"open","path":"/ruta/absoluta"}   enseñar un archivo en su carpeta o abrirlo con su app
                                               (rutas de la consulta files; solo si te piden abrirlo o ir a él).
                                               «abre su carpeta» / «llévame a donde está» → "reveal" con la ruta del archivo
+- {"type":"mkdir","path":"~/Escritorio/Pruebas"}   crear una carpeta (siempre dentro de su carpeta personal; sin decir dónde: en ella.
+                                              Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos valen como primer tramo)
 - {"type":"run","command":"…"}               comando de terminal; el usuario debe confirmarlo antes
 Ejemplos del formato exacto (los ajustes SIEMPRE con "type":"set"; "quitar"/"desactivar" es false):
 «barra a la izquierda» → [{"type":"set","key":"barPos","value":"izquierda"}]
@@ -554,6 +556,52 @@ def find_files(query, ext=""):
     hits.sort(reverse=True)
     return [f"{x} · {time.strftime('%Y-%m-%d %H:%M', time.localtime(m))} · {human_size(n)}" for _, m, x, n in hits[:30]]
 
+USER_DIRS = {"escritorio": "DESKTOP", "desktop": "DESKTOP", "documentos": "DOCUMENTS", "documents": "DOCUMENTS",
+             "descargas": "DOWNLOAD", "downloads": "DOWNLOAD", "imagenes": "PICTURES", "fotos": "PICTURES", "pictures": "PICTURES",
+             "musica": "MUSIC", "music": "MUSIC", "videos": "VIDEOS"}
+
+def user_dir(name):
+    """La carpeta de usuario por su nombre hablado («escritorio», «documentos»…); None si no es una."""
+    key = USER_DIRS.get(re.sub(r"[^a-z]", "", unicodedata.normalize("NFD", str(name).lower()).encode("ascii", "ignore").decode()))
+    if not key:
+        return None
+    d = run(["xdg-user-dir", key]).strip() if shutil.which("xdg-user-dir") else ""
+    return d if d and pathlib.Path(d).is_dir() else None
+
+def mkdir_ok(path):
+    """La ruta absoluta de la carpeta a crear, o None: solo dentro de la carpeta personal, nada oculto ni de credenciales,
+    sin pisar un archivo. Si la carpeta ya existe vale igual (no hace nada)."""
+    path = str(path or "").strip()
+    if not path or len(path) > 300 or any(ord(c) < 32 for c in path):
+        return None
+    parts = [x for x in path.replace("\\", "/").split("/") if x not in ("", ".")]
+    if parts and parts[0] == "~":
+        parts = parts[1:]
+    base = HOME
+    if path.startswith("/"):
+        base = pathlib.Path("/")
+    elif parts and (d := user_dir(parts[0])):
+        base, parts = pathlib.Path(d), parts[1:]
+    if not parts and base == HOME:
+        return None
+    try:
+        rp = (base.joinpath(*parts)).resolve()
+        root = HOME.resolve()
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if root not in rp.parents:
+        return None
+    rel = rp.relative_to(root)
+    if any(part.startswith(".") for part in rel.parts) or FILE_SECRET.search(rp.name) \
+            or any(rel.as_posix() == d or rel.as_posix().startswith(d + "/") for d in FILE_DENY):
+        return None
+    for q in [rp, *rp.parents]:
+        if q.exists():
+            if not q.is_dir():
+                return None
+            break
+    return str(rp)
+
 def file_ok(path, op="reveal"):
     """La ruta real (sin enlaces) si se puede mostrar («reveal») o abrir con su app («open»); None si no.
     «open» nunca ejecuta: fuera los ejecutables y los lanzadores; esos solo se enseñan en su carpeta."""
@@ -631,6 +679,14 @@ def _selftest_files():
         assert label({"type": "file", "op": "reveal", "path": "/x/doc.pdf"}) == "Abrir la carpeta de doc.pdf"
         assert meta({"type": "file", "op": "open", "path": "/x/doc.pdf"})["confirm"] is True
         assert meta({"type": "file", "op": "reveal", "path": "/x/doc.pdf"})["confirm"] is False
+        assert mkdir_ok(str(h / "Nueva/sub")) == str((h / "Nueva/sub").resolve()) and mkdir_ok("Facturas") == str((h / "Facturas").resolve())
+        assert mkdir_ok("~/.ssh/x") is None and mkdir_ok("../fuera") is None and mkdir_ok("/etc/x") is None and mkdir_ok(str(h / "nota.txt")) is None
+        assert validate([{"type": "mkdir", "path": str(h / "a/b")}]) == [{"type": "mkdir", "path": str((h / "a/b").resolve())}]
+        assert validate([{"type": "mkdir", "path": "~/.config/zz"}]) == [] and label({"type": "mkdir", "path": "/x/Facturas"}) == "Crear la carpeta Facturas"
+        r = exec_action({"type": "mkdir", "path": str(h / "a/b")})
+        assert (h / "a/b").is_dir() and r == {"kind": "rmdir", "paths": [str((h / "a").resolve()), str((h / "a/b").resolve())]}, r
+        undo_record(r)
+        assert not (h / "a").exists()
         assert run_query({"type": "read_file", "path": str(h / ".ssh/id_ed25519")}, {}, {})[1].startswith("No puedo")
     finally:
         HOME = old
@@ -669,6 +725,8 @@ def label(a):
         return "Ventanas en " + {"mosaico": "mosaico", "desplazamiento": "desplazamiento (columnas)", "flotante": "modo clásico"}.get(v, str(v))
     if t == "url":
         return "Abrir " + re.sub(r"^https?://(www\.)?", "", str(v))[:40]
+    if t == "mkdir":
+        return "Crear la carpeta " + pathlib.Path(str(a.get("path") or "")).name
     if t == "file":
         name = pathlib.Path(str(a.get("path") or "")).name
         if a.get("op") == "reveal":
@@ -797,7 +855,7 @@ def preview(a, s=None):
             return a.get("desktop") or ""
         if t == "url":
             return str(a.get("value"))[:80]
-        if t == "file":
+        if t == "file" or t == "mkdir":
             return str(a.get("path") or "").replace(str(HOME), "~", 1)[:120]
     except Exception:
         return ""
@@ -923,6 +981,9 @@ def validate(actions):
                     ok.append({"type": "url", "value": w})
             elif t == "url" and isinstance(a.get("value"), str) and re.match(r"^https?://\S+$", a["value"]):
                 ok.append(a)
+            elif t == "mkdir":
+                if (rp := mkdir_ok(a.get("path"))):
+                    ok.append({"type": "mkdir", "path": rp})
             elif t == "file" and a.get("op") in ("reveal", "open", None):
                 if a.get("op") is None:      # los modelos pequeños a veces no lo ponen: un archivo se abre, una carpeta se enseña
                     a["op"] = "reveal" if os.path.isdir(os.path.expanduser(str(a.get("path") or ""))) else "open"
@@ -1514,6 +1575,13 @@ def exec_action(a):
         return {"kind": "winmode", "mode": prev} if prev in ("mosaico", "desplazamiento", "flotante") else None
     elif t == "url":
         subprocess.Popen(["xdg-open", v], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif t == "mkdir":
+        rp = pathlib.Path(a["path"])
+        if rp.is_dir():
+            return {"kind": "result", "msg": f"La carpeta {rp.name} ya existe"}
+        made = [q for q in reversed([rp, *rp.parents]) if not q.exists() and HOME.resolve() in q.parents]
+        rp.mkdir(parents=True, exist_ok=True)
+        return {"kind": "rmdir", "paths": [str(q) for q in made]}
     elif t == "file":
         rp = pathlib.Path(a["path"])
         # una carpeta se abre ella misma; un archivo, su carpeta con él seleccionado
@@ -1689,11 +1757,19 @@ def undo_record(r):
         script_json("hf-download", r["op"], r["id"])
     elif k == "rmfile" and r.get("path"):
         pathlib.Path(r["path"]).unlink(missing_ok=True)
+    elif k == "rmdir":
+        for q in reversed(r.get("paths") or []):
+            try:
+                os.rmdir(q)                   # solo si sigue vacía: lo que se guardó dentro no se pierde
+            except OSError:
+                pass
 
 def do_apply(actions, record=True):
     if not allowed()[0]:
         return {"error": "Controlar el shell está desactivado en Ajustes › IA", "undo": None, "labels": []}
     actions = [a for a in validate(actions) if a.get("type") != "run" and not a.get("choices")]
+    if not actions:
+        return {"error": "No hay nada que pueda hacer con eso (¿existe esa app o ventana?)", "undo": None, "labels": []}
     before = snapshot() if record else None
     # los ajustes van juntos (un solo hf-apply); el resto, en el orden del plan
     changes = {a["key"]: a["value"] for a in actions if a["type"] == "set"}
