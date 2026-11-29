@@ -1317,7 +1317,7 @@ class Session:
         # se la pasa a Emma (o hace la orden si hf-voice turn la conoce). Pausas algo más largas: se piensa al hablar
         self.oneshot = kind in ("comando", "conversacion")
         if kind == "conversacion":
-            self.maxsec = 40.0
+            self.maxsec = 240.0                    # un turno largo (contarle algo) no se corta: cuatro minutos
             self.pause = max(self.pause, 1.1)
             self.s = dict(self.s, dictationPauseMs=int(self.pause * 1000))     # Nemotron (eou) y Vosk puro cierran la frase por su cuenta
             if (self.s.get("dictationLang") or "es+en") == "es+en":
@@ -1885,7 +1885,7 @@ class Session:
                 w = round(min(1.0, silence_frames * FRAME_S / pause), 1) if silence_frames * FRAME_S >= 0.25 else 0.0
                 if w != last_endw:
                     last_endw = w; emit("endwait", p=w)
-            force = plen >= 20.0
+            force = plen >= (150.0 if self.kind == "conversacion" else 20.0)   # al cortar, en la conversación el turno acaba ahí
             if end or force:
                 cut = len(phrase) - max(0, silence_frames - 7) * FRAME * 2 if end else len(phrase)
                 queued = self.finalize(phrase[:cut], speech_frames * FRAME_S, silence_frames * FRAME_S)

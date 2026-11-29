@@ -3,6 +3,13 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.40.3] — 2026-11-29
+
+### Correcciones
+- **Un turno muy largo en la conversación se cortaba**: la frase se partía a los 20 s de voz y la grabación a los 40 s, y Emma
+  contestaba solo a lo primero. Ahora aguanta hasta 150 s de voz seguidos y 4 minutos de turno. Probado con una intervención de
+  55 s (904 caracteres): llega entera y Emma la recibe ~2,7 s después de callarte.
+
 ## [0.40.2] — 2026-11-29
 
 ### Correcciones
