@@ -3,6 +3,14 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.39.2] — 2026-11-28
+
+### Correcciones
+- **Fin de turno con ruido de fondo constante** (ventilador, habitación ruidosa, ~-38 dBFS): el turno de conversación se cerraba a
+  los ~5 s de callarte (o al acabar el audio) porque el ruido contaba como voz. Ahora se mide con el nivel suavizado y un listón
+  a 14 dB por debajo de tu voz, que casi no baja al callarte: cierra en ~1,5 s como sin ruido. Comprobado con 7 audios de 3 voces
+  (preguntas, frases largas, frase en el aire, con ruido y con voz baja) y 2 repeticiones por motor: sin ninguna frase cortada.
+
 ## [0.39.1] — 2026-11-28
 
 ### Correcciones (revisión del dictado y la conversación)

@@ -1725,6 +1725,7 @@ class Session:
         phrase = None                             # bytearray de la frase en curso
         speech_frames = silence_frames = 0
         last_endw = 0.0
+        db_s = -80.0                              # nivel suavizado de la frase en curso (fin de turno en la conversación)
         speech_ref = -80.0                        # nivel de voz de la frase en curso (baja despacio): ruido que sube no la alarga
         last_voice_t = time.time()
         last_partial = 0.0
@@ -1818,7 +1819,7 @@ class Session:
                 if on_count >= 3:
                     phrase = bytearray(b"".join(pre)); pre.clear()
                     speech_frames, silence_frames = on_count, 0
-                    speech_ref = db
+                    speech_ref = db_s = db
                     self.phrase_id += 1
                     last_partial = time.time()
                     emit("speech", on=True)
@@ -1837,11 +1838,13 @@ class Session:
                     self.ptext = (self.phrase_id, pt)
                     emit("partial", text=pt)
                     self.show(self.phrase_id, pt)
-            speech_ref = speech_ref + 0.03 * (db - speech_ref) if db > speech_ref else speech_ref - 0.08   # ataque lento: un golpe suelto no sube el listón
+            speech_ref = speech_ref + 0.03 * (db - speech_ref) if db > speech_ref else speech_ref - 0.02   # ataque lento (un golpe suelto no sube el listón) y caída aún más lenta (un ruido constante no se cuela al callarte)
             # conversación: con ruido de fondo que sube (música, ventilador) la frase no se alargaba nunca; cuenta como silencio
-            # lo que queda 18 dB por debajo de tu voz
-            thr_end = max(thr_off, speech_ref - 18) if self.kind == "conversacion" else thr_off
-            if db > thr_end:
+            # lo que queda 14 dB por debajo de tu voz
+            # además se mide el nivel suavizado (unas 5 tramas): los picos sueltos de un ruido constante no reinician el silencio
+            db_s = db_s * 0.7 + db * 0.3 if self.kind == "conversacion" else db
+            thr_end = max(thr_off, speech_ref - 14) if self.kind == "conversacion" else thr_off
+            if db_s > thr_end:
                 speech_frames += 1; silence_frames = 0
                 last_voice_t = time.time()
             else:
