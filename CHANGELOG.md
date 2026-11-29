@@ -1,5 +1,15 @@
 # Cambios de hyprQ
 
+## [0.44.0] — 2026-11-29
+
+### Cambios
+- **HyprFFiles pasa a llamarse FilesQ** (gestor de archivos aparte, repo `fsanchezlme97-ui/filesq`). Cambia su comando
+  (`filesq`) y su identificador (`io.github.filesq`): hyprQ lo reconoce con el nombre nuevo en Ajustes › Apps, en
+  Predeterminadas, en las ventanas flotantes y en el perfil público.
+- `hq-migrate` actualiza tus ajustes, la geometría de ventanas y los favoritos de Spotlight que usaban el nombre de
+  antes (copia de los ajustes en `settings.json.antes-de-filesq`); `hq-apply` lo lanza solo. Se puede repetir.
+- El ajuste `fileManager: "hyprffiles"` de antes sigue valiendo y se traduce a `filesq`.
+
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 

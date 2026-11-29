@@ -22,6 +22,7 @@
 #      settings.json.antes-de-helpert).
 #      «Helpert» → «Harper» (0.10.28), igual (copia en settings.json.antes-de-harper).
 #      «Harper» → «Emma» (0.29.0), igual (copia en settings.json.antes-de-emma).
+#      HyprFFiles → FilesQ (0.44.0): ids y ajuste del gestor de archivos (copia en settings.json.antes-de-filesq).
 #      Estos cambios de nombre por valor (y «Frijol» → «Distro») se hacen UNA sola vez: luego queda la marca
 #      ~/.local/state/hyprq/migrated-nombres y, si vuelves a escribir uno de esos nombres, se respeta.
 #      Barra simplificada (0.28.0): barMode fija/flotante + barLayout, barHeight 32/34/36, «inteligente» → «retraer»,
@@ -474,6 +475,21 @@ rename_from_hyprfrijol() {
   return 0
 }
 
+# ---------- Cambio de nombre: HyprFFiles → FilesQ (0.44.0) ----------
+# El gestor de archivos pasó de io.github.hyprffiles / «hyprffiles» a io.github.filesq / «filesq»: se actualizan los ajustes,
+# la geometría de ventanas y los favoritos de Spotlight que usaban el nombre de antes (copia del ajuste en .antes-de-filesq).
+rename_hyprffiles() {
+  local f cfg="$HOME/.config/$NEW" st="$HOME/.local/state/$NEW"
+  for f in "$cfg"/settings.json "$cfg"/local.lua "$cfg"/perfil.json "$st"/float-geometry.json "$st"/spotlight-usage.json; do
+    [ -f "$f" ] && grep -qsE 'io\.github\.hyprffiles|"fileManager": *"hyprffiles"' "$f" || continue
+    say "FilesQ: nombre de antes en $f"
+    case "$f" in "$cfg"/*) run cp -n "$f" "$f.antes-de-filesq" ;; esac
+    run sed -i -E -e 's#io\.github\.hyprffiles#io.github.filesq#g' -e 's#("fileManager": *)"hyprffiles"#\1"filesq"#' "$f"
+  done
+  return 0
+}
+
 rename_from_hyprfrijol
+rename_hyprffiles
 retire_features
 say "Limpieza lista$([ "$DRY" = 1 ] && echo ' (dry-run: no se ha cambiado nada)')."
