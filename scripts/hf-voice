@@ -1028,8 +1028,9 @@ def execute(it, s=None, no_ai=False):
 
 def _launch_cmd(key, s):
     cmd = s.get(key) or ""
-    if not cmd:
-        return {"ok": False, "msg": "No hay una app elegida para eso en Ajustes"}
+    if not cmd:       # sin app elegida aquí: la predeterminada del sistema (Ajustes › Apps predeterminadas)
+        app = "navegador" if key == "browser" else re.sub(r"\.desktop$", "", run(["xdg-mime", "query", "default", "text/plain"]).stdout.strip())
+        return hf_ai([{"type": "launch", "app": app}]) if app else {"ok": False, "msg": "No hay una app predeterminada para eso"}
     r = run([str(ROOT / "scripts/hf-launch"), cmd], timeout=6)
     return {"ok": r.returncode == 0, "msg": "Hecho" if r.returncode == 0 else "No pude abrirla"}
 

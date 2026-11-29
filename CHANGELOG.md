@@ -3,6 +3,14 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.42.1] — 2026-11-29
+
+### Correcciones
+- **«Abre el navegador» por voz decía «No hay una app elegida para eso en Ajustes»** cuando no había una app fijada en los
+  ajustes. Ahora abre el navegador predeterminado del sistema (Ajustes › Apps predeterminadas), y «abre el editor de texto» el
+  editor predeterminado de los archivos de texto. «Abre el navegador en YouTube» y las demás ya abrían las webs con el
+  predeterminado.
+
 ## [0.42.0] — 2026-11-29
 
 ### Novedades
