@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.43.0",
+ "hyprq": "v0.44.0",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-29 15:52",
+ "saved": "2026-11-29 16:06",
  "services": [
   "ufw",
   "cups.socket",
@@ -241,7 +241,7 @@
   "dimInactive": true,
   "disableWhileTyping": true,
   "dockApps": [
-   "io.github.hyprffiles",
+   "io.github.filesq",
    "google-chrome",
    "kitty",
    "org.gnome.TextEditor",
@@ -253,7 +253,7 @@
   "dockOnTop": false,
   "dockPos": "izquierda",
   "estilo": "math",
-  "fileManager": "hyprffiles",
+  "fileManager": "filesq",
   "floatApps": [
    "org.kde.elisa",
    "vlc"

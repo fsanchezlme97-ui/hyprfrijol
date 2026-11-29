@@ -12,7 +12,7 @@ CHANGELOG.
 ### Renovación de la interfaz, por etapas
 
 Hecho: botón «mantener para borrar» (0.20.0), pastilla «Escuchando…» (0.21.0), widgets de calendario, próxima reunión y
-zonas horarias en el panel `Super + G` (0.22.0), fila de música en el centro de control (0.23.0) y barra
+zonas horarias en el panel `Super + G` (0.22.0), fila de música en el centro de control (0.23.0; quitada en 0.44.1) y barra
 simplificada (0.28.0: forma fija o flotante, disposición completa, archipiélago o isla, tres tamaños y «Retraer»; la isla
 dinámica y las formas «Muesca» y «Marco» de 0.24.0 a 0.27.3 se quitaron). Cada etapa sale como versión propia.
 
@@ -27,8 +27,8 @@ anterior); `lint`, `check` y documentación. Listón de reposo (2026-11-27, 0.23
       zonas horarias) y, si se quiere, el gráfico de contribuciones de GitHub (necesita red y un usuario público).
 - [ ] **Centro de notificaciones**: no se ha tocado. Ya agrupa por aplicación e historial; las referencias piden
       acciones rápidas y un aspecto más compacto.
-- [ ] **Interruptores en Ajustes** para lo nuevo de 0.20.0 a 0.23.0 (botón de mantener, pastilla de puntos, fila de
-      música): hoy sustituyen a lo anterior sin opción de volver.
+- [ ] **Interruptores en Ajustes** para lo nuevo de 0.20.0 a 0.22.0 (botón de mantener, pastilla de puntos): hoy
+      sustituyen a lo anterior sin opción de volver.
 - [ ] **Medir y probar en claro** lo de 0.20.0 a 0.23.0: solo se probó en oscuro y sin medir rendimiento aparte del reposo.
 - [ ] **Pulido final**: paletas y temas, accesibilidad, capturas del README y decidir qué se enciende de fábrica.
 

@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.44.1] — 2026-11-29
+
+### Cambios
+- El **centro de control** (notificaciones, ajustes rápidos y agenda) ya no muestra la fila del reproductor de música.
+  El reproductor sigue en la barra (la onda), en el widget `reproductor` y en la pantalla de bloqueo.
+
 ## [0.44.0] — 2026-11-29
 
 ### Cambios
