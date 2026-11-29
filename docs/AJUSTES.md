@@ -240,6 +240,7 @@ El dictado es local y **sin IA**. Las órdenes de voz que las reglas no entiende
 | `dictationModel` | `base` | modelo de whisper.cpp (`tiny` · `base` · `small` · `medium` · `turbo`) |
 |  |  | Medido el 2026-11-17 (RX 6600 XT, 14 s de voz; sin ruido / con ruido de fondo): turbo 4 % / 10 % de palabras mal, Parakeet 6 % / 17 %, Nemotron 6 % / 23 %, small 4 % / 25 %. Con turbo, el **híbrido** (Vosk en vivo y turbo corrige la frase) deja una orden corta escrita en ~3 s, Nemotron en ~1,4 s |
 | `dictationMode` | `ptt` | `ptt` (mantener) · `toggle` · `continuo` (para tras `dictationSilenceSec` s en silencio) |
+| `dictationConvEngine` | `whisper` | motor de la **conversación** con Emma cuando el motor es el híbrido: `whisper` (texto en vivo de whisper: más fiel y con puntuación, ~40 % de GPU mientras hablas) · `igual` (el mismo que el dictado). El dictado no cambia: con whisper no sale mejor y borra ~7 veces más texto en vivo |
 | `dictationPauseMs` | `600` | pausa que cierra una frase (Vosk: retardo del fin de frase; whisper: VAD) |
 | `dictationLang` / `dictationOutput` / `dictationPrompt` | `es` / `escribir` / `""` | idioma, cómo se entrega el texto (escribe · pega · copia) y vocabulario para whisper |
 | `dictationPunct` / `dictationLive` | `true` / `true` | puntuación y mayúsculas automáticas («coma», «punto y aparte»…) · texto provisional en la píldora |

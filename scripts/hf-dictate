@@ -1359,6 +1359,10 @@ class Session:
         e = engine(self.s)
         if not e:
             raise RuntimeError("Falta whisper.cpp: instálalo en Ajustes › Dictado")
+        # conversación: el texto en vivo de whisper es más fiel que el de Vosk y lleva puntuación (de ahí que detecte las
+        # preguntas y cierre antes); cuesta más GPU mientras hablas. Medido: 2 % de palabras mal en vivo frente a 16 %
+        if self.kind == "conversacion" and e == "hibrido" and self.s.get("dictationConvEngine", "whisper") != "igual":
+            e = "whisper.cpp"
         if e in ("vosk", "hibrido"):
             self.vosk = VoskEngine(self.s)
         elif e == "nemotron":                            # va por el camino de Vosk puro: reconoce según llega el audio

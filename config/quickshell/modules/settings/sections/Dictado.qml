@@ -427,6 +427,21 @@ ColumnLayout {
                     : "Automático: Nemotron si está instalado; si no Parakeet; si no, whisper si tienes su modelo; si no, Vosk."
             }
             LabeledRow {
+                label: "En conversación"
+                labelWidth: 110
+                visible: root.eng === "hibrido"
+                Seg {
+                    model: [["whisper", "whisper"], ["igual", "El de arriba"]]
+                    current: Settings.get("dictationConvEngine", "whisper") === "igual" ? "igual" : "whisper"
+                    onPicked: k => Settings.set("dictationConvEngine", k)
+                }
+            }
+            Txt {
+                visible: root.eng === "hibrido"
+                Layout.fillWidth: true; muted: true; size: 11; wrapMode: Text.WordWrap
+                text: "Con el híbrido, al conversar con Emma el texto en vivo sale de whisper: más fiel y con puntuación, y detecta mejor cuándo acabas de preguntar; usa más la GPU mientras hablas (~40 % frente a ~12 %). «El de arriba» deja el híbrido también en la conversación."
+            }
+            LabeledRow {
                 label: "Idioma"
                 labelWidth: 110
                 Dropdown {

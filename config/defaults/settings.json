@@ -299,6 +299,7 @@
   "dictationLang": "es+en",
   "dictationMode": "ptt",
   "dictationEngine": "auto",
+  "dictationConvEngine": "whisper",
   "dictationOutput": "escribir",
   "dictationPrompt": "",
   "dictationAiFix": "nunca",

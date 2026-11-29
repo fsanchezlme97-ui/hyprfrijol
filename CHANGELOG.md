@@ -3,6 +3,17 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.40.0] — 2026-11-28
+
+### Cambios
+- **Conversación con whisper en vivo:** con el motor híbrido, al conversar con Emma el texto en vivo ya sale de whisper (no de
+  Vosk) y el turno se cierra con él. Medido con 14 pasadas (7 audios, 3 voces, ruido y voz baja): palabras mal en vivo 2 % frente
+  a 16 %, texto con puntuación, y detecta preguntas (cierra «¿Qué hora es?» a ~1,05 s en vez de ~1,4 s). Coste: ~40 % de GPU
+  mientras hablas frente a ~12 %. Ajustes › Dictado › Motor › «En conversación» (`dictationConvEngine`): «whisper» (por
+  defecto) o «El de arriba» para dejar el híbrido también ahí.
+- **El dictado no cambia** (se probó con un dictado de 26 s): con whisper el texto final es igual de bueno pero borra ~7 veces más
+  texto en vivo y mantiene la GPU al 44 % todo el dictado (13 % con el híbrido), así que se queda con el híbrido.
+
 ## [0.39.2] — 2026-11-28
 
 ### Correcciones
