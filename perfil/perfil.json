@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprfrijol": "v0.40.0",
+ "hyprfrijol": "v0.40.1",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-28 19:50",
+ "saved": "2026-11-29 11:52",
  "services": [
   "ufw",
   "cups.socket",

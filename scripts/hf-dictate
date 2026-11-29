@@ -1281,6 +1281,14 @@ def file_pcm(path):
         raise RuntimeError("No pude leer el audio: " + r.stderr.decode(errors="replace").strip()[-160:])
     return r.stdout
 
+def next_floor(floor, db):
+    """Suelo de ruido de la VAD: baja deprisa y sube despacio. Antes solo subía con ruido a menos de 8 dB del suelo: en un
+    cuarto a −37 dB (suelo inicial −60) nunca aprendía, el ruido contaba como voz y el turno tardaba segundos en cerrarse."""
+    if db < -75:
+        return floor                            # silencio digital (los primeros tramos del micrófono): no es el ruido del cuarto
+    f = floor * 0.97 + db * 0.03 if db < floor + 8 else floor + 0.02 * (db - floor)
+    return min(max(f if db >= floor else db * 0.4 + floor * 0.6, -80.0), -32.0)
+
 def frame_db(b):
     a = array.array("h"); a.frombytes(b[: len(b) // 2 * 2])
     if not a:
@@ -1727,7 +1735,7 @@ class Session:
         t0 = tmax0 = time.time()
         ppid = os.getppid()
         live_end = self.src is None or self.live_pace     # se corta por silencio (y en pruebas a tiempo real)
-        floor = -60.0
+        floor = -45.0                             # baja en un momento en un cuarto callado y sube en uno ruidoso
         on_count = 0
         pre = collections.deque(maxlen=10)        # 300 ms antes de que empiece a hablar
         phrase = None                             # bytearray de la frase en curso
@@ -1779,8 +1787,7 @@ class Session:
                 # Vosk puro: todo el audio va al reconocedor, que da las palabras al momento y cierra las frases
                 voiced = db > (thr_off if vspeech else thr_on)
                 if not vspeech:
-                    floor = floor * 0.97 + db * 0.03 if db < floor + 8 else floor
-                    floor = min(max(floor if db >= floor else db * 0.4 + floor * 0.6, -80.0), -32.0)
+                    floor = next_floor(floor, db)
                 if voiced:
                     last_voice_t = time.time()
                     if not vspeech:
@@ -1820,8 +1827,7 @@ class Session:
                         break
                 continue
             if phrase is None:
-                floor = floor * 0.97 + db * 0.03 if db < floor + 8 else floor
-                floor = min(max(floor if db >= floor else db * 0.4 + floor * 0.6, -80.0), -32.0)
+                floor = next_floor(floor, db)
                 pre.append(fr)
                 on_count = on_count + 1 if db > thr_on else 0
                 if on_count >= 3:
@@ -1847,6 +1853,9 @@ class Session:
                     emit("partial", text=pt)
                     self.show(self.phrase_id, pt)
             speech_ref = speech_ref + 0.03 * (db - speech_ref) if db > speech_ref else speech_ref - 0.02   # ataque lento (un golpe suelto no sube el listón) y caída aún más lenta (un ruido constante no se cuela al callarte)
+            if db < speech_ref - 10:
+                floor = next_floor(floor, db)       # lo que queda muy por debajo de tu voz es el ruido del cuarto: si la frase abrió con él, el suelo lo aprende igual
+            thr_on = max(floor + 11, -50.0); thr_off = thr_on - 4
             # conversación: con ruido de fondo que sube (música, ventilador) la frase no se alargaba nunca; cuenta como silencio
             # lo que queda 14 dB por debajo de tu voz
             # además se mide el nivel suavizado (unas 5 tramas): los picos sueltos de un ruido constante no reinician el silencio

@@ -3,6 +3,16 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.40.2] — 2026-11-29
+
+### Correcciones
+- **El turno de la conversación no se cerraba con ruido en el cuarto** (y tardaba mucho en «procesar»): el umbral de «hay
+  voz» partía de un suelo de −60 dB y solo aprendía hacia abajo. Con el cuarto a −37 dB (medido en tu micrófono, con picos
+  de −21) el suelo no subía nunca, el ruido contaba como voz desde el primer segundo y el silencio que cierra el turno no
+  llegaba. Ahora el suelo parte de −45 dB, sube despacio con el ruido (también durante la frase, con lo que queda 10 dB por
+  debajo de tu voz) y no se deja engañar por los primeros tramos mudos del micrófono. Medido con tu ruido real mezclado con
+  voz: el turno se cierra ~0,9 s después de acabar (antes, entre 0,8 y 2,6 s tarde, o no cerraba). Sirve también para dictar.
+
 ## [0.40.1] — 2026-11-28
 
 ### Correcciones
