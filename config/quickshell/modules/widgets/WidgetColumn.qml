@@ -21,8 +21,11 @@ ColumnLayout {
         { k: "reproductor", n: "Reproductor" }, { k: "red", n: "Red" },
         { k: "calendario", n: "Calendario" }, { k: "proxima", n: "Próxima reunión" }, { k: "zonas", n: "Zonas horarias" }
     ]
-    readonly property var keys: (Settings.get("widgets", ["clima", "impresora", "sistema"]) ?? []).filter(k => all.some(a => a.k === k))
-    function setKeys(l): void { Settings.set("widgets", l); }
+    // Ajuste que guarda la lista: "widgets" (Super + G) o "deskWidgetsList" (sobre el escritorio, DeskWidgets.qml)
+    property string settingKey: "widgets"
+    property var defaultKeys: ["clima", "impresora", "sistema"]
+    readonly property var keys: (Settings.get(settingKey, defaultKeys) ?? []).filter(k => all.some(a => a.k === k))
+    function setKeys(l): void { Settings.set(settingKey, l); }
     function move(k: string, d: int): void {
         const l = keys.slice(), i = l.indexOf(k), j = i + d;
         if (j < 0 || j >= l.length) return;

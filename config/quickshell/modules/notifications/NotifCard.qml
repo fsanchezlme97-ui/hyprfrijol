@@ -20,12 +20,13 @@ Item {
     property bool showApp: true           // «App · resumen» (en un grupo con cabecera basta el resumen)
     signal stackToggled()
     readonly property bool toast: mode === "toast"
+    readonly property bool compact: !toast && Settings.get("notifCompact", false)   // fila más baja: el texto en una línea y sin imagen
     readonly property bool critical: Notifs.isCritical(n)
     readonly property var extraActions: (n?.actions ?? []).filter(a => a.identifier !== "default" && a.identifier !== "inline-reply")
     readonly property bool hovered: hover.hovered || drag.active
     readonly property string preview: Notifs.previewOf(n)
     readonly property real ghost: stack <= 0 ? 0 : stack === 1 ? 6 : 11
-    implicitHeight: col.implicitHeight + (toast ? 20 : 14) + ghost
+    implicitHeight: col.implicitHeight + (toast ? 20 : compact ? 8 : 14) + ghost
 
     HoverHandler { id: hover }
 
@@ -98,8 +99,8 @@ Item {
             anchors { left: parent.left; right: parent.right; top: parent.top }
             anchors.leftMargin: root.toast ? 12 : 8
             anchors.rightMargin: root.toast ? 12 : 8
-            anchors.topMargin: root.toast ? 12 : 8
-            spacing: root.toast ? 8 : 4
+            anchors.topMargin: root.toast ? 12 : root.compact ? 4 : 8
+            spacing: root.toast ? 8 : root.compact ? 2 : 4
 
             RowLayout {
                 Layout.fillWidth: true
@@ -158,11 +159,24 @@ Item {
                         textFormat: Text.StyledText
                         muted: true
                         wrapMode: Text.Wrap
-                        maximumLineCount: root.toast ? 4 : 2
+                        maximumLineCount: root.toast ? 4 : root.compact ? 1 : 2
                         size: root.toast ? 12.5 : 11.5
                         lineHeight: 1.15
                         onLinkActivated: l => { if (/^(https?|mailto):/i.test(l)) Qt.openUrlExternally(l); }
                     }
+                }
+                IconBtn {   // acción rápida: esa app deja de salir como emergente
+                    Layout.alignment: Qt.AlignTop
+                    visible: !root.toast && Notifs.keyOf(root.n) !== ""
+                    opacity: hover.hovered ? 1 : 0
+                    implicitWidth: 22
+                    implicitHeight: 22
+                    radius: Theme.r(5)
+                    icon: "bell_off"
+                    iconSize: 12
+                    fg: Theme.tv
+                    tooltip: "No mostrar más avisos emergentes de " + Notifs.appOf(root.n)
+                    onClicked: Notifs.muteApp(root.n)
                 }
                 IconBtn {
                     Layout.alignment: Qt.AlignTop
@@ -179,7 +193,7 @@ Item {
             }
             // Imagen de contenido
             Rectangle {
-                visible: root.preview !== "" && pv.status === Image.Ready
+                visible: !root.compact && root.preview !== "" && pv.status === Image.Ready
                 Layout.fillWidth: true
                 Layout.leftMargin: root.toast ? 38 : 30
                 Layout.preferredHeight: visible ? Math.min(120, Math.max(60, width * pv.implicitHeight / Math.max(1, pv.implicitWidth))) : 0

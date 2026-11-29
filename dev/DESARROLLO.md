@@ -141,7 +141,7 @@ está desactualizado.
   Hugging Face (`HF_HOME`…) no son nuestras.
 - **Cambio de nombre (0.43.0, hyprfrijol → hyprq)**: `scripts/hf-*` son alias finos de los `hq-*` para que los enlaces viejos de
   `~/.local/bin`, la entrada de sesión del sistema (que llama a `hf-session`) y un `hf-update` anterior sigan funcionando;
-  se quitarán en una versión futura. `hq-migrate` (`rename_from_hyprfrijol`) mueve `~/.config`, `~/.local/state`,
+  se quitarán en la **0.50.0** (antes, quien instaló con la 0.42 o anterior debe haber pasado por `./install.sh`, que cambia la entrada de sesión del sistema; `hq-doctor` avisa si sigue la de antes). `hq-migrate` (`rename_from_hyprfrijol`) mueve `~/.config`, `~/.local/state`,
   `~/.local/share` y `~/.cache` de `hyprfrijol` a `hyprq` dejando un enlace con el nombre de antes.
 - `scripts/hq-migrate [--dry-run]` limpia lo que dejaron funciones y ajustes retirados (los perfiles de actividad:
   estado en `~/.local/state/hyprq/`, claves de settings.json con copia `.antes-sin-perfiles`, y más; ver su

@@ -406,7 +406,7 @@ Scope {
                 }
                 // medidor de tu voz: barras redondeadas simétricas, una por muestra (como la onda de la barra)
                 Row {
-                    visible: (root.phase === "rec" && root.cmdText === "") || win.emmaTalks
+                    visible: Settings.get("dictationMeter", true) && ((root.phase === "rec" && root.cmdText === "") || win.emmaTalks)
                     spacing: 2.5
                     Layout.alignment: Qt.AlignVCenter
                     Repeater {

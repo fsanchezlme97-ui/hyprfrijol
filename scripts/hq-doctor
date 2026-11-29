@@ -308,6 +308,8 @@ if [ -f "$SF" ]; then
   ex="$(sed -n 's/^Exec=//p' "$SF" | awk '{print $1}')"
   [ -x "$ex" ] && add ok "Entrada de sesión" "$(basename "$SF") → $ex" || add error "Entrada de sesión" "hyprq.desktop ejecuta $ex, que no existe (./install.sh)"
 else add info "Entrada de sesión" "no hay hyprq.desktop (arranque con hq-session desde una TTY)"; fi
+ls /usr/share/wayland-sessions/hyprfrijol*.desktop >/dev/null 2>&1 \
+  && add warn "Entrada de sesión" "queda la de antes (hyprfrijol*.desktop, llama a hf-session): ./install.sh la cambia; los alias hf-* se quitan en la 0.50.0"
 [ -f /usr/share/wayland-sessions/hyprq-seguro.desktop ] && add ok "Modo seguro" "entrada «hyprQ (modo seguro)» en el login" \
   || add info "Modo seguro" "sin entrada en el login (./install.sh la crea; también: hq-session --safe desde una TTY)"
 if grep -qs hyprland-greeter /etc/greetd/config.toml; then

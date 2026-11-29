@@ -498,6 +498,7 @@ ColumnLayout {
                 text: "Esta es la única opción del dictado que usa IA; todo lo demás se procesa en tu equipo."
             }
             SwRow { label: "Puntuación y mayúsculas automáticas"; sub: "comas, puntos y mayúscula al empezar frase; di «nueva línea» o «punto y aparte»"; key: "dictationPunct"; def: true }
+            SwRow { label: "Medidor de voz en la píldora"; sub: "las barras que se mueven con tu voz mientras escuchas"; key: "dictationMeter"; def: true }
             SwRow { label: "Ver el texto mientras hablas"; sub: "lo provisional aparece en la píldora antes de escribirse"; key: "dictationLive"; def: true }
             LinkRow { label: "Cambiar el atajo"; value: "Dictado"; section: "teclado"; sectionLabel: "Teclado y atajos"; target: "Dictado" }
         }

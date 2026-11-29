@@ -39,6 +39,14 @@ Singleton {
     function appOf(n): string { return String(n?.appName || n?.desktopEntry || "Sistema").trim() || "Sistema"; }
     function keyOf(n): string { return String(n?.appName || n?.desktopEntry || "").trim().toLowerCase(); }
     function ruleOf(n) { return (Settings.get("notifyApps", ({})) ?? {})[keyOf(n)] ?? {}; }
+    // Acción rápida del centro: esa app deja de salir como emergente (sigue en Recientes e Historial; se revierte en Ajustes › Notificaciones)
+    function muteApp(n): void {
+        const k = keyOf(n);
+        if (!k) return;
+        const all = Object.assign({}, Settings.get("notifyApps", ({})) ?? {});
+        all[k] = Object.assign({}, all[k] ?? {}, { popups: false });
+        Settings.set("notifyApps", all);
+    }
     // ¿Puede salir como emergente? (no molestar y reglas por app)
     function canPopup(n): bool {
         if (isCritical(n)) return true;

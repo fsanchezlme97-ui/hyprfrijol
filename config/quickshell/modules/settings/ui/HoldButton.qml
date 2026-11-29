@@ -1,6 +1,7 @@
 // Botón para acciones destructivas: hay que mantenerlo pulsado (~0,8 s). Un relleno rojo avanza de izquierda a
 // derecha y, al llegar al final, emite confirmed(); soltar antes lo cancela. También con Enter o Espacio mantenidos.
-// Un clic corto enseña «Mantén pulsado»; con el puntero encima también.
+// Un clic corto enseña «Mantén pulsado»; con el puntero encima también. Con el ajuste holdToConfirm = false (Ajustes ›
+// Accesibilidad) basta un clic.
 //   HoldButton { text: "Borrar"; onConfirmed: … }
 import QtQuick
 import QtQuick.Effects
@@ -13,6 +14,7 @@ Rectangle {
     // enabled: el de Item
     property real h: 30
     property int holdMs: 800
+    readonly property bool hold: Settings.get("holdToConfirm", true)
     property real progress: 0
     property bool hintOn: false
     property double pressedAt: 0
@@ -20,6 +22,7 @@ Rectangle {
 
     function press() {
         if (!enabled || fill.running) return;
+        if (!hold) { confirmed(); return; }
         back.stop(); progress = 0; pressedAt = Date.now(); fill.start();
     }
     function release() {
@@ -62,7 +65,7 @@ Rectangle {
         Rectangle { width: parent.width * root.progress; height: parent.height; color: Qt.alpha(Theme.danger, 0.38) }
     }
     Txt { id: t; anchors.centerIn: parent; text: root.text; size: 12.5; weight: Font.Medium; color: Theme.danger }
-    HoverTip { shown: (ma.containsMouse && root.progress === 0) || root.hintOn; text: "Mantén pulsado" }
+    HoverTip { shown: root.hold && ((ma.containsMouse && root.progress === 0) || root.hintOn); text: "Mantén pulsado" }
     MouseArea {
         id: ma
         anchors.fill: parent

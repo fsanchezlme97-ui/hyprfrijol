@@ -164,6 +164,7 @@ RowLayout {
             }
             SwRow { label: "Sonido al recibir un aviso"; sub: "canberra-gtk-play · " + Settings.get("notifySoundName", "message-new-instant"); key: "notifySound"; def: false }
             SwRow { label: "En la pantalla de bloqueo"; sub: "cuántos avisos hay, nunca su contenido"; key: "notifyLock"; def: true }
+            SwRow { label: "Avisos compactos en el centro"; sub: "filas más bajas: el texto en una línea y sin imágenes (los emergentes no cambian)"; key: "notifCompact" }
             SwRow { label: "Guardar historial"; sub: "los últimos 300 avisos, con búsqueda, en el centro de notificaciones"; key: "notifyHistory"; def: true }
             RowLayout {
                 Layout.topMargin: 2

@@ -267,6 +267,12 @@ Scope {
                 topReserve: perScreen.dockSide === "arriba" ? perScreen.dockFree : 0
             }
 
+            // ===== Widgets sobre el escritorio (ajuste "deskWidgets", apagado de fábrica; solo en la primera pantalla) =====
+            DeskWidgets {
+                screen: perScreen.modelData
+                shown: Settings.get("deskWidgets", false) && perScreen.modelData === Quickshell.screens[0] && !Shell.focusMode
+            }
+
             // ===== Escritorio ordenado (capa inferior, debajo de las ventanas) =====
             PanelWindow {
                 id: desk

@@ -78,6 +78,7 @@ ColumnLayout {
             SwRow { label: "Alto contraste"; sub: "texto a 7:1, bordes marcados y sin vidrio"; key: "highContrast" }
             SwRow { label: "Reducir transparencia"; sub: Settings.get("highContrast", false) ? "ya incluido en alto contraste" : "el cristal de la transparencia pasa a superficies sólidas"; key: "reduceTransparency" }
             SwRow { label: "Reducir movimiento"; sub: "sin fondos animados ni rebotes"; key: "reduceMotion" }
+            SwRow { label: "Confirmar borrados manteniendo pulsado"; sub: Settings.get("holdToConfirm", true) ? "borrar, vaciar o quitar piden mantener el botón unos 0,8 s" : "borrar, vaciar o quitar se confirman con un clic"; key: "holdToConfirm"; def: true }
             SwRow {
                 label: "Lupa"; sub: "Super + + y Super + − · sigue al cursor"
                 key: "magnifier"

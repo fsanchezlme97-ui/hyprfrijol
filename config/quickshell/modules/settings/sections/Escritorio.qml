@@ -308,7 +308,30 @@ ColumnLayout {
             visible: root.deskIcons === "ordenado"
             Seg { model: [["tipo", "Por tipo"], ["fecha", "Por fecha"], ["nombre", "Por nombre"]]; current: Settings.get("deskSort", "tipo"); onPicked: k => Settings.set("deskSort", k) }
         }
-        // Los widgets ya no van sobre el escritorio: se abren como ventanas desde sus chips de la barra (Ajustes › Barra)
+        // Los widgets se abren como ventanas desde sus chips de la barra (Ajustes › Barra); si quieres, también sobre el escritorio
+        SwRow { label: "Widgets sobre el escritorio"; sub: "calendario, próxima reunión, zonas horarias y los demás de Super + G, en una esquina de la pantalla principal, debajo de las ventanas"; key: "deskWidgets" }
+        LabeledRow {
+            visible: Settings.get("deskWidgets", false)
+            label: "Esquina"
+            labelWidth: 150
+            Seg {
+                model: [["sup-der", "Arriba a la derecha"], ["sup-izq", "Arriba a la izquierda"], ["inf-der", "Abajo a la derecha"], ["inf-izq", "Abajo a la izquierda"]]
+                current: Settings.get("deskWidgetsPos", "sup-der")
+                onPicked: k => Settings.set("deskWidgetsPos", k)
+            }
+        }
+        Repeater {
+            model: Settings.get("deskWidgets", false) ? [["calendario", "Calendario"], ["proxima", "Próxima reunión"], ["zonas", "Zonas horarias"], ["clima", "Clima"], ["sistema", "Sistema"], ["agenda", "Agenda"], ["notas", "Notas"], ["pomodoro", "Pomodoro"], ["red", "Red"]] : []
+            SwRow {
+                id: dw
+                required property var modelData
+                readonly property var list: Settings.get("deskWidgetsList", ["calendario", "proxima", "zonas"]) ?? []
+                label: modelData[1]
+                checked: list.includes(modelData[0])
+                onToggled: v => Settings.set("deskWidgetsList", v ? list.concat([modelData[0]]) : list.filter(k => k !== modelData[0]))
+                Layout.leftMargin: 16
+            }
+        }
         LinkRow { label: "Widgets (clima, sistema, impresora)"; section: "barra"; sectionLabel: "Barra"; target: "Clima"; value: "ventanas desde la barra · Super + G" }
         LabeledRow {
             label: "Ciudad del clima"

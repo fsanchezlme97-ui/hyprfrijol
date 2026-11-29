@@ -1,5 +1,30 @@
 # Cambios de hyprQ
 
+## [0.45.0] — 2026-11-29
+
+### Novedades
+- **Widgets sobre el escritorio** (Ajustes › Escritorio y gestos; apagado de fábrica): la columna de widgets de
+  `Super + G` en la capa inferior, debajo de las ventanas, en la esquina que elijas de la pantalla principal (por
+  defecto calendario, próxima reunión y zonas horarias; se pueden añadir clima, sistema, agenda, notas, pomodoro y red).
+  Solo existe, y sus servicios solo miden, mientras está encendido. Claves `deskWidgets`, `deskWidgetsPos`, `deskWidgetsList`.
+- **Centro de notificaciones más compacto** (Ajustes › Notificaciones, `notifCompact`): filas más bajas, con el texto
+  en una línea y sin imágenes. Los emergentes no cambian.
+- **Acción rápida en cada aviso del centro:** al pasar el cursor sale «No mostrar más avisos emergentes de esa app»
+  (sigue en Recientes e Historial; se revierte en Ajustes › Notificaciones).
+- **Interruptores para lo nuevo de 0.20 a 0.22:** «Confirmar borrados manteniendo pulsado» (Accesibilidad,
+  `holdToConfirm`; apagado, un clic basta) y «Medidor de voz en la píldora» (Dictado, `dictationMeter`).
+
+### Cambios
+- `hq-doctor` avisa si queda la entrada de sesión de antes (`hyprfrijol*.desktop`); los alias `hf-*` se quitarán en la
+  0.50.0 (anotado en `docs/PENDIENTES.md`).
+
+### Mantenimiento
+- `dev/test_voz.py` (dentro de `dev/lint.sh`): el suelo de ruido de la VAD del dictado (el fallo que dejaba sin cerrar
+  los turnos de la conversación) y los autotests de `hq-voice` y `hq-ai`.
+- Medido en la sesión anidada, antes y después: memoria en reposo 326 → 329 MB; CPU del hilo principal 1,6–2,7 %
+  (la medida varía ±1 % entre pasadas, también sin cambios). Probado en claro (Catppuccin Latte) con los widgets
+  abajo a la izquierda y el centro de control; sin errores de QML en las 24 vistas y 40 secciones.
+
 ## [0.44.1] — 2026-11-29
 
 ### Cambios

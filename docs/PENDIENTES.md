@@ -5,6 +5,9 @@ CHANGELOG.
 
 ## Pendiente
 
+- [ ] **0.50.0: quitar los alias `hf-*`** (`scripts/hf-*`, los enlaces `hf-*` de `~/.local/bin` que pone `install.sh`/`hq-migrate` y
+      el arreglo de `hq-doctor` para la entrada de sesión de antes). Antes, confirmar que no queda una entrada de sesión que llame a `hf-session`.
+
 - [ ] **Escritorio remoto integrado**: interfaz propia sobre las capacidades de Hyprland.
 - [ ] **Correo y calendario integrados**: la agenda `.ics` ya existe; falta el correo y un calendario completo.
 - [ ] **Visor de máquinas virtuales (QEMU)**: mejorarlo en lo visual y en lo funcional.
@@ -22,14 +25,10 @@ sesión anidada (en la sesión anidada hay que sacar la captura dos veces: la pr
 anterior); `lint`, `check` y documentación. Listón de reposo (2026-11-27, 0.23.0, sesión anidada): 323 MB de memoria y
 1-3 % de CPU del hilo principal. No pasar de +30 MB ni de +1 % en reposo.
 
-- [ ] **Widgets sobre el escritorio**: los widgets nuevos (y los de siempre) viven en el panel `Super + G`, no sobre el
-      escritorio como en las referencias. Falta una capa en el fondo para colocarlos (calendario, próxima reunión,
-      zonas horarias) y, si se quiere, el gráfico de contribuciones de GitHub (necesita red y un usuario público).
-- [ ] **Centro de notificaciones**: no se ha tocado. Ya agrupa por aplicación e historial; las referencias piden
-      acciones rápidas y un aspecto más compacto.
-- [ ] **Interruptores en Ajustes** para lo nuevo de 0.20.0 a 0.22.0 (botón de mantener, pastilla de puntos): hoy
-      sustituyen a lo anterior sin opción de volver.
-- [ ] **Medir y probar en claro** lo de 0.20.0 a 0.23.0: solo se probó en oscuro y sin medir rendimiento aparte del reposo.
+- [ ] **Widgets sobre el escritorio**, siguiente paso (0.45.0 trae la capa): elegir pantalla (hoy la primera), arrastrar
+      para colocarlos y, si se quiere, el gráfico de contribuciones de GitHub (necesita red y un usuario público).
+- [ ] **Centro de notificaciones**, siguiente paso (0.45.0 trae el modo compacto y silenciar una app): más acciones
+      rápidas (copiar el texto, abrir la app) y probarlo con avisos reales en claro (solo se vio vacío).
 - [ ] **Pulido final**: paletas y temas, accesibilidad, capturas del README y decidir qué se enciende de fábrica.
 
 ## Descartado (2026-11-13)
