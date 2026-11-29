@@ -1,5 +1,20 @@
 # Cambios de hyprQ
 
+## [0.45.1] — 2026-11-29
+
+### Mejoras
+- **El escritorio ya no lanza un proceso cada 4 s** (iconos y escritorio ordenado, `deskIcons` distinto de «no»): ahora
+  `FolderListModel` vigila la carpeta dentro de Quickshell y solo se vuelve a mirar cuando algo cambia (y cada minuto,
+  por si cambia el nombre o el icono dentro de un `.desktop`). Antes eran un `sh`, un `find` y dos `sed` por cada
+  acceso directo cada 4 s mientras se veía el escritorio.
+- **`hq-doctor` pasa de 6,5 s a 1,5 s** en Arch: pregunta una sola vez a `pacman -T` por todos los paquetes en vez de
+  una por paquete. La salida es la misma.
+
+### Mantenimiento
+- Validado: `dev/lint.sh` y `dev/check.sh` (24 vistas, 40 secciones) sin errores; autotests de voz; sin fugas de
+  memoria en `dev/perf.sh -c 2` (342 → 338 MB entre vueltas, 297 MB con las vistas descargadas). Los demás scripts
+  tardan menos de 0,15 s.
+
 ## [0.45.0] — 2026-11-29
 
 ### Novedades

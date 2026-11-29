@@ -8,9 +8,10 @@
 //   clic derecho: menú (DockMenu.qml). Abajo, «Aplicaciones» (Spotlight).
 // - Escritorio: archivos de xdg-user-dir DESKTOP agrupados por Tipo / Fecha / Nombre (ajuste "deskSort").
 //   Clic abre el archivo; clic derecho lo muestra en la carpeta. Arrastra un grupo por su título para
-//   reordenarlo (ajuste "deskOrder"). Se actualiza solo cada pocos segundos mientras está visible.
+//   reordenarlo (ajuste "deskOrder"). Se actualiza solo: FolderListModel vigila la carpeta y, por si algo cambia sin avisar, se mira cada minuto.
 import QtQuick
 import QtQuick.Layouts
+import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -64,10 +65,27 @@ Scope {
             }
         }
     }
-    // Con la pantalla bloqueada o el modo concentración (escritorio oculto) no se mira; al volver, se mira enseguida
+    // Con la pantalla bloqueada o el modo concentración (escritorio oculto) no se mira; al volver, se mira enseguida.
+    // Antes se lanzaba un proceso cada 4 s; ahora FolderListModel vigila la carpeta (inotify, dentro de Quickshell) y el
+    // sondeo, por si cambia algo que no avisa (el nombre o el icono dentro de un .desktop), es cada minuto.
+    readonly property bool deskWatching: root.deskMode !== "no" && !Shell.locked && !Shell.focusMode
+    FolderListModel {
+        id: deskWatch
+        folder: root.deskDir !== "" && root.deskWatching ? "file://" + root.deskDir.split("/").map(encodeURIComponent).join("/") : ""
+        showHidden: false
+        showDotAndDotDot: false
+    }
+    Connections {
+        target: deskWatch
+        function onCountChanged(): void { scanSoon.restart(); }
+        function onRowsInserted(): void { scanSoon.restart(); }
+        function onRowsRemoved(): void { scanSoon.restart(); }
+        function onDataChanged(): void { scanSoon.restart(); }
+    }
+    Timer { id: scanSoon; interval: 300; onTriggered: if (root.deskWatching && !scan.running) scan.running = true }
     Timer {
-        running: root.deskMode !== "no" && !Shell.locked && !Shell.focusMode
-        repeat: true; interval: 4000; triggeredOnStart: true
+        running: root.deskWatching
+        repeat: true; interval: 60000; triggeredOnStart: true
         onTriggered: scan.running = true
     }
     // Orden del escritorio clásico, siempre por tipo (el orden de los grupos de «Por tipo»: carpetas, documentos,

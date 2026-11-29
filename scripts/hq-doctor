@@ -123,8 +123,17 @@ fam() { case "$1" in
   void) echo void ;; *) return 1 ;; esac; }
 FAMILY="$(fam "${ID:-}")" || { for w in ${ID_LIKE:-}; do FAMILY="$(fam "$w")" && break; done; } || FAMILY=unknown
 [ -n "$FAMILY" ] || FAMILY=unknown
+# En Arch se pregunta una sola vez por todos los paquetes (antes, un pacman por paquete: ~4 s); «pacman -T» imprime los que
+# faltan y también da por bueno lo que provee otro paquete
+MISSING_ARCH=""
+arch_batch() {
+  local c="$1" all
+  all="$(awk -F'\t' -v c="$c" '$1 !~ /^#/ && ($2 == "required" || $2 == "recommended") { n = split($c, a, ","); for (i = 1; i <= n; i++) { p = a[i]; sub(/^aur:/, "", p); if (p != "" && p != "-") print p } }' "$TSV" | sort -u)"
+  # shellcheck disable=SC2086
+  MISSING_ARCH=$'\n'"$(pacman -T -- $all 2>/dev/null)"$'\n'
+}
 installed() { case "$FAMILY" in
-  arch)   pacman -T -- "$1" >/dev/null 2>&1 ;;                       # también vale si otro paquete lo provee
+  arch)   [[ "$MISSING_ARCH" != *$'\n'"$1"$'\n'* ]] ;;
   fedora|suse) rpm -q --whatprovides -- "$1" >/dev/null 2>&1 ;;
   debian) dpkg-query -W -f='${Status}' -- "$1" 2>/dev/null | grep -q 'ok installed' ;;
   void)   xbps-query -- "$1" >/dev/null 2>&1 ;;
@@ -134,6 +143,7 @@ elif [ ! -f "$TSV" ]; then add warn "Paquetes" "no encuentro install/packages.ts
 elif [ "$FAMILY" = unknown ]; then add info "Paquetes" "distro ${ID:-?} sin tabla de paquetes: no se comprueban"
 else
   col=$(case "$FAMILY" in arch) echo 3 ;; fedora) echo 4 ;; suse) echo 5 ;; debian) echo 6 ;; void) echo 7 ;; esac)
+  [ "$FAMILY" = arch ] && arch_batch "$col"
   miss_req=() miss_rec=() nreq=0 nrec=0
   while IFS=$'\t' read -r id lvl rest; do
     case "$id" in \#*|"") continue ;; esac
