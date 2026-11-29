@@ -287,7 +287,7 @@ Item {
         let j = null;
         try { j = JSON.parse(line); } catch (e) { return; }
         if (j.final !== undefined) { gotFinal = true; reply(j.final); }
-        else if (j.partial !== undefined) { liveText = j.partial; Qt.callLater(scrollEnd); }
+        else if (j.partial !== undefined) { liveText = j.partial; if (Shell.convOn && convReply) convEarlyTry(); Qt.callLater(scrollEnd); }
         else if (j.step !== undefined) liveSteps = liveSteps.concat([j.step]);
         else { gotFinal = true; reply(j); }            // salida de una sola vez (sin "stream")
     }
@@ -612,14 +612,49 @@ Item {
         sayProc.running = false; sayProc.command = [Paths.script("hf-ai"), "speak", t]; sayProc.running = true;
     }
     Process { id: sayProc; onExited: Shell.convTurnDone() }
+    // Primera frase en cuanto está completa (con más texto detrás): suena mientras el resto se genera y luego se lee lo que falta
+    property string convEarly: ""            // lo que ya se dijo antes de acabar la respuesta
+    property var convRest: null              // lo que queda por decir cuando acabe la primera frase (null: nada)
+    property bool convFinalSeen: false       // la respuesta ya acabó y no queda nada más que decir
+    function convEarlyTry() {
+        if (convEarly !== "" || !Shell.convOn) return;
+        const m = /^([\s\S]{15,}?[.!?…])\s+(?=\S)/.exec(liveText);
+        if (!m) return;
+        convEarly = m[1].trim(); convRest = null; convFinalSeen = false;
+        lastSay = convEarly; lastSayAt = Date.now();
+        sayEarly.running = false; sayEarly.command = [Paths.script("hf-ai"), "speak", convEarly]; sayEarly.running = true;
+    }
+    Process {
+        id: sayEarly
+        onExited: {
+            if (!Shell.convOn) return;
+            if (root.convRest !== null) { const r = root.convRest; root.convRest = null; root.convSayNow(r); }
+            else if (root.convFinalSeen) { root.convFinalSeen = false; Shell.convTurnDone(); }
+        }
+    }
+    function convSayNow(t) {
+        t = String(t ?? "").trim();
+        if (!t) { Shell.convTurnDone(); return; }
+        lastSay = t; lastSayAt = Date.now();
+        sayProc.running = false; sayProc.command = [Paths.script("hf-ai"), "speak", t]; sayProc.running = true;
+    }
+    // la respuesta acabó: si ya sonó la primera frase, solo se lee el resto (esperando a que termine de sonar)
+    function convSayFinal(full) {
+        full = String(full ?? "").trim();
+        if (convEarly === "") { convSay(full); return; }
+        const rest = full.startsWith(convEarly) ? full.slice(convEarly.length).trim() : full;
+        convEarly = "";
+        if (sayEarly.running) { if (rest !== "") convRest = rest; else convFinalSeen = true; }
+        else convSayNow(rest);
+    }
     // El plan que Emma leyó en voz alta con «¿Lo hago?»: solo ese se aprueba por voz (no uno viejo que nunca se leyó)
     property int convPlanIdx: -1
     property bool convApplySay: false       // decir «Hecho.» cuando hf-ai apply termine, no antes
     Connections {
         target: Shell
-        function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; root.convApplySay = false; } }
+        function onConvOnChanged() { if (!Shell.convOn) { root.convReply = false; root.convPlanIdx = -1; root.convApplySay = false; root.convEarly = ""; root.convRest = null; root.convFinalSeen = false; } }
         // «Callar a Emma»: corta la respuesta que está pensando (Dictado.qml corta la voz); en conversación vuelve a escuchar
-        function onAiStop() { if (root.busy) { root.convReply = false; root.queued = null; root.stop(); if (Shell.convOn) Shell.convTurnDone(); } }
+        function onAiStop() { root.convEarly = ""; root.convRest = null; root.convFinalSeen = false; if (root.busy) { root.convReply = false; root.queued = null; root.stop(); if (Shell.convOn) Shell.convTurnDone(); } }
         function onConvAsk(text) {
             const p = root.plain(text).replace(/^(emma|oye|vale)\s+/, "").replace(/\s*por favor$/, "");
             const i = root.messages.length - 1, last = root.messages[i];
@@ -636,7 +671,7 @@ Item {
             }
             // una respuesta de antes (la conversación anterior, o algo escrito en el panel) no se queda con este turno
             if (root.busy) { root.convReply = false; root.stop(); }
-            root.convReply = true;
+            root.convReply = true; root.convEarly = ""; root.convRest = null; root.convFinalSeen = false;
             root.ask(text);
             if (!root.busy) { root.convReply = false; Shell.convTurnDone(); }   // no salió (ocupado o vacío): a escuchar
         }
@@ -663,11 +698,11 @@ Item {
             if (Shell.convOn) Qt.callLater(() => {
                 const k = root.messages.length - 1, m = root.messages[k];
                 if (!m || m.role !== "ai") { Shell.convTurnDone(); return; }
-                if (m.error) { root.convSay("Perdona, algo ha fallado: " + m.text); return; }
+                if (m.error) { root.convEarly = ""; sayEarly.running = false; root.convSay("Perdona, algo ha fallado: " + m.text); return; }
                 // un plan que se aplica solo (applyingIdx) ya no pregunta
                 const plan = (m.actions ?? []).length && !m.state && root.applyingIdx !== k;
                 if (plan) root.convPlanIdx = k;
-                root.convSay(m.text + (plan ? " " + (m.labels ?? []).join(". ") + ". ¿Lo hago?" : ""));
+                root.convSayFinal(m.text + (plan ? " " + (m.labels ?? []).join(". ") + ". ¿Lo hago?" : ""));
             });
         }
         if (showLog) loadLog();

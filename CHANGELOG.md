@@ -3,6 +3,17 @@
 Cada versión es una etiqueta de git `vX.Y.Z`. `hf-update` muestra esta lista (o la anotación de la etiqueta)
 antes de actualizar. Formato: la versión más nueva arriba, una sección `## [X.Y.Z] — AAAA-MM-DD` por versión.
 
+## [0.40.1] — 2026-11-28
+
+### Correcciones
+- **La conversación y el dictado a veces salían en inglés** (con whisper, 0.40.0): el español + inglés cambiaba de idioma
+  por frase y una frase mal detectada («I'm watching you. You're not going to do the channel…») se transcribía en inglés. En
+  la conversación el idioma ya es español fijo, y el cambio de idioma (también al dictar) pide más seguridad: 75 % al acabar
+  la frase y 85 % en lo provisional, antes 50 % y 60 %. Si dictas solo en español, fíjalo en Ajustes › Dictado › Idioma.
+- **Emma tarda menos en contestar** (medido con una frase de 4,5 s y su voz real: de ~2,75 s a ~2,0 s desde que acabas de
+  hablar): el turno se cierra a ~0,8 s cuando lo que dijiste acaba en punto y está completo (antes ~1,1 s), y la primera frase de
+  la respuesta suena en cuanto está lista mientras se genera el resto.
+
 ## [0.40.0] — 2026-11-28
 
 ### Cambios

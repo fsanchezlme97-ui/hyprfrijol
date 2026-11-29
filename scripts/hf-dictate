@@ -628,7 +628,7 @@ class WhisperEngine:
         if not self.allowed:
             return server_infer(self.port, pcm, self.lang, prompt, beam=beam, model=self.model)
         r = server_infer(self.port, pcm, self.lang, prompt, detail=True, beam=beam, model=self.model)
-        if r["lang"] in self.allowed and r["lang"] != self.lang and r["prob"] >= (0.5 if final else 0.6):
+        if r["lang"] in self.allowed and r["lang"] != self.lang and r["prob"] >= (0.75 if final else 0.85):
             # cambió de idioma. Lo provisional ya lo detecta mientras hablas, así la frase final suele salir a la
             # primera en el idioma bueno; si no, se repite en el que oye. Las siguientes siguen en ese.
             self.lang = r["lang"]
@@ -954,6 +954,8 @@ def end_pause(text, base):
         return max(0.7, base - 0.35)
     if words[-1] in TRAIL_WORDS:
         return min(2.4, base + 1.0)
+    if t.endswith(".") and len(words) >= 3:             # whisper cierra con punto lo que oye completo
+        return max(0.8, base - 0.3)
     if len(words) <= 2 and (words[0] in SHORT_DONE or words[-1] in SHORT_DONE):
         return max(0.75, base - 0.3)
     return base
@@ -1310,6 +1312,8 @@ class Session:
             self.maxsec = 40.0
             self.pause = max(self.pause, 1.1)
             self.s = dict(self.s, dictationPauseMs=int(self.pause * 1000))     # Nemotron (eou) y Vosk puro cierran la frase por su cuenta
+            if (self.s.get("dictationLang") or "es+en") == "es+en":
+                self.s["dictationLang"] = "es"         # con Emma se habla en español: el cambio de idioma por frase la dejaba en inglés
         if kind == "comando":
             self.maxsec = 15.0
             # la IA local de las órdenes (hf-voice) se carga mientras hablas: si hace falta, contesta sin esperar a cargarla
