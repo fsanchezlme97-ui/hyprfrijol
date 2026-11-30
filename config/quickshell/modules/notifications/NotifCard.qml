@@ -165,6 +165,19 @@ Item {
                         onLinkActivated: l => { if (/^(https?|mailto):/i.test(l)) Qt.openUrlExternally(l); }
                     }
                 }
+                IconBtn {   // acción rápida: copia el texto del aviso
+                    Layout.alignment: Qt.AlignTop
+                    visible: !root.toast
+                    opacity: hover.hovered ? 1 : 0
+                    implicitWidth: 22
+                    implicitHeight: 22
+                    radius: Theme.r(5)
+                    icon: "copy"
+                    iconSize: 12
+                    fg: Theme.tv
+                    tooltip: "Copiar el texto"
+                    onClicked: { const s = Notifs.plain(root.n?.summary), b = Notifs.plain(root.n?.body); Shell.exec(["wl-copy", s + (b ? "\n" + b : "")]); }
+                }
                 IconBtn {   // acción rápida: esa app deja de salir como emergente
                     Layout.alignment: Qt.AlignTop
                     visible: !root.toast && Notifs.keyOf(root.n) !== ""

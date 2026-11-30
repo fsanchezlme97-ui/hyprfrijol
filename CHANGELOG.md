@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.46.0] — 2026-11-29
+
+### Mejoras
+- **Centro de notificaciones: botón «Copiar el texto»** en cada aviso (al pasar el ratón), junto a «No mostrar más
+  avisos emergentes de esa app». Antes solo se podía copiar desde el historial.
+
 ## [0.45.1] — 2026-11-29
 
 ### Mejoras

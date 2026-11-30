@@ -28,7 +28,7 @@ anterior); `lint`, `check` y documentación. Listón de reposo (2026-11-27, 0.23
 - [ ] **Widgets sobre el escritorio**, siguiente paso (0.45.0 trae la capa): elegir pantalla (hoy la primera), arrastrar
       para colocarlos y, si se quiere, el gráfico de contribuciones de GitHub (necesita red y un usuario público).
 - [ ] **Centro de notificaciones**, siguiente paso (0.45.0 trae el modo compacto y silenciar una app): más acciones
-      rápidas (copiar el texto, abrir la app) y probarlo con avisos reales en claro (solo se vio vacío).
+      rápidas (abrir la app; copiar el texto ya está en 0.46.0) y probarlo con avisos reales en claro (solo se vio vacío).
 - [ ] **Pulido final**: paletas y temas, accesibilidad, capturas del README y decidir qué se enciende de fábrica.
 
 ## Descartado (2026-11-13)
