@@ -111,10 +111,13 @@ Singleton {
     // Lee un ajuste numérico con default; protege contra NaN/undefined cuando Settings aún no está listo.
     function _num(k, d): real { const v = Settings.get(k, d); return Number.isFinite(v) ? v : d; }
     // Multiplica el alfa de un color (para sliders sheenOpacity/rimOpacity); transparente si no hay color.
+    // Los colores del tema (st.rimTop…) llegan como cadena del theme.json: sin convertirla, c.a es
+    // undefined y el alfa salía NaN (16 avisos «QColor::setAlphaF: invalid value nan» por arranque).
     function _mulAlpha(c, f): color {
         const factor = parseFloat(f) || 0;
-        if (!c || c.a <= 0 || factor <= 0) return "transparent";
-        return Qt.alpha(c, Math.min(1, c.a * factor));
+        const q = typeof c === "string" ? Qt.color(c) : c;
+        if (!c || !q || q.a <= 0 || factor <= 0) return "transparent";
+        return Qt.alpha(q, Math.min(1, q.a * factor));
     }
     // Cristal (transparencia): filo interior de luz (arriba → abajo), filo exterior, esmerilado y resplandor.
     // sheenOpacity y rimOpacity de Ajustes › Apariencia permiten apagar o atenuar estos detalles.

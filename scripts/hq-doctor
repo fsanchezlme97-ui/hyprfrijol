@@ -347,7 +347,12 @@ if have qs; then
     | grep -vE 'notification server|Registration will be attempted|placeholder screen' | sed -E 's/^[[:space:]]+//' | squash > "$LOGS/qs"
 fi
 HL="${XDG_RUNTIME_DIR:-/run/user/$uid}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-none}/hyprland.log"
-[ -f "$HL" ] && strip_ansi < "$HL" | grep -E '^\s*(ERR|CRIT)|\] (ERR|CRIT)|ERR ?\]|CRIT ?\]' | sed -E 's/^[[:space:]]+//' | squash > "$LOGS/hyprland"
+# Con nouveau, aquamarine no puede crear el EGL sync explícito para el blit a la GPU secundaria (una línea ERR por
+# fotograma; Hyprland cae al sync implícito y sigue bien). Ruido conocido: no cuenta como error del usuario.
+NOUVEAU_FILTER=""
+[ -e /sys/module/nouveau/initstate ] && NOUVEAU_FILTER="eglCreateSyncKHR errored out"
+[ -f "$HL" ] && strip_ansi < "$HL" | grep -E '^\s*(ERR|CRIT)|\] (ERR|CRIT)|ERR ?\]|CRIT ?\]' | sed -E 's/^[[:space:]]+//' \
+  | { [ -n "$NOUVEAU_FILTER" ] && grep -v "$NOUVEAU_FILTER" || cat; } | squash > "$LOGS/hyprland"
 if [ "$SYSD" = 1 ] && have journalctl; then
   # Solo la primera línea de cada mensaje (los volcados de memoria ocupan cientos) y sin la fecha (para agrupar)
   journalctl --user -b -p err -n 60 --no-pager -o json 2>/dev/null \

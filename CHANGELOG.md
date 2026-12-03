@@ -1,5 +1,20 @@
 # Cambios de hyprQ
 
+## [0.46.1] — 2026-12-03
+
+### Corregido
+- **16 avisos `QColor::setAlphaF: invalid value nan` por arranque**, desde siempre: los filos y brillos del vidrio
+  (`rimTop`, `rimBottom`, `sheen`, `edge`) llegan al shell como cadena del `theme.json`, y `_mulAlpha` leía `.a`
+  de la cadena (`undefined`) → alfa NaN. Ahora se convierte la cadena a color primero (como ya hacía `Util.alpha`)
+  y los avisos desaparecen; de paso, esos detalles ya no pierden su alfa por el camino.
+
+### Mantenimiento
+- **`hq-doctor` no cuenta como error el ruido EGL de nouveau** (`eglCreateSyncKHR` con `EGL_BAD_ATTRIBUTE`, una
+  línea por fotograma en el blit a la gráfica secundaria): con nouveau cargado se filtra, como ya se hacía con el
+  ruido del servidor de avisos de Quickshell. El compositor cae al sync implícito y va bien; el ruido es
+  upstream (nouveau no soporta EGL sync explícito).
+- Validado: `dev/lint.sh` sin errores y arranque en sesión anidada sin un solo aviso de color.
+
 ## [0.46.0] — 2026-11-29
 
 ### Mejoras
