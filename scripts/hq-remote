@@ -64,6 +64,7 @@ setting() {   # setting <clave> → JSON (el del usuario manda sobre el de confi
 }
 notify() { [ "$DRY" = 1 ] && { echo "# aviso: $*"; return 0; }; command -v notify-send >/dev/null && notify-send -a "Escritorio remoto" -i preferences-desktop-remote-desktop "$@"; }
 term() {
+  [ "${DRY:-0}" = 1 ] && { printf '$ <terminal>'; printf ' %q' "$@"; echo; return; }
   local t="${TERMINAL:-}" c
   for c in "$t" kitty ghostty foot alacritty wezterm konsole; do [ -n "$c" ] && command -v "$c" >/dev/null && { t=$c; break; }; done
   case "$t" in wezterm) setsid -f wezterm start -- "$@";; *) setsid -f "$t" -e "$@";; esac >/dev/null 2>&1
@@ -198,7 +199,8 @@ connect() {
         "") notify -u critical "No hay cliente RDP" "Instala Remmina o FreeRDP en Ajustes › Escritorio remoto"; exit 1;;
       esac
       fr="$(freerdp_bin)"
-      local a=("/v:$host${port:+:$port}" "/cert:tofu" "/title:$name")
+      # +auto-reconnect: vuelve solo tras un corte · /network:auto: Windows elige calidad y códec (GFX/H.264) según la red
+      local a=("/v:$host${port:+:$port}" "/cert:tofu" "/title:$name" "+auto-reconnect" "/network:auto")
       [ -n "$user" ] && a+=("/u:$user"); [ -n "$domain" ] && a+=("/d:$domain")
       if [ "$(opt multimon)" = true ]; then a+=("/multimon" "/f")
       else

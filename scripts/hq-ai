@@ -3560,7 +3560,8 @@ def ollama_body(system, messages, ctx_text, s):
     # tools: las herramientas nativas (TOOL_SPECS); lo que pida el modelo se convierte en hf-query/hf-actions (tool_blocks)
     return {"model": s.get("aiModel") or "gemma4:e4b", "stream": False, "messages": chat_messages(system, messages, ctx_text, "ollama"),
             "options": {"num_ctx": int(s.get("aiOllamaCtx") or 32768)}, "keep_alive": "30m",
-            "think": bool(s.get("aiThink")) and not VOICE, "tools": ollama_tools(s)}
+            # solo en el chat (_do_chat marca _chat): el resumen, el dictado y las transformaciones devuelven texto plano
+            **({"think": bool(s.get("aiThink")) and not VOICE, "tools": ollama_tools(s)} if s.get("_chat") else {"think": False})}
 
 def ollama_tools(s):
     """TOOL_SPECS en el formato de herramientas de Ollama, según los permisos de Ajustes › IA (leer el escritorio,
@@ -3602,6 +3603,9 @@ def _selftest_tools():
     names = lambda s: {t["function"]["name"] for t in ollama_tools(s)}
     assert "list_windows" in names({}) and "volume" in names({})
     assert "list_windows" not in names({"aiReadDesktop": False}) and "volume" not in names({"aiControlShell": False})
+    # fuera del chat (resumen, dictado, transformar) ni herramientas ni pensar
+    assert "tools" not in ollama_body("x", [], "", {"aiThink": True}) and ollama_body("x", [], "", {"aiThink": True})["think"] is False
+    assert "tools" in ollama_body("x", [], "", {"_chat": True})
 
 def ollama_ep(s):
     """El servidor de Ollama. En modo local solo vale uno de este equipo (localhost, 127.x, ::1): si aiEndpoint apunta
@@ -5114,6 +5118,7 @@ def _do_chat(req, print_request=False):
         return {"text": "", "actions": [], "labels": [], "code": "",
                 "error": "El asistente está desactivado. Actívalo en Ajustes › Asistente de IA."}
     prov, s = provider_for(s0, "quick" if req.get("task") == "quick" else "")
+    s["_chat"] = True
     global VOICE
     VOICE = bool(req.get("voice"))
     global WAIT

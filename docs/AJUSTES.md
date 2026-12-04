@@ -388,7 +388,12 @@ instalaciones y lo que necesita `sudo` se abren en una terminal (`Pkg.runInTermi
   También lista las **QEMU sueltas** (sin libvirt): cada carpeta de `~/vm/` (`HQ_VM_DIR`) con un `.qcow2`; si está
   encendida con `-qmp unix:<carpeta>/qmp.sock,server`, se controla por QMP (captura, pausar, reanudar, reiniciar,
   apagar, forzar). Para encenderla desde la app, su comando va en `~/.config/hyprq/vms.json`:
-  `{"win11": {"start": "/ruta/run.sh"}}`. Estas no tienen pantalla externa, ISO ni instantáneas.
+  `{"win11": {"start": "/ruta/run.sh", "rdpUser": "usuario", "sshUser": "usuario"}}` (los usuarios son opcionales).
+  Sin pantalla propia, se entra con **Escritorio (RDP)** (Windows: abre en caliente un puerto de este equipo, solo
+  127.0.0.1, hacia el 3389 de la máquina con `hostfwd_add` sobre su `-netdev user`, y conecta con `hq-remote`) o
+  **Terminal (SSH)** si ya reenvía el 22; además **Ctrl+Alt+Supr**, la captura en grande al pulsarla, sus puertos,
+  su carpeta e instantáneas internas del qcow2 (`savevm`/`loadvm`/`delvm`, con la máquina encendida; si QEMU no
+  puede, p. ej. por la UEFI o el TPM, se ve su error). Sin ISO ni arranque automático.
 
 ```sh
 scripts/hq-vpn list | plugins | mesh | up|down|delete|edit <uuid|nombre> | import [archivo] [tipo]

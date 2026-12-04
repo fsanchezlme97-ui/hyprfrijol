@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.49.2",
+ "hyprq": "v0.49.3",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-03 22:23",
+ "saved": "2026-12-03 22:37",
  "services": [
   "ufw",
   "cups.socket",
@@ -318,7 +318,7 @@
   "numlock": true,
   "osdOffset": 4,
   "osdPos": "arriba",
-  "palette": "moonfly",
+  "palette": "oxocarbon",
   "pip": true,
   "pipAuto": false,
   "pipCorner": "sup-der",

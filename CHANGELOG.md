@@ -1,5 +1,21 @@
 # Cambios de hyprQ
 
+## [0.49.4] — 2026-12-03
+
+### Novedades
+- **Máquinas QEMU sueltas con más opciones** (las de `~/vm`, sin libvirt): **Escritorio (RDP)** para Windows (abre en
+  caliente un puerto solo en este equipo hacia el 3389 de la máquina y conecta), **Terminal (SSH)** si reenvía el
+  22, **Ctrl+Alt+Supr**, la captura en grande al pulsarla, y en «Más» sus puertos, su carpeta e **instantáneas**
+  (crear, volver y borrar con la máquina encendida). Usuarios opcionales en `vms.json` (`rdpUser`, `sshUser`).
+- **RDP más compatible con Windows**: FreeRDP se reconecta solo tras un corte y deja que Windows elija calidad y
+  códec según la red (`+auto-reconnect /network:auto`).
+
+### Arreglos
+- **Las acciones de las máquinas dicen por qué fallan** (máquina apagada, puerto, instantánea…) encima de la lista.
+- **El asistente: herramientas y «Pensar» solo en el chat.** Desde la 0.49.0 también llegaban al resumen de la
+  conversación, al corrector del dictado y a «transformar», que deben devolver texto plano.
+- `hq-remote` con `HQ_REMOTE_DRY_RUN=1` ya no abre una terminal de verdad al probar SSH.
+
 ## [0.49.3] — 2026-12-03
 
 ### Arreglos

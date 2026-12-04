@@ -40,8 +40,14 @@ RowLayout {
     Process { id: stProc; running: true; command: [root.cmd, "status"]; stdout: StdioCollector { onStreamFinished: { try { root.st = JSON.parse(text); root.loaded = true; } catch (e) {} } } }
     Process { id: vmProc; running: true; command: [root.cmd, "list"]; stdout: StdioCollector { onStreamFinished: { if (text !== root.vmsRaw) { root.vmsRaw = text; root.vms = root.lines(text); } root.busy = ""; } } }
     Process { id: ctProc; running: true; command: [root.cmd, "containers"]; stdout: StdioCollector { onStreamFinished: root.boxes = root.lines(text) } }
-    Process { id: act; onExited: root.refresh() }
-    function run(args) { act.command = [cmd].concat(args); act.running = true; }
+    // Si una acción falla (puerto, instantánea, máquina apagada…), su último mensaje de error queda encima de la lista
+    property string msg: ""
+    Process {
+        id: act
+        stderr: StdioCollector { id: actErr }
+        onExited: code => { root.msg = code === 0 ? "" : (actErr.text.trim().split("\n").pop() || "La acción falló"); root.refresh(); }
+    }
+    function run(args) { msg = ""; act.command = [cmd].concat(args); act.running = true; }
 
     // Fila de requisito: ✓ / ! + texto + acción opcional
     component Check: Item {
@@ -156,6 +162,7 @@ RowLayout {
             Layout.fillWidth: true
             title: "Tus máquinas"
             headerRight: Mono { tech: true; text: "virsh list --all" }
+            Txt { visible: root.msg !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.danger; text: root.msg }
             Txt {
                 visible: root.vms.length === 0
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; muted: true
