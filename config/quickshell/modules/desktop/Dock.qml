@@ -9,6 +9,10 @@
 //   "inteligente"  (por defecto) esquiva las ventanas: se aparta cuando una ventana pasa por su zona y vuelve
 //                  cuando queda libre (WinMode.covered); en un espacio en mosaico reserva su sitio salvo con una
 //                  ventana maximizada / a pantalla completa
+//   "esquivar"     se aparta en cuanto cualquier ventana (también del mosaico) ocupa su zona (WinMode.coveredAll)
+//                  y vuelve al quedar libre
+// Los dos que esquivan vuelven tras un momento libre (backDelay), así una ventana arrastrada por encima no lo hace
+// parpadear; con el cursor en su borde aparece siempre.
 // "dockOnTop": siempre a la vista por encima de las ventanas, sin apartarse ni reservar su franja (manda sobre
 // dockBehavior); en la capa Top, así una ventana a pantalla completa (vídeo, juegos) sí lo tapa.
 // Apps: las fijadas ("dockApps") y las abiertas, con un punto por ventana (alargado = la activa, apagado =
@@ -62,7 +66,12 @@ PanelWindow {
     property bool menuOpen: false
     property var menuItem: null
     property int menuIndex: -1
-    readonly property bool revealed: shown && (onTop || behavior === "fijo" || (behavior === "inteligente" && !covered)
+    readonly property bool dodges: behavior === "inteligente" || behavior === "esquivar"
+    // se oculta al instante; vuelve cuando la zona lleva un momento libre
+    property bool settled: true
+    onCoveredChanged: { settled = false; if (!covered) backDelay.restart(); }
+    Timer { id: backDelay; interval: 400; onTriggered: dockWin.settled = true }
+    readonly property bool revealed: shown && (onTop || behavior === "fijo" || (dodges && !covered && settled)
                                                || hov.hovered || hideDelay.running || menuOpen)
 
     visible: shown || fade.running || slide.running || slideY.running

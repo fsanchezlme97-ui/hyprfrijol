@@ -242,6 +242,11 @@ PanelWindow {
             if (!chatLoader.item) { pendingArg = a; return; }
         }
         if (a && typeof a === "object" && a.window) chat.setWindow(a.window);    // hq-ai summon (Super+Ctrl+A)
+        // hq-ai panel (FilesQ) con los adjuntos apagados: sin archivos la pregunta («Resume…») no tiene sentido
+        if (a && typeof a === "object" && Array.isArray(a.images) && a.images.length && !chat.allowCapture) {
+            chat.note("Adjuntar archivos está desactivado en Ajustes › IA.");
+            return;
+        }
         if (a && typeof a === "object" && a.image) chat.attach(String(a.image));
         if (a && typeof a === "object" && Array.isArray(a.images)) a.images.forEach(p => chat.attach(String(p)));
         if (a && typeof a === "object" && a.ask !== undefined) chat.ask(String(a.ask), "quick");

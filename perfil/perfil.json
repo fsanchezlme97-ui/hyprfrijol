@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.49.4",
+ "hyprq": "v0.49.5",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-03 22:48",
+ "saved": "2026-12-03 23:00",
  "services": [
   "ufw",
   "cups.socket",
@@ -255,8 +255,8 @@
    "org.gnome.Calculator",
    "com.t3tools.T3Code"
   ],
-  "dockBehavior": "inteligente",
-  "dockInTiling": false,
+  "dockBehavior": "esquivar",
+  "dockInTiling": true,
   "dockOnTop": false,
   "dockPos": "izquierda",
   "estilo": "math",

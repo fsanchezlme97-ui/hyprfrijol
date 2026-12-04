@@ -1,5 +1,15 @@
 # Cambios de hyprQ
 
+## [0.49.6] — 2026-12-03
+
+### Correcciones
+- **Dock en «Esquivar ventanas»**: solo aparecía al llevar el cursor al borde, incluso con el escritorio vacío.
+  Ahora se ve cuando su zona está libre y se aparta en cuanto una ventana la ocupa.
+- **El dock ya no parpadea** al arrastrar una ventana por encima: en «Esquivar» e «Inteligente» vuelve tras 0,4 s con
+  su zona libre (se aparta al instante).
+- **«Resumir con IA» desde FilesQ con los adjuntos apagados** (Ajustes › IA): avisa en vez de mandar la pregunta sin
+  el archivo.
+
 ## [0.49.5] — 2026-12-03
 
 ### Novedades
