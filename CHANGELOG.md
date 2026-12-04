@@ -1,5 +1,18 @@
 # Cambios de hyprQ
 
+## [0.49.2] — 2026-12-03
+
+### Novedades
+- **6 parejas nuevas pensadas para cristal y sólido**: Obsidiana/Nácar, Tinta/Pergamino, Musgo/Liquen, Cobre/Marfil,
+  Glaciar/Escarcha y Granate/Coral. Bases neutras (el fondo de pantalla no las ensucia al transparentarse), texto
+  muy claro u oscuro y acentos de saturación media. Quedan 84 oscuros y 29 claros.
+
+### Arreglos
+- **Temas depurados**: 19 tenían texto secundario, bordes o acento poco legibles (sobre todo los claros: Ayu,
+  Everforest, Solarized, Tokyo Night Día, Kanagawa Lotus, Rosé Pine Dawn…). Se corrigen solo los colores de texto,
+  borde y acento, sin tocar los fondos, y se comprueba que el texto se lea también sobre cristal con un fondo de
+  pantalla medio. Sale Malva, casi igual que Rosé Pine (quien lo tuviera pasa a Oxocarbon).
+
 ## [0.49.1] — 2026-12-03
 
 ### Cambios

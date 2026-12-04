@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.49.0",
+ "hyprq": "v0.49.1",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-03 22:10",
+ "saved": "2026-12-03 22:18",
  "services": [
   "ufw",
   "cups.socket",
@@ -352,7 +352,7 @@
   "themeMode": "oscuro",
   "themeQt": true,
   "timerMin": 10,
-  "transparencia": false,
+  "transparencia": true,
   "wallpaperFps": 30,
   "wallpaperHora": false,
   "wallpaperMotion": true,
