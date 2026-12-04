@@ -23,6 +23,7 @@
   hq-ai tool <nombre> '<json>'  herramienta (las mismas que hq-mcp): hq-ai tools las lista (approval: si pide aprobación)
   hq-ai approvals            lo «aprobado siempre» (aiAlwaysApprove) con su nombre en español
   hq-ai summon               atajo Super+Ctrl+A: guarda la ventana activa (y su captura) y abre el asistente con ella
+  hq-ai panel [--ask texto] archivo…  abre el asistente con esos archivos adjuntos (y la pregunta, si va): FilesQ
   hq-ai timers               temporizadores en marcha (acción "timer")
   hq-ai timer start <min> [etiqueta] | timer cancel <id|all>   temporizador a mano (ventana del pomodoro)
   hq-ai handoff '<json>'     lleva la conversación a otra herramienta de IA (aiHandoff; hq-ai handoff-targets)
@@ -2392,6 +2393,20 @@ def do_summon():
             window_capture(w)
     run(QS + ["ipc", "call", "shell", "openWith", "ia", json.dumps({"window": info}, ensure_ascii=False) if info else "ia"])
     return {"window": info}
+
+def do_panel(args):
+    """hq-ai panel [--ask texto] archivo…: abre el panel con los archivos adjuntos (imágenes o documentos)."""
+    ask = None
+    if "--ask" in args:
+        i = args.index("--ask")
+        ask = args[i + 1] if i + 1 < len(args) else ""
+        args = args[:i] + args[i + 2:]
+    files = [str(pathlib.Path(a).expanduser().resolve()) for a in args if a and pathlib.Path(a).expanduser().is_file()]
+    if not files:
+        return {"error": "Ningún archivo que adjuntar"}
+    arg = {"images": files, **({"ask": ask} if ask else {})}
+    run(QS + ["ipc", "call", "shell", "openWith", "ia", json.dumps(arg, ensure_ascii=False)])
+    return arg
 
 # ---------------------------------------------------------------- privacidad
 # Apps privadas (Ajustes › Asistente de IA › Privacidad, «privateApps»): mientras una está delante, el asistente no
@@ -5951,6 +5966,8 @@ def main(argv):
         out = [{"name": n, "description": d, "kind": k, "approval": k == "action"} for n, d, _, k, _ in TOOL_SPECS]
     elif cmd == "summon":
         out = do_summon()
+    elif cmd == "panel":
+        out = do_panel(rest)
     elif cmd == "approvals":
         # hq-ai approvals → [{kind, label}] de lo «aprobado siempre» (aiAlwaysApprove; lo revoca Ajustes › IA)
         out = [{"kind": k, "label": kind_label(k)} for k in (settings().get("aiAlwaysApprove") or [])]

@@ -399,6 +399,8 @@ texto. El modelo no elige colores: escribe un SVG sencillo con piezas con clase 
   `hq-ai` le añade una nota con los dos pasos (`FILE_NUDGE`, no se ve ni se guarda en el registro); si aun así no
   busca, busca él con las palabras del mensaje; si propone abrir algo que se pidió resumir, se lo lee; y acepta las
   consultas escritas sin comillas o dentro del bloque de acciones.
+- **Desde el gestor de archivos**: `hq-ai panel [--ask "texto"] archivo…` abre el panel con esos archivos adjuntos
+  (imágenes o documentos) y, si va, manda la pregunta. FilesQ lo usa en «Preguntar a la IA» y «Resumir con IA».
 
 ## Usar la pantalla (Computer Use)
 

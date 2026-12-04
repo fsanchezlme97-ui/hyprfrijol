@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.49.5] — 2026-12-03
+
+### Novedades
+- **`hq-ai panel [--ask "texto"] archivo…`**: abre el asistente lateral con esos archivos adjuntos (imágenes o
+  documentos) y, si va, manda la pregunta. FilesQ 0.18.0 lo usa en «Preguntar a la IA» y «Resumir con IA».
+
 ## [0.49.4] — 2026-12-03
 
 ### Novedades
