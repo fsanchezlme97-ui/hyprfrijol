@@ -1,5 +1,12 @@
 # Cambios de hyprQ
 
+## [0.50.1] — 2026-12-04
+
+### Arreglos
+- **El dock sigue el tema:** esquinas iguales a las de las ventanas (Ajustes › Apariencia › Redondeo), el mismo fondo
+  translúcido que la barra y, con cristal, sin trazo añadido: se van el borde blanco y el escalonado de las curvas.
+  Se quitan las puntas en cápsula de la 0.50.0.
+
 ## [0.50.0] — 2026-12-04
 
 ### Novedades

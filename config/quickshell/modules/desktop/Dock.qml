@@ -1,6 +1,7 @@
 // Dock en un borde de la pantalla (side: WinMode.dockSide, ajuste "dockPos"): vertical a la izquierda o a la derecha,
 // horizontal abajo o arriba (una ventana por pantalla; lo crea Desktop.qml). Del borde le separa el mismo hueco que a
-// las ventanas y a la barra flotante (Settings.dockGap = gapsOut), con esquinas de 32 px e iconos de 32 px.
+// las ventanas y a la barra flotante (Settings.dockGap = gapsOut). Esquinas, fondo y filo siguen el tema (el redondeo de
+// las ventanas, el cristal de la barra); iconos de 32 px.
 // Se ve donde las ventanas flotan
 // (modo flotante, o un espacio con la excepción de los ajustes rápidos) y en todos con "dockInTiling".
 // Comportamiento ("dockBehavior", Ajustes › Escritorio y gestos › Dock):
@@ -45,9 +46,9 @@ PanelWindow {
     readonly property int space: 8                       // entre iconos
     readonly property int step: icon + space             // lo que ocupa cada icono en reposo
     readonly property int sepGap: 12                     // aire de más alrededor de un separador
-    // Esquinas bien redondeadas; Glass las limita a la mitad del grosor para que el filo quede limpio
-    readonly property real radius: 32
-    readonly property real squircle: 0.225               // esquina de un icono dibujado (su tamaño × 0,225)
+    // El redondeo de las ventanas (tema o Ajustes › Apariencia); lo de dentro, concéntrico y nunca más curvo que el dock
+    readonly property real radius: Settings.get("rounding", null) ?? Theme.winRadius
+    readonly property real tileRadius: Math.min(radius, Theme.inner(radius, pad))
     // Ampliación: el icono bajo el cursor crece hasta ×magMax y sus vecinos menos, hasta magReach iconos de distancia;
     // crecen hacia fuera de la pantalla y el dock se alarga. Se calcula sobre las posiciones en reposo (no las ampliadas),
     // así no tiembla. Se apaga al arrastrar, con el menú abierto y sin animaciones.
@@ -172,7 +173,7 @@ PanelWindow {
     }
     Timer { id: hideDelay; interval: 700 }
 
-    // El fondo: cristal del tema con las esquinas del de macOS. Los iconos van dentro pero sin recortar: al ampliarse
+    // El fondo: la superficie del tema, con las esquinas de las ventanas. Los iconos van dentro pero sin recortar: al ampliarse
     // sobresalen hacia fuera de la pantalla, como en macOS
     Glass {
         id: dock
@@ -182,8 +183,8 @@ PanelWindow {
         height: dockWin.horiz ? dockWin.thick : dockCol.implicitHeight + dockWin.pad * 2
         radius: dockWin.radius
         kind: "panel"
-        // Un filo fino también con cristal: define la silueta sin endurecer la superficie
-        showBorder: true
+        // Como las píldoras de la barra: con cristal, sin trazo (el filo lo da el propio vidrio)
+        showBorder: !Theme.glassy
         opacity: dockWin.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { id: fade; duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         transform: Translate {
@@ -370,7 +371,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 visible: !cell.launcher && !img.visible
-                radius: cell.size * cell.win.squircle
+                radius: cell.win.tileRadius
                 color: cell.tone === 0 ? Theme.pc : cell.tone === 1 ? Theme.s4 : Theme.sc
                 Txt {
                     anchors.centerIn: parent
@@ -383,7 +384,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 visible: cell.launcher
-                radius: cell.size * cell.win.squircle
+                radius: cell.win.tileRadius
                 color: cell.hovered ? Theme.fill2 : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.durShort } }
                 Icon {
