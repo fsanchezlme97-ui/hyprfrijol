@@ -1,5 +1,15 @@
 # Cambios de hyprQ
 
+## [0.49.1] — 2026-12-03
+
+### Cambios
+- **Transparencia sin brillos de más**:
+  - La barra y el dock solo desenfocan lo que tienen detrás (el fondo de pantalla); las ventanas de encima o debajo
+    ya no se cuelan por el borde y la iluminan (`xray` de Hyprland en `hq-bar` y `hq-dock`).
+  - Fuera el filo de luz de arriba, el velo claro y el resplandor de color del cristal: solo se ve lo de detrás.
+  - Tarjetas, botones y campos sobre los paneles son sólidos: ya no se suman capas de cristal que brillaban más que
+    el fondo. Sale de Ajustes › Apariencia el apartado «Brillo del cristal».
+
 ## [0.49.0] — 2026-12-03
 
 ### Novedades

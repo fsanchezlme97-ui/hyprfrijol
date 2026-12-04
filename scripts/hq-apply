@@ -487,17 +487,6 @@ def motion_lua(s):
                    % (leaf, "true" if on else "false", sp, curve, st))
     return out
 
-def _mult_alpha(col, k):
-    """Multiplica el alfa de un color ARGB (#AARRGGBB) sin tocar el RGB."""
-    if not col or col == "none" or not str(col).startswith("#") or len(col) < 9:
-        return col
-    try:
-        a = int(col[1:3], 16) / 255
-        a = max(0.0, min(1.0, a * k))
-        return "#%02x%s" % (round(a * 255), col[3:9])
-    except Exception:
-        return col
-
 def style_tokens(c, s):
     """Tokens del estilo Math (los del diseño, objeto S). S.estilo es siempre «math»; S.material, el material:
       solido  superficies tonales sólidas teñidas por el color de acento (Material 3 / Android),
@@ -520,36 +509,32 @@ def style_tokens(c, s):
         # Cristal: la estructura y el orden de Material. Muy transparente sobre un desenfoque muy
         # amplio (10-look.py), con un esmerilado plano (sheen, igual de claro arriba que abajo), un resplandor suave entre
         # el acento y el terciario que se desliza despacio (tint), y un borde de dos trazos: filo exterior oscuro casi
-        # invisible (edge) + filo interior de luz brillante arriba (rimTop → border → rimBottom). Los rellenos
-        # (bg2) son capas de cristal más claras; lo elegido en los segmentos, una cápsula sólida en contraste.
+        # invisible (edge) + filo interior de luz brillante arriba (rimTop → border → rimBottom).
+        # 0.49.1: sin esmerilado, resplandor ni filo de luz (brillaban de más) y rellenos y tarjetas sólidos: solo
+        # el fondo de la superficie deja ver lo de detrás.
         # La base del cristal conserva más color del tema que antes: un tinte cálido del acento y el terciario
         # para que cada paleta siga siendo reconocible aunque el fondo se transparente.
         warm = mix(c["p"], c["ter"], .5)
         base = mix(mix(c["s1"], W, .40), warm, .14) if LT else mix(c["s1"], warm, .22)
         # Rellenos y tarjetas: s4 teñido con el acento, no blanco puro, para mantener la identidad del tema
         fill = mix(mix(c["s4"], c["s3"], .5), warm, .12)
-        sheen_base = mix(W, warm, .18)
         S = dict(
             blur=True, pill=False,
             # la barra algo más velada: está siempre sobre el fondo y su texto tiene que leerse en cualquiera
             bg=argb(base, .68 if LT else .50), bgPanel=argb(base, .60 if LT else .34),
-            bgPopup=argb(base, .70 if LT else .44), bg2=argb(fill, .58 if LT else .18),
+            bgPopup=argb(base, .70 if LT else .44), bg2=argb(fill, 1),
             border=argb(W, .26 if LT else .08), borderWidth=1,
             highlight=none, glow=none,
-            # filo de luz más vivo arriba y un esmerilado plano: el canto brillante del cristal de las referencias
-            rimTop=argb(W, (.70 if LT else .16) * s.get("rimOpacity", 1.0)),
-            rimBottom=_mult_alpha(argb(W, 0), s.get("rimOpacity", 1.0)),
+            rimTop=none, rimBottom=none,
             edge=none,   # sin filo oscuro: sobre fondos claros o de colores se leía como un contorno
-            # el esmerilado es plano (igual en toda la superficie), ligeramente teñido con el acento
-            sheen=argb(sheen_base, (.20 if LT else .07) * s.get("sheenOpacity", 1.0)),
-            tint=argb(mix(c["p"], c["ter"], .4), .16 if LT else .11),
+            sheen=none, tint=none,
             tint2=none, tint3=none, rimInner=none,
             # sombras muy tenues: el cristal es translúcido y la sombra se transparentaba como una franja oscura
             # en el borde (y por encima de 0,2 Hyprland la desenfocaba con él)
             shadow=argb(K, .05 if LT else .12), shadowBig=argb(K, .08 if LT else .18),
             win=argb(base, .66 if LT else .48), winBorder=argb(W, .5 if LT else .10),
             winSolid=argb(mix(c["s1"], W, .35) if LT else c["s1"], s.get("winOpacity", .62 if LT else .46)),
-            card=argb(fill, .48 if LT else .12), cardBorder=1,
+            card=argb(fill, 1), cardBorder=1,
             shBlur=40, shY=14, shBigBlur=70, shBigY=26, shSpread=0)
     elif mat == "tonal":
         S = dict(

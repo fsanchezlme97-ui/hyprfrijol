@@ -91,13 +91,13 @@ ColumnLayout {
     // Preajustes de transparencia/cristal: aplican todos los sliders de golpe.
     // Solo quedan «Por defecto» (el estado afinado actual) y «Personalizado».
     readonly property var glassPresets: ({
-        "default":   { label: "Por defecto",         glassOpacity: 0.70, glassOpacityLight: 0.70, glassMaxOpacity: 0.74, sheenOpacity: 0.25, rimOpacity: 0.15, winOpacity: 0.88, blurSize: 10, blurPasses: 3, blurNoise: 0.012, blurContrast: 0.93, blurBrightness: 0.92, blurBrightnessLight: 1.08, blurVibrancy: 0.55, blurVibrancyDarkness: 0.18 }
+        "default":   { label: "Por defecto",         glassOpacity: 0.70, glassOpacityLight: 0.70, glassMaxOpacity: 0.74, winOpacity: 0.88, blurSize: 10, blurPasses: 3, blurNoise: 0.012, blurContrast: 0.93, blurBrightness: 0.92, blurBrightnessLight: 1.08, blurVibrancy: 0.55, blurVibrancyDarkness: 0.18 }
     })
     readonly property var glassPresetKeys: Object.keys(glassPresets)
     function glassPresetMatch(key) {
         const p = glassPresets[key];
         if (!p) return false;
-        return ["glassOpacity","glassOpacityLight","glassMaxOpacity","sheenOpacity","rimOpacity","winOpacity","blurSize","blurPasses","blurNoise","blurContrast","blurBrightness","blurBrightnessLight","blurVibrancy","blurVibrancyDarkness"]
+        return ["glassOpacity","glassOpacityLight","glassMaxOpacity","winOpacity","blurSize","blurPasses","blurNoise","blurContrast","blurBrightness","blurBrightnessLight","blurVibrancy","blurVibrancyDarkness"]
             .every(k => Settings.get(k, p[k]) === p[k]);
     }
     readonly property string currentGlassPreset: {
@@ -108,7 +108,7 @@ ColumnLayout {
         const p = glassPresets[key];
         if (!p) return;
         const obj = { glassPreset: key };
-        for (const k of ["glassOpacity","glassOpacityLight","glassMaxOpacity","sheenOpacity","rimOpacity","winOpacity","blurSize","blurPasses","blurNoise","blurContrast","blurBrightness","blurBrightnessLight","blurVibrancy","blurVibrancyDarkness"])
+        for (const k of ["glassOpacity","glassOpacityLight","glassMaxOpacity","winOpacity","blurSize","blurPasses","blurNoise","blurContrast","blurBrightness","blurBrightnessLight","blurVibrancy","blurVibrancyDarkness"])
             obj[k] = p[k];
         Confirm.change("Preset de transparencia: " + p.label, obj);
     }
@@ -271,24 +271,6 @@ ColumnLayout {
                         RowLayout { Layout.fillWidth: true; spacing: 12
                             SliderBar { Layout.fillWidth: true; from: 0; to: 1; value: Settings.get("blurVibrancyDarkness", 0.20); onMoved: v => Settings.set("blurVibrancyDarkness", Math.round(v * 100) / 100) }
                             Txt { text: Math.round(Settings.get("blurVibrancyDarkness", 0.20) * 100) + "%"; tabular: true; Layout.preferredWidth: 40 }
-                        }
-                    }
-                }
-
-                Expander {
-                    title: "Brillo del cristal"
-                    subtitle: "resplandor plano y filo de luz del borde"
-                    open: false
-                    LabeledRow { label: "Resplandor"; labelWidth: 100
-                        RowLayout { Layout.fillWidth: true; spacing: 12
-                            SliderBar { Layout.fillWidth: true; from: 0; to: 2; value: Settings.get("sheenOpacity", 1.0); onMoved: v => Settings.set("sheenOpacity", Math.round(v * 100) / 100) }
-                            Txt { text: Math.round(Settings.get("sheenOpacity", 1.0) * 100) + "%"; tabular: true; Layout.preferredWidth: 40 }
-                        }
-                    }
-                    LabeledRow { label: "Filo de luz"; labelWidth: 100
-                        RowLayout { Layout.fillWidth: true; spacing: 12
-                            SliderBar { Layout.fillWidth: true; from: 0; to: 2; value: Settings.get("rimOpacity", 1.0); onMoved: v => Settings.set("rimOpacity", Math.round(v * 100) / 100) }
-                            Txt { text: Math.round(Settings.get("rimOpacity", 1.0) * 100) + "%"; tabular: true; Layout.preferredWidth: 40 }
                         }
                     }
                 }

@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.48.1",
+ "hyprq": "v0.49.0",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-03 22:02",
+ "saved": "2026-12-03 22:10",
  "services": [
   "ufw",
   "cups.socket",
