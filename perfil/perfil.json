@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.49.5",
+ "hyprq": "v0.49.6",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-03 23:00",
+ "saved": "2026-12-03 23:18",
  "services": [
   "ufw",
   "cups.socket",
@@ -323,8 +323,8 @@
   "pipAuto": false,
   "pipCorner": "sup-der",
   "pipFree": [
-   -0.1521,
-   0.0067
+   0.8302,
+   0.4542
   ],
   "pipHoverControls": true,
   "pipMargin": 4,

@@ -16,8 +16,10 @@
 // "dockOnTop": siempre a la vista por encima de las ventanas, sin apartarse ni reservar su franja (manda sobre
 // dockBehavior); en la capa Top, así una ventana a pantalla completa (vídeo, juegos) sí lo tapa.
 // Apps: las fijadas ("dockApps") y las abiertas, con un punto por ventana (alargado = la activa, apagado =
-// minimizada). Clic: ir a la app · en la activa: minimizarla · en una minimizada: traerla al espacio actual ·
-// clic central: nueva ventana · clic derecho: DockMenu.qml.
+// minimizada; la activa además con un velo de su color). Clic: ir a la app · en la activa: minimizarla · en una
+// minimizada: traerla al espacio actual · clic central: nueva ventana · rueda: pasar por sus ventanas · arrastrar una
+// fijada: cambiarla de sitio · clic derecho: DockMenu.qml (con la lista de ventanas si tiene varias). Al abrir una
+// app su icono late hasta que sale la ventana.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -90,6 +92,9 @@ PanelWindow {
     mask: Region { item: dockWin.menuOpen ? full : dockWin.revealed ? hitDock : strip }
 
     property int hover: -1
+    // arrastrando una fijada: de dónde sale y dónde caería (las de en medio se apartan para hacerle sitio)
+    property int dragFrom: -1
+    property int dragTo: -1
 
     Item { id: full; anchors.fill: parent }
     Item {
@@ -165,6 +170,20 @@ PanelWindow {
                     readonly property bool allMin: wins.length > 0 && wins.every(w => WinMode.isMin(w))
                     readonly property bool focused: wins.some(w => w.address === HyprClients.activeAddress && !WinMode.isMin(w))
                     readonly property string name: modelData.entry?.name ?? HyprClients.appName(modelData.cls)
+                    // abriéndose (Desktop.launch): late hasta que sale su ventana
+                    readonly property bool starting: dockWin.desk.launchingId === modelData.id && wins.length === 0
+                    // arrastrar una fijada: se desplaza «off» por el eje del dock y al soltar cambia de sitio
+                    property real off: 0
+                    readonly property bool dragging: dma.dragging
+                    readonly property real shift: dragging || dockWin.dragFrom < 0 ? off
+                        : index > dockWin.dragFrom && index <= dockWin.dragTo ? -dockWin.step
+                        : index < dockWin.dragFrom && index >= dockWin.dragTo ? dockWin.step : 0
+                    z: dragging ? 10 : 0
+                    transform: Translate {
+                        x: dockWin.horiz ? di.shift : 0; y: dockWin.horiz ? 0 : di.shift
+                        Behavior on x { enabled: !di.dragging; NumberAnimation { duration: Theme.durShort; easing.type: Easing.OutCubic } }
+                        Behavior on y { enabled: !di.dragging; NumberAnimation { duration: Theme.durShort; easing.type: Easing.OutCubic } }
+                    }
                     width: dockWin.horiz ? 42 : 54; height: dockWin.horiz ? 54 : 42
                     // Separador entre fijadas y abiertas
                     Rectangle {
@@ -174,14 +193,28 @@ PanelWindow {
                         width: dockWin.horiz ? 1 : 28; height: dockWin.horiz ? 28 : 1; color: Theme.ov
                     }
                     Rectangle {
+                        id: tile
                         anchors.centerIn: parent
                         width: 36; height: 36; radius: dockWin.tileRadius
-                        color: dockIcon.visible ? (dma.containsMouse || dockWin.menuOpen && dockWin.menuIndex === di.index ? Theme.fill2 : "transparent")
+                        // la activa con un velo de su acento; al pasar el cursor (o con su menú abierto), el relleno de la barra
+                        color: dockIcon.visible ? (dma.containsMouse || dockWin.menuOpen && dockWin.menuIndex === di.index ? Theme.fill2
+                                                   : di.focused ? Qt.alpha(Theme.p, 0.16) : "transparent")
                                                 : (di.index % 3 === 0 ? Theme.pc : di.index % 3 === 1 ? Theme.s4 : Theme.sc)
-                        scale: dma.pressed ? 0.92 : 1
-                        opacity: di.allMin ? 0.45 : 1
+                        Behavior on color { ColorAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+                        // un poco más grande bajo el cursor y al arrastrarla; se hunde al pulsar
+                        scale: di.dragging ? 1.12 : dma.pressed ? 0.92 : dma.containsMouse && !Theme.still ? 1.1 : 1
+                        opacity: di.allMin ? 0.45 : di.starting ? pulse.v : 1
+                        QtObject { id: pulse; property real v: 1 }
+                        SequentialAnimation {
+                            running: di.starting && !Theme.still
+                            loops: Animation.Infinite
+                            onRunningChanged: if (!running) pulse.v = 1
+                            NumberAnimation { target: pulse; property: "v"; to: 0.4; duration: 520; easing.type: Easing.InOutSine }
+                            NumberAnimation { target: pulse; property: "v"; to: 1; duration: 520; easing.type: Easing.InOutSine }
+                        }
                         Behavior on scale { NumberAnimation { duration: Theme.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                        Behavior on opacity { NumberAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+                        // mientras late manda el pulso (un Behavior que se reinicia a cada paso lo dejaría quieto)
+                        Behavior on opacity { enabled: !di.starting; NumberAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
                         Image {
                             id: dockIcon
                             anchors.centerIn: parent
@@ -223,8 +256,36 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                        property real start: 0
+                        property bool dragging: false
+                        property bool dragged: false          // el clic que llega tras soltar un arrastre no abre la app
+                        function along(e): real { const p = mapToItem(dockCol, e.x, e.y); return dockWin.horiz ? p.x : p.y; }
                         onContainsMouseChanged: dockWin.hover = containsMouse ? di.index : (dockWin.hover === di.index ? -1 : dockWin.hover)
+                        onPressed: e => { start = along(e); dragged = false; }
+                        onPositionChanged: e => {
+                            if (!pressed || !(pressedButtons & Qt.LeftButton) || !di.modelData.pinned) return;
+                            const d = along(e) - start;
+                            if (!dragging && Math.abs(d) > 8) { dragging = true; dockWin.hover = -1; }
+                            if (dragging) {
+                                // sin salirse de las fijadas
+                                const n = dockWin.desk.pinned.length;
+                                di.off = Math.max(-di.index * dockWin.step, Math.min((n - 1 - di.index) * dockWin.step, d));
+                                dockWin.dragFrom = di.index;
+                                dockWin.dragTo = di.index + Math.round(di.off / dockWin.step);
+                            }
+                        }
+                        onReleased: {
+                            if (!dragging) return;
+                            const to = di.index + Math.round(di.off / dockWin.step);
+                            dragging = false; dragged = true;
+                            di.off = 0; dockWin.dragFrom = -1;
+                            if (to !== di.index) DockPins.move(di.index, to);
+                        }
+                        onCanceled: { dragging = false; di.off = 0; dockWin.dragFrom = -1; }
+                        // rueda: la siguiente o la anterior de sus ventanas
+                        onWheel: w => { if (w.angleDelta.y !== 0) dockWin.desk.cycle(di.modelData, w.angleDelta.y < 0 ? 1 : -1); }
                         onClicked: e => {
+                            if (dragged) return;
                             if (e.button === Qt.MiddleButton) dockWin.desk.launch(di.modelData);
                             else if (e.button === Qt.RightButton) dockWin.openMenu(di.index);
                             else dockWin.desk.activate(di.modelData);
@@ -238,8 +299,11 @@ PanelWindow {
                 Rectangle {
                     anchors.centerIn: parent
                     width: 36; height: 36; radius: dockWin.tileRadius
-                    color: allMa.containsMouse ? Theme.s4 : Theme.s3
-                    Icon { anchors.centerIn: parent; name: "apps"; size: 16; color: Theme.t }
+                    color: allMa.containsMouse ? Theme.fill2 : "transparent"
+                    scale: allMa.pressed ? 0.92 : allMa.containsMouse && !Theme.still ? 1.1 : 1
+                    Behavior on scale { NumberAnimation { duration: Theme.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+                    Behavior on color { ColorAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+                    Icon { anchors.centerIn: parent; name: "apps"; size: 18; color: allMa.containsMouse ? Theme.t : Theme.tv }
                 }
                 MouseArea {
                     id: allMa

@@ -191,7 +191,9 @@ portales, la terminal de `terminal`… Avisa si el paquete trae más apps o si o
 - Minimizar: la ventana va al espacio especial `special:minimized` (`Super + H`, `hf:minimizar`; también el
   botón de minimizar de la app, evento `minimized`). `Super + Mayús + H` (`hf:restaurar`) trae la última al espacio
   actual. En el dock: clic en la app activa la minimiza, clic en una minimizada (icono atenuado, punto apagado)
-  la restaura; clic derecho: Maximizar / Restaurar tamaño, Minimizar / Mostrar, Nueva ventana, Fijar y Cerrar.
+  la restaura; clic derecho: con varias ventanas, su lista (clic: ir a ella), y Maximizar / Restaurar tamaño,
+  Minimizar / Mostrar, Nueva ventana, Fijar y Cerrar. La rueda sobre una app pasa por sus ventanas; las fijadas se
+  reordenan arrastrándolas (las demás se apartan) y una app que se está abriendo late hasta que sale su ventana.
   Alt + Tab lista las minimizadas al final.
 - `Super + ↑` ocupa el área útil, `Super + ↓` restaura el tamaño y sitio previos (o vuelve al mosaico si la ventana
   estaba en mosaico), `Super + ← / →` media pantalla (en desplazamiento, columnas).

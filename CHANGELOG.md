@@ -1,5 +1,20 @@
 # Cambios de hyprQ
 
+## [0.49.7] — 2026-12-03
+
+### Novedades
+- **Dock más útil:**
+  - **Arrastrar** una app fijada la cambia de sitio; las demás se apartan para enseñar dónde caerá.
+  - **Rueda** sobre una app: pasa por sus ventanas.
+  - **Clic derecho** con varias ventanas: su lista (la activa resaltada, las minimizadas apagadas) para ir a la que
+    quieras.
+  - Una app que **se está abriendo late** hasta que sale su ventana (como mucho 12 s).
+- **Dock más claro:**
+  - La app activa lleva un velo de su acento, además del punto.
+  - Los iconos crecen un poco al pasar el cursor y se hunden al pulsar.
+  - El botón de **Aplicaciones**, sin el cuadro oscuro, del mismo estilo que los iconos.
+- IPC: `qs ipc call dock move <de> <a>` y `dock wheel <i> <1|-1>`.
+
 ## [0.49.6] — 2026-12-03
 
 ### Correcciones

@@ -1,7 +1,7 @@
 pragma Singleton
 // Apps fijadas en el dock (ajuste "dockApps", ids .desktop). Las usan el dock (modules/desktop) y el Spotlight
 // («Todas las apps» › clic derecho › Fijar en el dock).
-//   DockPins.pinned · DockPins.isPinned(id) · DockPins.toggle(id)
+//   DockPins.pinned · DockPins.isPinned(id) · DockPins.toggle(id) · DockPins.move(de, a) (arrastrar en el dock)
 import QtQuick
 import Quickshell
 import ".."
@@ -24,6 +24,12 @@ Singleton {
         const cur = pinned.slice();
         const i = cur.indexOf(id);
         if (i >= 0) cur.splice(i, 1); else if (DesktopEntries.byId(id)) cur.push(id);
+        Settings.set("dockApps", cur);
+    }
+    function move(from: int, to: int): void {
+        const cur = pinned.slice();
+        if (from < 0 || from >= cur.length || to < 0 || to >= cur.length || from === to) return;
+        cur.splice(to, 0, cur.splice(from, 1)[0]);
         Settings.set("dockApps", cur);
     }
 }

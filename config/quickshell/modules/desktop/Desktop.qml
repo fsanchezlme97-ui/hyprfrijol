@@ -238,20 +238,33 @@ Scope {
         const last = d.wins.slice().sort((a, b) => order.indexOf(b.address) - order.indexOf(a.address))[0];
         WinMode.restore(last.address);
     }
+    // App que se está abriendo: su icono late en el dock hasta que sale su ventana (o 12 s)
+    property string launchingId: ""
+    Timer { id: launchingEnd; interval: 12000; onTriggered: root.launchingId = "" }
     function launch(d): void {
+        launchingId = d.id; launchingEnd.restart();
         if (dry) { console.info("[dock] (HQ_TRY) abrir " + d.id); return; }
         if (d.entry) d.entry.execute();
         else Quickshell.execDetached(["gtk-launch", d.id]);
     }
-    // IPC (scripts y pruebas):  qs ipc call dock click 0 · dock menu 0 · dock items
+    // IPC (scripts y pruebas):  qs ipc call dock click 0 · dock menu 0 · dock items · dock move 0 2 · dock wheel 0 1
     signal menuRequested(int index)
     IpcHandler {
         target: "dock"
         function click(i: int): void { const d = root.dockItems[i]; if (d) root.activate(d); }
         function menu(i: int): void { root.menuRequested(i); }
+        function move(from: int, to: int): void { DockPins.move(from, to); }
+        function wheel(i: int, step: int): void { const d = root.dockItems[i]; if (d) root.cycle(d, step); }
         function items(): string {
             return root.dockItems.map((d, i) => i + " " + d.id + " " + d.wins.map(w => WinMode.isMin(w) ? "min" : (w.fullscreen ?? 0) === 1 ? "max" : "win").join(",")).join("\n");
         }
+    }
+    // Rueda sobre una app: su siguiente (o anterior) ventana a la vista
+    function cycle(d, step: int): void {
+        const live = d.wins.filter(w => !WinMode.isMin(w));
+        if (!live.length) return;
+        const i = live.findIndex(w => w.address === HyprClients.activeAddress);
+        HyprClients.focusWindow(live[((i < 0 ? (step > 0 ? -1 : 0) : i) + step + live.length) % live.length].address);
     }
     function togglePin(d): void {
         const cur = pinned.slice();
