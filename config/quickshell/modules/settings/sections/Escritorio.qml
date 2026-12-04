@@ -244,22 +244,23 @@ ColumnLayout {
             label: "Posición"
             labelWidth: 150
             Seg {
+                // el borde de la barra no se ofrece: ahí se estorbarían
                 model: [["auto", "Automática"], ["izquierda", "Izquierda"], ["abajo", "Abajo"], ["arriba", "Arriba"], ["derecha", "Derecha"]]
-                current: Settings.get("dockPos", "auto")
+                    .filter(o => o[0] !== Settings.barPos)
+                current: Settings.get("dockPos", "auto") === Settings.barPos ? "auto" : Settings.get("dockPos", "auto")
                 onPicked: k => Settings.set("dockPos", k)
             }
         }
         Txt {
             Layout.fillWidth: true
             muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone
-            visible: Settings.get("dockPos", "auto") === "auto"
-            text: "A la izquierda, salvo en una pantalla con otra pegada a su izquierda: ahí el cursor se pasaría a la otra en vez de tocar el borde, así que va abajo."
+            text: "Nunca en el borde de la barra. Automática: a la izquierda; si ahí está la barra o hay otra pantalla pegada (el cursor se pasaría a ella en vez de tocar el borde), abajo, a la derecha o arriba, por ese orden."
         }
         SwRow { label: "Mostrar el dock también en mosaico y desplazamiento"; sub: "en el modo clásico se ve siempre"; key: "dockInTiling" }
         Txt {
             Layout.fillWidth: true
             muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone
-            text: "Clic: ir a la app · clic en la app activa: minimizarla · clic en una minimizada: traerla al espacio actual · clic central: nueva ventana · clic derecho: maximizar, minimizar, cerrar y fijar."
+            text: "Clic: ir a la app · clic en la app activa: minimizarla · clic en una minimizada: traerla al espacio actual · clic central: nueva ventana · rueda: pasar por sus ventanas · arrastrar una fijada: cambiarla de sitio · clic derecho: sus ventanas, maximizar, minimizar, cerrar y fijar."
         }
     }
 

@@ -1,7 +1,7 @@
 // Dock en un borde de la pantalla (side: WinMode.dockSide, ajuste "dockPos"): vertical a la izquierda o a la derecha,
 // horizontal abajo o arriba (una ventana por pantalla; lo crea Desktop.qml). Del borde le separa el mismo hueco que a
-// las ventanas y a la barra flotante (Settings.dockGap = gapsOut) y sus esquinas son las de las píldoras de la barra
-// (las de las ventanas + Ajustes › Barra › Esquinas). Se ve donde las ventanas flotan
+// las ventanas y a la barra flotante (Settings.dockGap = gapsOut), con esquinas de 32 px e iconos de 32 px.
+// Se ve donde las ventanas flotan
 // (modo flotante, o un espacio con la excepción de los ajustes rápidos) y en todos con "dockInTiling".
 // Comportamiento ("dockBehavior", Ajustes › Escritorio y gestos › Dock):
 //   "fijo"         siempre visible y reserva su franja (las ventanas maximizadas se quedan a su lado)
@@ -21,6 +21,7 @@
 // fijada: cambiarla de sitio · clic derecho: DockMenu.qml (con la lista de ventanas si tiene varias). Al abrir una
 // app su icono late hasta que sale la ventana.
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -36,11 +37,46 @@ PanelWindow {
     property string side: "izquierda"   // "izquierda" · "derecha" (vertical) · "abajo" · "arriba" (horizontal)
     readonly property bool horiz: side === "abajo" || side === "arriba"
     readonly property int gap: Settings.dockGap
-    // Esquinas como las píldoras de la barra (Bar.pillRadius) y los mosaicos de dentro concéntricos (a 9 px del borde)
-    readonly property real radius: Math.min((Settings.get("rounding", null) ?? Theme.winRadius)
-        + Math.max(0, Math.min(4, Number(Settings.get("barRoundExtra", 4)) || 0)), 27)
-    readonly property real tileRadius: Theme.inner(radius, 9)
-    readonly property int step: 46      // cada icono mide 42 + 4 de separación
+    // ---------- medidas (como el dock de macOS) ----------
+    readonly property int icon: 32                       // icono en reposo
+    readonly property int pad: 6                         // hacia dentro y en las puntas
+    readonly property int edgePad: 9                     // hacia el borde de la pantalla: ahí va el punto de las abiertas
+    readonly property int thick: icon + pad + edgePad    // grosor del dock (47; Desktop.qml › dockFree lo repite)
+    readonly property int space: 8                       // entre iconos
+    readonly property int step: icon + space             // lo que ocupa cada icono en reposo
+    readonly property int sepGap: 12                     // aire de más alrededor de un separador
+    // Esquinas bien redondeadas; Glass las limita a la mitad del grosor para que el filo quede limpio
+    readonly property real radius: 32
+    readonly property real squircle: 0.225               // esquina de un icono dibujado (su tamaño × 0,225)
+    // Ampliación: el icono bajo el cursor crece hasta ×magMax y sus vecinos menos, hasta magReach iconos de distancia;
+    // crecen hacia fuera de la pantalla y el dock se alarga. Se calcula sobre las posiciones en reposo (no las ampliadas),
+    // así no tiembla. Se apaga al arrastrar, con el menú abierto y sin animaciones.
+    readonly property real magMax: 1.55
+    readonly property real magReach: 2.6
+    readonly property int slots: desk.dockItems.length + 1                     // las apps y «Aplicaciones»
+    readonly property int firstOpen: desk.pinned.length > 0 && desk.pinned.length < desk.dockItems.length ? desk.pinned.length : -1
+    function hasSep(i: int): bool { return i === firstOpen || (i === slots - 1 && slots > 1); }
+    function sepsBefore(i: int): int { return (firstOpen > 0 && i >= firstOpen ? 1 : 0) + (i >= slots - 1 && slots > 1 ? 1 : 0); }
+    readonly property real baseLen: slots * step + sepsBefore(slots - 1) * sepGap
+    // centro en reposo del elemento i, medido desde el principio de la fila de iconos
+    function baseCenter(i: int): real { return i * step + sepsBefore(i) * sepGap + step / 2; }
+    // encima de un icono (lo dicen sus MouseArea: el HoverHandler de la ventana pierde el «encima» sobre ellos); al pasar
+    // de uno al siguiente no se apaga (magHold)
+    readonly property bool magOn: (hover >= 0 || magHold.running) && revealed && !menuOpen && dragFrom < 0 && !Theme.still
+    onHoverChanged: if (hover < 0) magHold.restart()
+    Timer { id: magHold; interval: 140 }
+    function track(area, e): void { const p = area.mapToItem(full, e.x, e.y); cursorAlong = horiz ? p.x : p.y; }
+    property real magT: magOn ? 1 : 0
+    Behavior on magT { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
+    property real cursorAlong: 0
+    function mag(i: int): real {
+        if (magT <= 0) return 1;
+        const c = (horiz ? width : height) / 2 - baseLen / 2 + baseCenter(i);
+        const d = Math.abs(cursorAlong - c) / step;
+        return d >= magReach ? 1 : 1 + (magMax - 1) * magT * (Math.cos(Math.PI * d / magReach) + 1) / 2;
+    }
+    // lo que sale el icono ampliado por fuera del dock (para la entrada del ratón)
+    readonly property real overflow: icon * (magMax - 1) * magT
 
     readonly property string behavior: { const b = Settings.get("dockBehavior", "inteligente"); return ["fijo", "auto", "inteligente", "esquivar"].includes(b) ? b : "inteligente"; }
     readonly property bool onTop: Settings.get("dockOnTop", false) === true
@@ -74,7 +110,7 @@ PanelWindow {
     onCoveredChanged: { settled = false; if (!covered) backDelay.restart(); }
     Timer { id: backDelay; interval: 400; onTriggered: dockWin.settled = true }
     readonly property bool revealed: shown && (onTop || behavior === "fijo" || (dodges && !covered && settled)
-                                               || hov.hovered || hideDelay.running || menuOpen)
+                                               || hov.hovered || hover >= 0 || hideDelay.running || menuOpen)
 
     visible: shown || fade.running || slide.running || slideY.running
     color: "transparent"
@@ -83,11 +119,11 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     // Reserva hasta el filo del dock: Hyprland añade gaps_out, así que las ventanas quedan a la misma distancia de él que
     // de la barra
-    exclusiveZone: reserve ? gap + 54 : 0
+    exclusiveZone: reserve ? gap + thick : 0
     anchors { top: side !== "abajo"; bottom: side !== "arriba"; left: side !== "derecha"; right: side !== "izquierda" }
     // Sitio para el menú y el nombre: al lado del dock vertical, hacia el centro del horizontal
-    implicitWidth: horiz ? 0 : gap + 54 + 8 + 220
-    implicitHeight: horiz ? gap + 54 + 8 + 240 : 0
+    implicitWidth: horiz ? 0 : gap + thick + 8 + 230
+    implicitHeight: horiz ? gap + thick + 8 + 240 : 0
     // Entrada: el dock (o una franja de 2 px en el borde si está escondido); con el menú abierto, toda la ventana
     mask: Region { item: dockWin.menuOpen ? full : dockWin.revealed ? hitDock : strip }
 
@@ -104,13 +140,13 @@ PanelWindow {
         width: dockWin.horiz ? parent.width : 2
         height: dockWin.horiz ? 2 : parent.height
     }
-    // el dock y el hueco hasta el borde
+    // el dock, el hueco hasta el borde y, ampliado, lo que sobresalen sus iconos
     Item {
         id: hitDock
-        x: dockWin.horiz ? dock.x : dockWin.side === "izquierda" ? 0 : dock.x
-        y: !dockWin.horiz ? dock.y : dockWin.side === "arriba" ? 0 : dock.y
-        width: dockWin.horiz ? dock.width : dockWin.side === "izquierda" ? dock.x + dock.width : parent.width - dock.x
-        height: !dockWin.horiz ? dock.height : dockWin.side === "arriba" ? dock.y + dock.height : parent.height - dock.y
+        x: dockWin.horiz ? dock.x : dockWin.side === "izquierda" ? 0 : dock.x - dockWin.overflow
+        y: !dockWin.horiz ? dock.y : dockWin.side === "arriba" ? 0 : dock.y - dockWin.overflow
+        width: dockWin.horiz ? dock.width : (dockWin.side === "izquierda" ? dock.x + dock.width : parent.width - dock.x) + dockWin.overflow
+        height: !dockWin.horiz ? dock.height : (dockWin.side === "arriba" ? dock.y + dock.height : parent.height - dock.y) + dockWin.overflow
     }
     // Con el menú abierto: clic fuera de él (en esta ventana o en otra) lo cierra
     MouseArea { anchors.fill: parent; enabled: dockWin.menuOpen; acceptedButtons: Qt.AllButtons; onClicked: dockWin.menuOpen = false }
@@ -129,26 +165,31 @@ PanelWindow {
 
     Item {
         anchors.fill: parent
-        HoverHandler { id: hov; onHoveredChanged: if (!hovered && dockWin.behavior !== "fijo") hideDelay.restart() }
+        HoverHandler {
+            id: hov
+            onHoveredChanged: if (!hovered && dockWin.behavior !== "fijo") hideDelay.restart()
+        }
     }
     Timer { id: hideDelay; interval: 700 }
 
+    // El fondo: cristal del tema con las esquinas del de macOS. Los iconos van dentro pero sin recortar: al ampliarse
+    // sobresalen hacia fuera de la pantalla, como en macOS
     Glass {
         id: dock
         x: dockWin.horiz ? (parent.width - width) / 2 : dockWin.side === "izquierda" ? dockWin.gap : parent.width - dockWin.gap - width
         y: !dockWin.horiz ? (parent.height - height) / 2 : dockWin.side === "arriba" ? dockWin.gap : parent.height - dockWin.gap - height
-        width: dockWin.horiz ? dockCol.implicitWidth + 16 : 54
-        height: dockWin.horiz ? 54 : dockCol.implicitHeight + 16
+        width: dockWin.horiz ? dockCol.implicitWidth + dockWin.pad * 2 : dockWin.thick
+        height: dockWin.horiz ? dockWin.thick : dockCol.implicitHeight + dockWin.pad * 2
         radius: dockWin.radius
         kind: "panel"
-        // Como las píldoras de la barra: con cristal, sin trazo (el filo lo da el propio vidrio)
-        showBorder: !Theme.glassy
+        // Un filo fino también con cristal: define la silueta sin endurecer la superficie
+        showBorder: true
         opacity: dockWin.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { id: fade; duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         transform: Translate {
-            // escondido: fuera por su borde, también la sombra
-            x: dockWin.revealed || dockWin.horiz ? 0 : (dockWin.side === "izquierda" ? -1 : 1) * (dockWin.gap + dock.width + 32)
-            y: dockWin.revealed || !dockWin.horiz ? 0 : (dockWin.side === "arriba" ? -1 : 1) * (dockWin.gap + dock.height + 32)
+            // escondido: fuera por su borde, también la sombra y lo que sobresalga
+            x: dockWin.revealed || dockWin.horiz ? 0 : (dockWin.side === "izquierda" ? -1 : 1) * (dockWin.gap + dock.width + dockWin.overflow + 32)
+            y: dockWin.revealed || !dockWin.horiz ? 0 : (dockWin.side === "arriba" ? -1 : 1) * (dockWin.gap + dock.height + dockWin.overflow + 32)
             Behavior on x { NumberAnimation { id: slide; duration: Theme.still ? 0 : Theme.durIn; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { id: slideY; duration: Theme.still ? 0 : Theme.durIn; easing.type: Easing.OutCubic } }
         }
@@ -157,112 +198,58 @@ PanelWindow {
             id: dockCol
             anchors.centerIn: parent
             columns: dockWin.horiz ? 99 : 1     // una fila (abajo / arriba) o una columna (izquierda / derecha)
-            spacing: 4
-            horizontalItemAlignment: Grid.AlignHCenter
-            verticalItemAlignment: Grid.AlignVCenter
+            spacing: 0                          // el aire va dentro de cada elemento (space), así la ampliación cuadra
             Repeater {
+                id: rep
                 model: dockWin.desk.dockItems
-                delegate: Item {
+                delegate: DockIcon {
                     id: di
+                    win: dockWin
                     required property var modelData
                     required property int index
                     readonly property var wins: modelData.wins
                     readonly property bool allMin: wins.length > 0 && wins.every(w => WinMode.isMin(w))
-                    readonly property bool focused: wins.some(w => w.address === HyprClients.activeAddress && !WinMode.isMin(w))
                     readonly property string name: modelData.entry?.name ?? HyprClients.appName(modelData.cls)
-                    // abriéndose (Desktop.launch): late hasta que sale su ventana
-                    readonly property bool starting: dockWin.desk.launchingId === modelData.id && wins.length === 0
+                    // abriéndose (Desktop.launch): rebota hasta que sale su ventana
+                    starting: dockWin.desk.launchingId === modelData.id && wins.length === 0
+                    slot: index
+                    running: wins.length > 0
+                    dim: allMin
+                    pressed: dma.pressed && !dma.dragging
+                    letter: name.charAt(0).toUpperCase()
+                    source: modelData.entry?.icon ? HyprClients.entryIcon(modelData.entry.icon) : HyprClients.iconFor(modelData.cls)
+                    tone: index % 3
                     // arrastrar una fijada: se desplaza «off» por el eje del dock y al soltar cambia de sitio
                     property real off: 0
                     readonly property bool dragging: dma.dragging
                     readonly property real shift: dragging || dockWin.dragFrom < 0 ? off
                         : index > dockWin.dragFrom && index <= dockWin.dragTo ? -dockWin.step
                         : index < dockWin.dragFrom && index >= dockWin.dragTo ? dockWin.step : 0
+                    lift: dragging ? 1.12 : 1
                     z: dragging ? 10 : 0
                     transform: Translate {
                         x: dockWin.horiz ? di.shift : 0; y: dockWin.horiz ? 0 : di.shift
                         Behavior on x { enabled: !di.dragging; NumberAnimation { duration: Theme.durShort; easing.type: Easing.OutCubic } }
                         Behavior on y { enabled: !di.dragging; NumberAnimation { duration: Theme.durShort; easing.type: Easing.OutCubic } }
                     }
-                    width: dockWin.horiz ? 42 : 54; height: dockWin.horiz ? 54 : 42
-                    // Separador entre fijadas y abiertas
-                    Rectangle {
-                        visible: !di.modelData.pinned && di.index > 0 && dockWin.desk.dockItems[di.index - 1].pinned
-                        x: dockWin.horiz ? -3 : (parent.width - width) / 2
-                        y: dockWin.horiz ? (parent.height - height) / 2 : -3
-                        width: dockWin.horiz ? 1 : 28; height: dockWin.horiz ? 28 : 1; color: Theme.ov
-                    }
-                    Rectangle {
-                        id: tile
-                        anchors.centerIn: parent
-                        width: 36; height: 36; radius: dockWin.tileRadius
-                        // la activa con un velo de su acento; al pasar el cursor (o con su menú abierto), el relleno de la barra
-                        color: dockIcon.visible ? (dma.containsMouse || dockWin.menuOpen && dockWin.menuIndex === di.index ? Theme.fill2
-                                                   : di.focused ? Qt.alpha(Theme.p, 0.16) : "transparent")
-                                                : (di.index % 3 === 0 ? Theme.pc : di.index % 3 === 1 ? Theme.s4 : Theme.sc)
-                        Behavior on color { ColorAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                        // un poco más grande bajo el cursor y al arrastrarla; se hunde al pulsar
-                        scale: di.dragging ? 1.12 : dma.pressed ? 0.92 : dma.containsMouse && !Theme.still ? 1.1 : 1
-                        opacity: di.allMin ? 0.45 : di.starting ? pulse.v : 1
-                        QtObject { id: pulse; property real v: 1 }
-                        SequentialAnimation {
-                            running: di.starting && !Theme.still
-                            loops: Animation.Infinite
-                            onRunningChanged: if (!running) pulse.v = 1
-                            NumberAnimation { target: pulse; property: "v"; to: 0.4; duration: 520; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: pulse; property: "v"; to: 1; duration: 520; easing.type: Easing.InOutSine }
-                        }
-                        Behavior on scale { NumberAnimation { duration: Theme.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                        // mientras late manda el pulso (un Behavior que se reinicia a cada paso lo dejaría quieto)
-                        Behavior on opacity { enabled: !di.starting; NumberAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                        Image {
-                            id: dockIcon
-                            anchors.centerIn: parent
-                            width: 30; height: 30
-                            sourceSize: Qt.size(60, 60)
-                            source: di.modelData.entry?.icon ? HyprClients.entryIcon(di.modelData.entry.icon) : HyprClients.iconFor(di.modelData.cls)
-                            visible: status === Image.Ready
-                            asynchronous: true
-                        }
-                        Txt {
-                            anchors.centerIn: parent
-                            visible: !dockIcon.visible
-                            text: di.name.charAt(0).toUpperCase()
-                            size: 14; weight: Font.DemiBold
-                            color: di.index % 3 === 0 ? Theme.pcText : di.index % 3 === 1 ? Theme.t : Theme.scText
-                        }
-                    }
-                    // Un punto por ventana (hasta 4): alargado = la activa · apagado = minimizada. Del lado del borde de
-                    // la pantalla: a la izquierda o a la derecha del icono en vertical, debajo o encima en horizontal
-                    Grid {
-                        columns: dockWin.horiz ? 4 : 1
-                        x: dockWin.horiz ? (parent.width - width) / 2 : dockWin.side === "izquierda" ? 2 : parent.width - width - 2
-                        y: !dockWin.horiz ? (parent.height - height) / 2 : dockWin.side === "abajo" ? parent.height - height - 4 : 4
-                        spacing: 2
-                        Repeater {
-                            model: di.wins.slice(0, 4)
-                            Rectangle {
-                                required property var modelData
-                                readonly property bool act: modelData.address === HyprClients.activeAddress && !WinMode.isMin(modelData)
-                                width: dockWin.horiz ? (act ? 12 : 4) : 3; height: dockWin.horiz ? 3 : (act ? 12 : 4); radius: 1.5
-                                color: WinMode.isMin(modelData) ? Theme.o : Theme.p
-                                Behavior on width { NumberAnimation { duration: Theme.durShort; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                                Behavior on height { NumberAnimation { duration: Theme.durShort; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                            }
-                        }
-                    }
                     MouseArea {
                         id: dma
-                        anchors.fill: parent
+                        // el elemento y lo que sobresale su icono ampliado
+                        x: dockWin.horiz ? 0 : dockWin.side === "izquierda" ? 0 : Math.min(0, di.iconX)
+                        y: !dockWin.horiz ? 0 : dockWin.side === "arriba" ? 0 : Math.min(0, di.iconY)
+                        width: dockWin.horiz ? di.width : Math.max(di.width, dockWin.side === "izquierda" ? di.iconX + di.size : di.width - di.iconX)
+                        height: !dockWin.horiz ? di.height : Math.max(di.height, dockWin.side === "arriba" ? di.iconY + di.size : di.height - di.iconY)
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         property real start: 0
                         property bool dragging: false
                         property bool dragged: false          // el clic que llega tras soltar un arrastre no abre la app
-                        function along(e): real { const p = mapToItem(dockCol, e.x, e.y); return dockWin.horiz ? p.x : p.y; }
+                        // en coordenadas de la ventana: la fila de iconos se recoloca al recogerse la ampliación
+                        function along(e): real { const p = mapToItem(full, e.x, e.y); return dockWin.horiz ? p.x : p.y; }
                         onContainsMouseChanged: dockWin.hover = containsMouse ? di.index : (dockWin.hover === di.index ? -1 : dockWin.hover)
                         onPressed: e => { start = along(e); dragged = false; }
                         onPositionChanged: e => {
+                            dockWin.track(dma, e);
                             if (!pressed || !(pressedButtons & Qt.LeftButton) || !di.modelData.pinned) return;
                             const d = along(e) - start;
                             if (!dragging && Math.abs(d) > 8) { dragging = true; dockWin.hover = -1; }
@@ -293,67 +280,179 @@ PanelWindow {
                     }
                 }
             }
-            Rectangle { width: dockWin.horiz ? 1 : 28; height: dockWin.horiz ? 28 : 1; color: Theme.ov }
-            Item {
-                width: dockWin.horiz ? 42 : 54; height: dockWin.horiz ? 54 : 42
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 36; height: 36; radius: dockWin.tileRadius
-                    color: allMa.containsMouse ? Theme.fill2 : "transparent"
-                    scale: allMa.pressed ? 0.92 : allMa.containsMouse && !Theme.still ? 1.1 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                    Behavior on color { ColorAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                    Icon { anchors.centerIn: parent; name: "apps"; size: 18; color: allMa.containsMouse ? Theme.t : Theme.tv }
-                }
+            // «Aplicaciones»: una rejilla monocroma, sin el peso visual de un icono de aplicación más
+            DockIcon {
+                id: appsBtn
+                win: dockWin
+                slot: dockWin.slots - 1
+                pressed: allMa.pressed
+                hovered: allMa.containsMouse
+                launcher: true
                 MouseArea {
                     id: allMa
                     anchors.fill: parent
                     hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onContainsMouseChanged: dockWin.hover = containsMouse ? 999 : (dockWin.hover === 999 ? -1 : dockWin.hover)
+                    onPositionChanged: e => dockWin.track(allMa, e)
                     onClicked: Shell.open("spotlight", "mode:apps")
                 }
             }
         }
     }
 
-    // Menú de la app (clic derecho)
+    // Un icono del dock: su hueco (crece con la ampliación), el icono pegado al lado del borde de la pantalla, el punto
+    // de «abierta» entre el icono y el borde, el separador (si empieza grupo), el rebote al abrir y el oscurecido al pulsar
+    component DockIcon: Item {
+        id: cell
+        required property var win             // el dock (una componente en línea no ve los id de fuera)
+        property int slot: 0
+        property bool running: false
+        property bool dim: false              // todas sus ventanas minimizadas: el punto, apagado
+        property bool pressed: false
+        property bool hovered: false
+        property bool starting: false
+        property bool launcher: false
+        property string source: ""
+        property string letter: ""
+        property int tone: 0
+        property real lift: 1                 // arrastrándola, un poco más grande
+        readonly property bool sep: cell.win.hasSep(slot)
+        readonly property real size: cell.win.icon * cell.win.mag(slot) * lift
+        readonly property real lead: cell.win.space / 2 + (sep ? cell.win.sepGap : 0)
+        // hacia fuera de la pantalla: + a la izquierda / arriba del dock, − a la derecha / abajo
+        readonly property int outward: cell.win.side === "izquierda" || cell.win.side === "arriba" ? 1 : -1
+        readonly property real iconX: cell.win.horiz ? lead + (cell.win.icon * cell.win.mag(slot) - size) / 2
+                                    : cell.win.side === "izquierda" ? cell.win.edgePad : cell.win.thick - cell.win.edgePad - size
+        readonly property real iconY: !cell.win.horiz ? lead + (cell.win.icon * cell.win.mag(slot) - size) / 2
+                                    : cell.win.side === "arriba" ? cell.win.edgePad : cell.win.thick - cell.win.edgePad - size
+        width: cell.win.horiz ? cell.win.icon * cell.win.mag(slot) + cell.win.space + (sep ? cell.win.sepGap : 0) : cell.win.thick
+        height: cell.win.horiz ? cell.win.thick : cell.win.icon * cell.win.mag(slot) + cell.win.space + (sep ? cell.win.sepGap : 0)
+
+        // separador: una raya fina centrada en su aire
+        Rectangle {
+            visible: cell.sep
+            x: cell.win.horiz ? (cell.win.sepGap + cell.win.space / 2) / 2 : (cell.win.thick - width) / 2
+            y: cell.win.horiz ? (cell.win.thick - height) / 2 : (cell.win.sepGap + cell.win.space / 2) / 2
+            width: cell.win.horiz ? 1 : cell.win.thick * 0.5; height: cell.win.horiz ? cell.win.thick * 0.5 : 1
+            color: Theme.ov
+        }
+
+        // rebote al abrir: sube y baja hacia fuera de la pantalla hasta que sale su ventana
+        property real bounce: 0
+        SequentialAnimation {
+            running: cell.starting && !Theme.still
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) cell.bounce = 0
+            NumberAnimation { target: cell; property: "bounce"; to: 16; duration: 260; easing.type: Easing.OutQuad }
+            NumberAnimation { target: cell; property: "bounce"; to: 0; duration: 260; easing.type: Easing.InQuad }
+            PauseAnimation { duration: 220 }
+        }
+
+        Item {
+            id: art
+            x: cell.iconX + (cell.win.horiz ? 0 : cell.outward * cell.bounce)
+            y: cell.iconY + (cell.win.horiz ? cell.outward * cell.bounce : 0)
+            width: cell.size; height: cell.size
+            // al pulsar se oscurece, como en macOS (solo entonces se compone en una capa)
+            layer.enabled: cell.pressed
+            layer.effect: MultiEffect { brightness: -0.35 }
+            Image {
+                id: img
+                anchors.fill: parent
+                visible: !cell.launcher && status === Image.Ready
+                source: cell.launcher ? "" : cell.source
+                sourceSize: Qt.size(144, 144)       // nítido también ampliado y en pantallas con escala
+                asynchronous: true
+                smooth: true; mipmap: true
+            }
+            // sin icono: un icono dibujado con la inicial
+            Rectangle {
+                anchors.fill: parent
+                visible: !cell.launcher && !img.visible
+                radius: cell.size * cell.win.squircle
+                color: cell.tone === 0 ? Theme.pc : cell.tone === 1 ? Theme.s4 : Theme.sc
+                Txt {
+                    anchors.centerIn: parent
+                    text: cell.letter
+                    size: cell.size * 0.42; weight: Font.DemiBold
+                    color: cell.tone === 0 ? Theme.pcText : cell.tone === 1 ? Theme.t : Theme.scText
+                }
+            }
+            // «Aplicaciones»: rejilla monocroma y fondo transparente; solo un velo discreto al pasar el cursor
+            Rectangle {
+                anchors.fill: parent
+                visible: cell.launcher
+                radius: cell.size * cell.win.squircle
+                color: cell.hovered ? Theme.fill2 : "transparent"
+                Behavior on color { ColorAnimation { duration: Theme.durShort } }
+                Icon {
+                    anchors.centerIn: parent
+                    name: "apps"
+                    size: cell.size * 0.58
+                    color: cell.hovered ? Theme.t : Theme.tv
+                }
+            }
+        }
+
+        // punto de «abierta»: entre el icono y el borde de la pantalla
+        Rectangle {
+            visible: cell.running
+            width: 4; height: 4; radius: 2
+            x: cell.win.horiz ? cell.lead + cell.win.icon * cell.win.mag(cell.slot) / 2 - 2
+                             : cell.win.side === "izquierda" ? (cell.win.edgePad - width) / 2 : cell.win.thick - (cell.win.edgePad + width) / 2
+            y: !cell.win.horiz ? cell.lead + cell.win.icon * cell.win.mag(cell.slot) / 2 - 2
+                              : cell.win.side === "arriba" ? (cell.win.edgePad - height) / 2 : cell.win.thick - (cell.win.edgePad + height) / 2
+            color: Theme.t
+            opacity: cell.dim ? 0.35 : 0.85
+            Behavior on opacity { NumberAnimation { duration: Theme.dur } }
+        }
+    }
+
+    // Menú de la app (clic derecho); con el menú abierto no hay ampliación, así que vale la posición en reposo
     DockMenu {
         id: menu
+        readonly property real at: dockWin.pad + dockWin.baseCenter(Math.max(0, dockWin.menuIndex))
         // vertical: a su lado (hacia el centro), con la primera acción a la altura del icono · horizontal: encima o
         // debajo (hacia el centro), centrado en el icono
-        x: dockWin.horiz ? Math.max(8, Math.min(dockWin.width - width - 8, dock.x + 8 + dockWin.menuIndex * dockWin.step + 21 - width / 2))
-                         : dockWin.side === "izquierda" ? dock.x + dock.width + 8 : dock.x - width - 8
-        y: !dockWin.horiz ? Math.max(8, Math.min(dockWin.height - height - 8, dock.y + 8 + dockWin.menuIndex * dockWin.step + 21 - 45))
-                          : dockWin.side === "abajo" ? dock.y - height - 8 : dock.y + dock.height + 8
+        x: dockWin.horiz ? Math.max(8, Math.min(dockWin.width - width - 8, dock.x + at - width / 2))
+                         : dockWin.side === "izquierda" ? dock.x + dock.width + 10 : dock.x - width - 10
+        y: !dockWin.horiz ? Math.max(8, Math.min(dockWin.height - height - 8, dock.y + at - 45))
+                          : dockWin.side === "abajo" ? dock.y - height - 10 : dock.y + dock.height + 10
         visible: dockWin.menuOpen && dockWin.revealed
         item: dockWin.menuItem
         desk: dockWin.desk
         onDone: dockWin.menuOpen = false
     }
 
-    // Nombre de la app al pasar el ratón
+    // Nombre de la app al pasar el cursor: una pastilla junto al icono ampliado, hacia el centro de la pantalla
     Rectangle {
-        readonly property var item: dockWin.hover === 999 ? null : dockWin.desk.dockItems[dockWin.hover]
-        visible: dockWin.hover >= 0 && dockWin.revealed && !dockWin.menuOpen
-        readonly property real at: 8 + (dockWin.hover === 999 ? dockWin.desk.dockItems.length * dockWin.step + 5 : dockWin.hover * dockWin.step) + 21
-        x: dockWin.horiz ? dock.x + at - width / 2 : dockWin.side === "izquierda" ? dock.x + dock.width + 8 : dock.x - width - 8
-        y: !dockWin.horiz ? dock.y + at - height / 2 : dockWin.side === "abajo" ? dock.y - height - 8 : dock.y + dock.height + 8
-        width: tip.implicitWidth + 16
-        height: 24
-        radius: Theme.r(6)
+        id: tipBox
+        readonly property var cell: dockWin.hover === 999 ? appsBtn : dockWin.hover >= 0 ? rep.itemAt(dockWin.hover) : null
+        readonly property var item: dockWin.hover >= 0 && dockWin.hover !== 999 ? dockWin.desk.dockItems[dockWin.hover] : null
+        visible: opacity > 0
+        opacity: cell && dockWin.revealed && !dockWin.menuOpen && dockWin.dragFrom < 0 ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
+        // centro del icono a lo largo del dock y su borde exterior (ampliado)
+        readonly property real at: cell ? (dockWin.horiz ? dock.x + dockCol.x + cell.x + cell.iconX : dock.y + dockCol.y + cell.y + cell.iconY) + cell.size / 2 : 0
+        readonly property real reach: cell ? cell.size + dockWin.edgePad + 10 : 0
+        x: dockWin.horiz ? Math.max(4, Math.min(dockWin.width - width - 4, at - width / 2))
+                         : dockWin.side === "izquierda" ? dock.x + reach : dock.x + dock.width - reach - width
+        y: !dockWin.horiz ? at - height / 2
+                          : dockWin.side === "abajo" ? dock.y + dock.height - reach - height : dock.y + reach
+        width: tip.implicitWidth + 22
+        height: 28
+        radius: Theme.r(8)
         color: Theme.glassPopup
         border.width: 1
         border.color: Theme.border
         Txt {
             id: tip
             anchors.centerIn: parent
-            size: 11.5
-            readonly property int mins: parent.item ? parent.item.wins.filter(w => WinMode.isMin(w)).length : 0
+            size: 12.5
             text: dockWin.hover === 999 ? "Aplicaciones"
-                : (parent.item ? (parent.item.entry?.name ?? HyprClients.appName(parent.item.cls))
-                   + (parent.item.wins.length > 1 ? " · " + parent.item.wins.length + " ventanas" : "")
-                   + (mins > 0 ? (parent.item.wins.length > 1 ? " (" + mins + " minimizada" + (mins > 1 ? "s)" : ")") : " · minimizada") : "")
-                   + (parent.item.pinned ? "" : " · clic derecho para fijar") : "")
+                : tipBox.item ? (tipBox.item.entry?.name ?? HyprClients.appName(tipBox.item.cls))
+                                + (tipBox.item.wins.length > 1 ? "  ·  " + tipBox.item.wins.length : "") : ""
         }
     }
 }

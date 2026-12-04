@@ -1,5 +1,16 @@
 # Cambios de hyprQ
 
+## [0.50.0] — 2026-12-04
+
+### Novedades
+- **Dock con ampliación al pasar el cursor**, como el de macOS: el icono bajo el ratón crece hasta ×1,55 y sus vecinos
+  menos, con el fondo y el tooltip siguiéndolo. El punto de «abierta» queda entre el icono y el borde, y al abrir una
+  app rebota hasta que sale su ventana. Todo se apaga con «Reducir movimiento».
+- **Dock más fino y limpio**: iconos de 32 px, puntas en forma de cápsula, un filo fino que se ve también con
+  transparencia, y el botón de aplicaciones reducido a una rejilla monocroma sin fondo.
+- **El dock ya no puede quedar en el borde de la barra.** Ese lado no se ofrece en Ajustes y, si estaba elegido,
+  vuelve a automático: el primero libre de izquierda, abajo, derecha y arriba, sin tocar otra pantalla pegada.
+
 ## [0.49.7] — 2026-12-03
 
 ### Novedades

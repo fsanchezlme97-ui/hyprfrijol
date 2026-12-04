@@ -116,18 +116,27 @@ Singleton {
     // ¿Hay dock en este espacio? Donde las ventanas flotan, o en todos con «Mostrar el dock también en mosaico»
     readonly property bool dockInTiling: Settings.get("dockInTiling", false) === true
     function dockOn(ws: int): bool { return ws > 0 && (isFloat(ws) || dockInTiling); }
-    // Lado del dock en cada pantalla (ajuste "dockPos"): "izquierda" · "derecha" · "abajo" · "arriba" · "auto" (por
-    // defecto: a la izquierda, salvo que ese borde toque otra pantalla —el cursor se pasaría a ella en vez de tocar el
-    // borde—; entonces abajo)
+    // Lado del dock en cada pantalla (ajuste "dockPos"): "izquierda" · "derecha" · "abajo" · "arriba" · "auto". Nunca
+    // en el borde de la barra (barPos): ahí se estorbarían. "auto" (por defecto), y un lado elegido que coincida con la
+    // barra: el primero de izquierda, abajo, derecha, arriba que no sea el de la barra ni toque otra pantalla (el cursor
+    // se pasaría a ella en vez de tocar el borde)
     readonly property string dockPos: { const p = Settings.get("dockPos", "auto"); return ["izquierda", "derecha", "abajo", "arriba"].includes(p) ? p : "auto"; }
     function dockSide(monName: string): string {
-        if (dockPos !== "auto") return dockPos;
+        const bar = Settings.barPos;
+        if (dockPos !== "auto" && dockPos !== bar) return dockPos;
+        const free = ["izquierda", "abajo", "derecha", "arriba"].filter(s => s !== bar);
         const ms = HyprClients.monitors, m = ms.find(x => x.name === monName);
-        if (!m) return "izquierda";
+        if (!m) return free[0];
         const L = HyprClients.logical(m);
-        const touches = fn => ms.some(o => o.name !== monName && fn(HyprClients.logical(o)));
-        if (!touches(o => Math.abs(o.x + o.w - L.x) < 2 && o.y < L.y + L.h && o.y + o.h > L.y)) return "izquierda";
-        return touches(o => Math.abs(o.y - (L.y + L.h)) < 2 && o.x < L.x + L.w && o.x + o.w > L.x) ? "izquierda" : "abajo";
+        const near = (a, b) => Math.abs(a - b) < 2;
+        const touches = side => ms.some(o => {
+            if (o.name === monName) return false;
+            const O = HyprClients.logical(o);
+            const vert = O.y < L.y + L.h && O.y + O.h > L.y, hor = O.x < L.x + L.w && O.x + O.w > L.x;
+            return side === "izquierda" ? vert && near(O.x + O.w, L.x) : side === "derecha" ? vert && near(O.x, L.x + L.w)
+                 : side === "abajo" ? hor && near(O.y, L.y + L.h) : hor && near(O.y + O.h, L.y);
+        });
+        return free.find(s => !touches(s)) ?? free[0];
     }
 
     // Cambia el modo general. Al volver a «Mosaico» con el antiguo layout = "scrolling", el mosaico pasa a dwindle.
