@@ -21,11 +21,14 @@ WCard {
     property int index: 0
     readonly property string current: dir && files.status === FolderListModel.Ready && files.count
         ? String(files.get(((index % files.count) + files.count) % files.count, "fileUrl")) : ""
-    property bool aOnTop: true
+    // Dos imágenes que se funden: se carga en la de detrás y pasa delante cuando está lista. Se dice cuál va delante
+    // (no se alterna): con la foto ya en caché el aviso llega dentro de la propia asignación y alternar lo deshacía.
+    property Item front: a
+    property Item loading: null
     function show(u: string): void {
-        const next = aOnTop ? b : a;
-        next.source = u;
-        if (u && next.status === Image.Ready) aOnTop = !aOnTop;      // ya estaba cargada: no habrá aviso
+        loading = front === a ? b : a;
+        loading.source = u;
+        if (u && loading.status === Image.Ready) front = loading;
     }
     onCurrentChanged: show(current)
     function open(): void {
@@ -53,12 +56,12 @@ WCard {
     }
 
     component Shot: Image {
-        required property bool front
         anchors.fill: parent
         sourceSize: Qt.size(640, 400)       // nunca la foto entera en memoria
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        opacity: front ? 1 : 0
+        opacity: g.front === this ? 1 : 0
+        onStatusChanged: if (status === Image.Ready && g.loading === this) g.front = this
         Behavior on opacity { NumberAnimation { duration: Theme.ms(450); easing.type: Easing.InOutQuad } }
     }
 
@@ -67,8 +70,8 @@ WCard {
         Layout.preferredHeight: 200
         radius: Math.min(Theme.panelRadius, Theme.inner(Theme.panelRadius, g.pad))
         color: Theme.fill2
-        Shot { id: a; front: g.aOnTop; onStatusChanged: if (status === Image.Ready && !g.aOnTop && String(source) === g.current) g.aOnTop = true }
-        Shot { id: b; front: !g.aOnTop; onStatusChanged: if (status === Image.Ready && g.aOnTop && String(source) === g.current) g.aOnTop = false }
+        Shot { id: a }
+        Shot { id: b }
 
         Column {
             anchors.centerIn: parent

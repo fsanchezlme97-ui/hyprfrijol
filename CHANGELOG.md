@@ -1,5 +1,10 @@
 # Cambios de hyprQ
 
+## [0.52.1] — 2026-12-04
+
+### Arreglos
+- **Galería:** las flechas movían el contador pero la imagen no cambiaba.
+
 ## [0.52.0] — 2026-12-04
 
 ### Novedades
