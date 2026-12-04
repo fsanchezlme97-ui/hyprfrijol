@@ -1,5 +1,10 @@
 # Cambios de hyprQ
 
+## [0.54.1] — 2026-12-04
+
+### Arreglos
+- Aviso al arrancar por pantallas ya desconectadas, introducido en la 0.54.0.
+
 ## [0.54.0] — 2026-12-04
 
 ### Novedades

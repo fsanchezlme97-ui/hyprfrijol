@@ -17,8 +17,10 @@ Glass {
     height: col.implicitHeight + 16
 
     readonly property var at: canvas?.places[key] ?? ({})
+    // solo con el menú abierto: cerrado no mira las pantallas (al conectarse o irse una quedaban objetos ya borrados)
     readonly property var actions: {
         const out = [];
+        if (!key || !canvas) return out;
         for (const s of Quickshell.screens)
             if (s.name !== canvas.monName)
                 out.push({ k: "mon", v: s.name, icon: "monitor", l: "Mover a " + s.name + (s === Shell.primaryScreen ? " (principal)" : "") });
@@ -43,7 +45,7 @@ Glass {
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
         spacing: 1
         Repeater {
-            model: menu.canvas && menu.key ? menu.actions : []
+            model: menu.actions
             ColumnLayout {
                 id: row
                 required property var modelData
