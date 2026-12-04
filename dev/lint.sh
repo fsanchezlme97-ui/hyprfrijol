@@ -48,8 +48,8 @@ else bad "pruebas de las cuentas del asistente:"; printf '%s\n' "$out" | sed 's|
 if out="$(python3 dev/test_voz.py 2>&1)"; then ok "pruebas de la voz (VAD, hq-voice, hq-ai)"
 else bad "pruebas de la voz:"; printf '%s\n' "$out" | sed 's|^|  |'; fi
 if command -v node >/dev/null; then
-  if out="$(node dev/test_games.js 2>&1)"; then ok "pruebas de los widgets de juegos y calculadora"
-  else bad "pruebas de los juegos:"; printf '%s\n' "$out" | sed 's|^|  |'; fi
+  if out="$(node dev/test_calc.js 2>&1)"; then ok "pruebas de la calculadora"
+  else bad "pruebas de la calculadora:"; printf '%s\n' "$out" | sed 's|^|  |'; fi
 fi
 python3 dev/spacing.py >/dev/null && ok "espaciado en la escala 4/8/12/16/24" || bad "espaciado fuera de la escala: dev/spacing.py (--fix lo corrige)"
 python3 dev/gen-pkgbuild.py --check >/dev/null && ok "PKGBUILD del AUR al día con packages.tsv" || bad "PKGBUILD desactualizado: dev/gen-pkgbuild.py"

@@ -1,5 +1,6 @@
 // Columna de widgets (vista «widgets», Super + G): clima, impresora, sistema, agenda, pomodoro, notas,
-// reproductor, galería, red, calendario del mes, próxima reunión, zonas horarias, calculadora y juegos. Ajuste "widgets" = cuáles y en qué orden («Editar widgets»).
+// reproductor, galería, red, calendario del mes, próxima reunión, zonas horarias, calculadora, monitor, procesos, volumen,
+// tareas, temporizador y reloj. Ajuste "widgets" = cuáles y en qué orden («Editar widgets»).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -20,11 +21,9 @@ ColumnLayout {
         { k: "agenda", n: "Agenda" }, { k: "pomodoro", n: "Pomodoro" }, { k: "notas", n: "Notas" },
         { k: "reproductor", n: "Reproductor" }, { k: "galeria", n: "Galería" }, { k: "red", n: "Red" },
         { k: "calendario", n: "Calendario" }, { k: "proxima", n: "Próxima reunión" }, { k: "zonas", n: "Zonas horarias" },
-        { k: "calculadora", n: "Calculadora" }, { k: "sudoku", n: "Sudoku" },
-        { k: "rompecabezas", n: "Rompecabezas" }, { k: "laberinto", n: "Laberinto" },
+        { k: "calculadora", n: "Calculadora" },
         { k: "reloj", n: "Reloj" }, { k: "monitor", n: "Monitor" }, { k: "procesos", n: "Procesos" },
-        { k: "volumen", n: "Volumen" }, { k: "tareas", n: "Tareas" }, { k: "temporizador", n: "Temporizador" },
-        { k: "2048", n: "2048" }, { k: "memoria", n: "Memoria" }
+        { k: "volumen", n: "Volumen" }, { k: "tareas", n: "Tareas" }, { k: "temporizador", n: "Temporizador" }
     ]
     // Ajuste que guarda la lista: "widgets" (Super + G)
     property string settingKey: "widgets"
@@ -53,10 +52,9 @@ ColumnLayout {
                 anchors.right: parent.right
                 sourceComponent: ({ clima: weatherC, impresora: printerC, sistema: systemC, agenda: agendaC,
                                     pomodoro: pomoC, notas: notesC, reproductor: mediaC, galeria: galleryC, red: netC,
-                                    calendario: monthC, proxima: nextC, zonas: zonesC, calculadora: calcC, sudoku: sudokuC,
-                                    rompecabezas: puzzleC, laberinto: mazeC, reloj: clockC, monitor: monitorC,
-                                    procesos: procsC, volumen: volumeC, tareas: tasksC, temporizador: timerC,
-                                    "2048": g2048C, memoria: memoryC })[slot.modelData] ?? null
+                                    calendario: monthC, proxima: nextC, zonas: zonesC, calculadora: calcC,
+                                    reloj: clockC, monitor: monitorC,
+                                    procesos: procsC, volumen: volumeC, tareas: tasksC, temporizador: timerC })[slot.modelData] ?? null
             }
             // Más detalles (la ventana del chip de la barra)
             Rectangle {
@@ -349,17 +347,12 @@ ColumnLayout {
     Component { id: nextC; WNext { editing: col.editing } }
     Component { id: zonesC; WZones { editing: col.editing } }
     Component { id: calcC; WCalc { editing: col.editing } }
-    Component { id: sudokuC; WSudoku { editing: col.editing } }
-    Component { id: puzzleC; WPuzzle { editing: col.editing } }
-    Component { id: mazeC; WMaze { editing: col.editing } }
     Component { id: clockC; WClock { editing: col.editing } }
     Component { id: monitorC; WMonitor { editing: col.editing } }
     Component { id: procsC; WProcs { editing: col.editing } }
     Component { id: volumeC; WVolume { editing: col.editing } }
     Component { id: tasksC; WTasks { editing: col.editing } }
     Component { id: timerC; WTimer { editing: col.editing } }
-    Component { id: g2048C; W2048 { editing: col.editing } }
-    Component { id: memoryC; WMemory { editing: col.editing } }
 
     Component {
         id: pomoC

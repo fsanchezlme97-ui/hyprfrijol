@@ -27,6 +27,9 @@ PanelWindow {
     readonly property int widgetW: 332
     readonly property string monName: screen?.name ?? ""
     readonly property var saved: Settings.get("deskLayout", ({}))[monName] ?? ({})
+    // el lado de los iconos ("deskIconsSide"): ahí sale el panel ordenado sin sitio guardado, y los clásicos
+    readonly property bool iconsRight: Settings.get("deskIconsSide", "izquierda") === "derecha"
+    property real classicW: 0           // ancho que ocupan los iconos clásicos en su lado (0 = apagados)
     readonly property var places: Settings.get("deskWidgetsAt", ({}))
     // Los de este lienzo, en texto: así el modelo solo cambia (y se rehacen los bloques) cuando cambia la lista
     readonly property string mine: {
@@ -65,7 +68,7 @@ PanelWindow {
     readonly property bool textScaled: shownTiles.some(t => Math.abs(t.k - 1) > 0.001)
     function snap(v: real): int { return Math.max(0, Math.round((v - edge) / cell)); }
     function place(key: string, w: real, h: real): point {
-        const c = saved[key] ?? stacked[key] ?? [0, 0];
+        const c = saved[key] ?? (key === "iconos" ? (iconsRight ? [999, 0] : [0, 0]) : stacked[key]) ?? [0, 0];
         return clamp(edge + c[0] * cell, edge + c[1] * cell, w, h);
     }
     // Widgets sin sitio guardado: en columna desde su esquina, y otra columna al lado si no caben
@@ -73,13 +76,14 @@ PanelWindow {
         const pos = Settings.get("deskWidgetsPos", "sup-der"), out = {};
         const right = pos.endsWith("der"), bottom = pos.startsWith("inf");
         // dónde caen las columnas, de su esquina hacia dentro, saltando las que pisarían el panel de iconos
-        const ix = iconsShown ? edge + (saved["iconos"]?.[0] ?? 0) * cell : -1;
+        const ix = iconsShown ? edge + (saved["iconos"]?.[0] ?? (iconsRight ? 999 : 0)) * cell : -1;
         const iconsAt = iconsShown ? Math.max(0, Math.min(ix, field.width - 368)) : -1;
         const columns = [];
         for (let n = 0; n < 12; n++) {
             const x = right ? field.width - edge - widgetW - n * (widgetW + 12) : edge + n * (widgetW + 12);
             if (x < 0 || x + widgetW > field.width) break;
-            if (iconsAt < 0 || x + widgetW <= iconsAt || x >= iconsAt + 368) columns.push(x);
+            const underClassic = classicW > 0 && (iconsRight ? x + widgetW > field.width - classicW : x < classicW);
+            if (!underClassic && (iconsAt < 0 || x + widgetW <= iconsAt || x >= iconsAt + 368)) columns.push(x);
         }
         if (!columns.length) columns.push(right ? Math.max(0, field.width - edge - widgetW) : edge);
         let column = 0, used = 0;

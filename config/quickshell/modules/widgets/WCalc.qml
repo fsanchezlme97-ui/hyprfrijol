@@ -1,4 +1,4 @@
-// Widget «Calculadora»: la de mano, a clics (en el escritorio las tarjetas no reciben teclado). Cuenta: services/Games.qml.
+// Widget «Calculadora»: la de mano, a clics (en el escritorio las tarjetas no reciben teclado). Cuenta: services/WidgetState.qml.
 import QtQuick
 import QtQuick.Layouts
 import "../.."
@@ -10,7 +10,7 @@ WCard {
     spacing: 8
     title: "Calculadora"
     icon: "grid"
-    actions: Txt { text: Games.sum.op ? String(Games.sum.acc).replace(".", ",") + " " + Games.sum.op : ""; muted: true; size: 12; tabular: true }
+    actions: Txt { text: WidgetState.sum.op ? String(WidgetState.sum.acc).replace(".", ",") + " " + WidgetState.sum.op : ""; muted: true; size: 12; tabular: true }
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: 52
@@ -19,8 +19,8 @@ WCard {
         Txt {
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
             horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter
-            text: Games.sum.shown.replace(".", ",")
-            size: Games.sum.shown.length > 11 ? 22 : 30; weight: Font.Medium; tabular: true; elide: Text.ElideLeft
+            text: WidgetState.sum.shown.replace(".", ",")
+            size: WidgetState.sum.shown.length > 11 ? 22 : 30; weight: Font.Medium; tabular: true; elide: Text.ElideLeft
         }
     }
     GridLayout {
@@ -39,7 +39,7 @@ WCard {
                 primary: modelData === "="
                 soft: ["÷", "×", "−", "+"].includes(modelData)
                 danger: modelData === "C"
-                onClicked: Games.press(modelData)
+                onClicked: WidgetState.press(modelData)
             }
         }
     }

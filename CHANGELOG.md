@@ -1,5 +1,14 @@
 # Cambios de hyprQ
 
+## [0.57.0] — 2026-12-04
+
+### Cambios
+- **Se retiran los juegos del escritorio** (sudoku, rompecabezas, laberinto, 2048 y memoria): quedan los widgets
+  productivos e informativos, la galería y el reproductor.
+
+### Novedades
+- **Iconos del escritorio a la izquierda o a la derecha** (Ajustes › Escritorio › Lado de los iconos).
+
 ## [0.56.0] — 2026-12-04
 
 ### Novedades

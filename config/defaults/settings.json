@@ -149,6 +149,7 @@
   "chargeLimit": 100,
   "deskSort": "tipo",
   "deskIcons": "no",
+  "deskIconsSide": "izquierda",
   "deskLayout": {},
   "deskWidgetsAt": {},
   "deskScale": {},

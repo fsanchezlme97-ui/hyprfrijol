@@ -68,7 +68,7 @@ Singleton {
         return m < 1 ? "ahora" : h ? "en " + h + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : "en " + m + " min";
     }
 
-    // el sonido de alarma, tres veces (también lo usa el temporizador del escritorio: services/Games.qml)
+    // el sonido de alarma, tres veces (también lo usa el temporizador del escritorio: services/WidgetState.qml)
     function chime(): void {
         if (sound)
             Quickshell.execDetached(["sh", "-c", "for i in 1 2 3; do canberra-gtk-play -i alarm-clock-elapsed 2>/dev/null "

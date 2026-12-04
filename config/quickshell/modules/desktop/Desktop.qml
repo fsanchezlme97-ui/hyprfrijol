@@ -266,13 +266,13 @@ Scope {
             all[monitor][key] = [Math.max(0, column), Math.max(0, row)];
             Settings.set("deskLayout", all);
         }
-        // desk place sudoku VGA-1 0   (pantalla y espacio; 0 = en todos)
+        // desk place calendario VGA-1 0   (pantalla y espacio; 0 = en todos)
         function place(key: string, monitor: string, ws: int): void {
             const all = Object.assign({}, Settings.get("deskWidgetsAt", ({})));
             all[key] = { mon: monitor, ws: Math.max(0, ws) };
             Settings.set("deskWidgetsAt", all);
         }
-        // desk size sudoku 0.7   (0.6 a 1.6)
+        // desk size calendario 0.7  (0.6 a 1.6)
         function size(key: string, factor: real): void {
             const all = Object.assign({}, Settings.get("deskScale", ({})));
             all[key] = Math.max(0.6, Math.min(1.6, factor));
@@ -323,12 +323,14 @@ Scope {
 
             // ===== Iconos clásicos sobre el fondo (resto de espacios) =====
             DeskIcons {
+                id: classic
                 screen: perScreen.modelData
                 desk: root
                 shown: root.deskMode === "todos" && !Shell.focusMode
                 leftReserve: perScreen.dockSide === "izquierda" ? perScreen.dockFree : 0
                 bottomReserve: perScreen.dockSide === "abajo" ? perScreen.dockFree : 0
                 topReserve: perScreen.dockSide === "arriba" ? perScreen.dockFree : 0
+                rightReserve: perScreen.dockSide === "derecha" ? perScreen.dockFree : 0
             }
 
             // ===== Escritorio movible: panel de iconos y widgets sobre una grilla (capa inferior) · DeskCanvas.qml =====
@@ -339,6 +341,7 @@ Scope {
                 // widgets: ajuste "deskWidgets", apagado de fábrica; cada lienzo enseña los que le tocan ("deskWidgetsAt")
                 widgetsShown: Settings.get("deskWidgets", false) && !Shell.focusMode
                 wsId: perScreen.wsId
+                classicW: classic.visible ? classic.implicitWidth : 0
                 // junto al dock si no reserva su franja (como DeskIcons)
                 margins.left: perScreen.dockSide === "izquierda" ? perScreen.dockFree : 0
                 margins.right: perScreen.dockSide === "derecha" ? perScreen.dockFree : 0

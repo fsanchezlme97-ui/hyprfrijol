@@ -302,6 +302,21 @@ ColumnLayout {
                 : "Muestra lo que hay en tu carpeta Escritorio, a 32 px y ordenado por tipo. Doble clic abre · clic derecho lo muestra en la carpeta."
             muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone
         }
+        LabeledRow {
+            label: "Lado de los iconos"
+            labelWidth: 150
+            visible: root.deskIcons !== "no"
+            Seg {
+                model: [["izquierda", "Izquierda"], ["derecha", "Derecha"]]
+                current: Settings.get("deskIconsSide", "izquierda")
+                // el panel ordenado que se arrastró vuelve a su sitio, ya del lado elegido
+                onPicked: k => {
+                    const all = Settings.get("deskLayout", ({})), out = {};
+                    for (const m in all) { out[m] = Object.assign({}, all[m]); delete out[m].iconos; }
+                    Settings.setMany({ deskIconsSide: k, deskLayout: out });
+                }
+            }
+        }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.ov }
         LabeledRow {
             label: "Ordenar el escritorio"
@@ -323,9 +338,9 @@ ColumnLayout {
         }
         Repeater {
             model: Settings.get("deskWidgets", false) ? [["calendario", "Calendario"], ["proxima", "Próxima reunión"], ["zonas", "Zonas horarias"], ["clima", "Clima"], ["sistema", "Sistema"], ["agenda", "Agenda"], ["notas", "Notas"], ["pomodoro", "Pomodoro"], ["reproductor", "Reproductor"], ["galeria", "Galería"], ["red", "Red"],
-                ["calculadora", "Calculadora"], ["sudoku", "Sudoku"], ["rompecabezas", "Rompecabezas"], ["laberinto", "Laberinto"],
+                ["calculadora", "Calculadora"],
                 ["reloj", "Reloj"], ["monitor", "Monitor"], ["procesos", "Procesos"], ["volumen", "Volumen"], ["tareas", "Tareas"],
-                ["temporizador", "Temporizador"], ["2048", "2048"], ["memoria", "Memoria"]] : []
+                ["temporizador", "Temporizador"]] : []
             SwRow {
                 id: dw
                 required property var modelData

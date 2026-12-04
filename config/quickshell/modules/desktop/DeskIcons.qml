@@ -18,8 +18,9 @@ PanelWindow {
     property int leftReserve: 0
     property int bottomReserve: 0       // lo mismo con el dock abajo
     property int topReserve: 0          // y arriba
-    // Hueco a la derecha para los widgets del escritorio (Widgets.qml: 312 + 24)
-    readonly property int rightReserve: 0      // (los widgets ya no ocupan la derecha del escritorio)
+    property int rightReserve: 0        // y a la derecha
+    // Lado (ajuste "deskIconsSide"): la primera columna, pegada a ese borde
+    readonly property bool onRight: Settings.get("deskIconsSide", "izquierda") === "derecha"
 
     readonly property int iconSize: 32
     readonly property int cellW: iconSize + 48
@@ -45,8 +46,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
-    anchors { top: true; bottom: true; left: true }
+    anchors { top: true; bottom: true; left: !win.onRight; right: win.onRight }
     margins.left: leftReserve
+    margins.right: rightReserve
     margins.bottom: bottomReserve
     margins.top: topReserve
     implicitWidth: cols * cellW + pad * 2
@@ -71,7 +73,8 @@ PanelWindow {
                 readonly property bool sel: !more && win.selected === modelData.path
                 readonly property bool hot: ma.containsMouse
                 readonly property bool thumb: !more && cell.modelData.thumb === true
-                x: Math.floor(index / win.rows) * win.cellW
+                readonly property int column: Math.floor(index / win.rows)
+                x: (win.onRight ? win.cols - 1 - column : column) * win.cellW
                 y: (index % win.rows) * win.cellH
                 width: win.cellW
                 height: win.cellH
