@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.50.4] — 2026-12-04
+
+### Novedades
+- **Iconos del escritorio con Papirus:** archivos y carpetas usan el tema de iconos (como las demás apps) en vez de
+  Catppuccin, y las carpetas salen con el color del acento.
+
 ## [0.50.3] — 2026-12-04
 
 ### Arreglos

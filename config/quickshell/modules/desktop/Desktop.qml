@@ -19,7 +19,6 @@ import Quickshell.Hyprland
 import "../.."
 import "../../components"
 import "../../services"
-import "../../components/catppuccin.js" as Ctp
 
 Scope {
     id: root
@@ -117,21 +116,32 @@ Scope {
         ttf: ["font-x-generic"], otf: ["font-x-generic"], svg: ["image-svg+xml", "image-x-generic"], blend: ["application-x-blender"],
         kra: ["application-x-krita", "image-x-generic"], xcf: ["image-x-xcf", "image-x-generic"], psd: ["image-vnd.adobe.photoshop", "image-x-generic"]
     })
+    // Iconos del tema (Papirus, QS_ICON_THEME): los lanzadores .desktop, su icono de app; carpetas y archivos, por tipo.
+    // Las carpetas, con el color del acento como en las demás apps: Quickshell solo carga un tema, así que se toma el
+    // archivo del tema Papirus-Frijol-* que deja hq-apply (config/apply/17-theme-apps.py).
+    property string folderColor: ""
+    FileView {
+        path: Paths.state + "/icon-folders"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.folderColor = text().trim()
+    }
+    readonly property string accentFolder: folderColor && Settings.get("themeIcons", true) !== false && Settings.get("iconFolders", "acento") !== "papirus"
+        ? fileUrl(Paths.home + "/.local/share/icons/Papirus-Frijol-" + (Theme.sysLight ? "Light-" : "Dark-") + folderColor + "/64x64/places/folder.svg") : ""
     function iconFor(f): string {
-        // archivos y carpetas: Catppuccin Icons (Mocha/Latte según el tema); los lanzadores .desktop, su icono de app
-        const cat = n => String(Qt.resolvedUrl("../../assets/catppuccin/" + Ctp.rel(n, Theme.light)));
-        if (f.dir) return cat(Ctp.forPath(f.n, true));
+        if (f.dir && accentFolder) return accentFolder;
         if (f.entryIcon) {
             if (f.entryIcon.startsWith("/")) return fileUrl(f.entryIcon);
             const p = HyprClients.entryIcon(f.entryIcon);
             if (p) return p;
         }
-        if (!/\.desktop$/i.test(f.n)) return cat(Ctp.forPath(f.n, false));
         const e = (/\.([^.]+)$/.exec(f.n)?.[1] ?? "").toLowerCase();
         const k = kind(f);
-        const names = (extIcons[e] ?? []).concat(e === "desktop" ? ["application-x-desktop", "application-x-executable"]
-            : k === "img" ? ["image-x-generic"] : k === "media" ? (/^(mp3|flac|ogg|opus|wav|m4a)$/.test(e) ? ["audio-x-generic"] : ["video-x-generic"])
-            : k === "doc" ? ["x-office-document", "text-x-generic"] : [], ["unknown", "text-x-generic"]);
+        const names = f.dir ? ["folder"]
+            : (extIcons[e] ?? []).concat(e === "desktop" ? ["application-x-desktop", "application-x-executable"]
+                : k === "img" ? ["image-x-generic"] : k === "media" ? (/^(mp3|flac|ogg|opus|wav|m4a)$/.test(e) ? ["audio-x-generic"] : ["video-x-generic"])
+                : k === "doc" ? ["x-office-document", "text-x-generic"] : [], ["unknown", "text-x-generic"]);
         for (const n of names) { const p = Quickshell.iconPath(n, true); if (p) return p; }
         return "";
     }
