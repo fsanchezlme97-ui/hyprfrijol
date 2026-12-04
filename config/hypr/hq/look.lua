@@ -90,9 +90,10 @@ hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 2.6, bezier = "en
 -- entera y, con otra curva y otro arranque, la entrada del panel: «sale uno y luego otro».
 hl.layer_rule({ match = { namespace = "^hq-.*" }, blur = true, blur_popups = true, ignore_alpha = 0.2, no_anim = true })
 hl.layer_rule({ match = { namespace = "^hq-wallpaper$" }, blur = false, no_anim = true })
--- Barra y dock: el desenfoque solo toma lo que tienen detrás (el fondo de pantalla), no las ventanas de encima o
--- debajo, que con un desenfoque amplio se colaban por el borde y la hacían brillar
-hl.layer_rule({ match = { namespace = "^hq-(bar|dock)$" }, xray = true })
+-- Barra: el desenfoque solo toma lo que tiene detrás (el fondo de pantalla), no las ventanas de debajo, que con un
+-- desenfoque amplio se colaban por el borde y la hacían brillar. El dock no: se enseña encima de las ventanas, y así se
+-- veía claro sobre una ventana oscura; desenfoca lo que tapa, como el centro de notificaciones
+hl.layer_rule({ match = { namespace = "^hq-bar$" }, xray = true })
 -- Fondos en movimiento: sin fundido de capa. Con él, al cambiar de vídeo el nuevo entraba transparente sobre el viejo
 -- y el viejo salía con otro fundido: a medio camino se veía negro (o los dos mezclados)
 hl.layer_rule({ match = { namespace = "^(mpvpaper|linux-wallpaperengine)$" }, blur = false, no_anim = true })

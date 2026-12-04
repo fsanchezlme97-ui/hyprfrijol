@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.50.3] — 2026-12-04
+
+### Arreglos
+- **El dock ya no se ve claro sobre una ventana oscura:** desenfoca lo que tapa, como el centro de notificaciones, y no
+  el fondo de pantalla (la barra sigue igual).
+
 ## [0.50.2] — 2026-12-04
 
 ### Arreglos
