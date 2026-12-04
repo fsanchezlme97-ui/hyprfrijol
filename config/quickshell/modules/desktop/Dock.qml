@@ -198,7 +198,7 @@ PanelWindow {
             id: dockCol
             anchors.centerIn: parent
             columns: dockWin.horiz ? 99 : 1     // una fila (abajo / arriba) o una columna (izquierda / derecha)
-            spacing: 0                          // el aire va dentro de cada elemento (space), así la ampliación cuadra
+            spacing: 0                          // el aire va dentro de cada elemento (space)
             Repeater {
                 id: rep
                 model: dockWin.desk.dockItems
@@ -244,7 +244,7 @@ PanelWindow {
                         property real start: 0
                         property bool dragging: false
                         property bool dragged: false          // el clic que llega tras soltar un arrastre no abre la app
-                        // en coordenadas de la ventana: la fila de iconos se recoloca al recogerse la ampliación
+                        // en coordenadas de la ventana: el icono se desplaza con el arrastre
                         function along(e): real { const p = mapToItem(full, e.x, e.y); return dockWin.horiz ? p.x : p.y; }
                         onContainsMouseChanged: dockWin.hover = containsMouse ? di.index : (dockWin.hover === di.index ? -1 : dockWin.hover)
                         onPressed: e => { start = along(e); dragged = false; }
@@ -301,7 +301,7 @@ PanelWindow {
         }
     }
 
-    // Un icono del dock: su hueco (crece con la ampliación), el icono pegado al lado del borde de la pantalla, el punto
+    // Un icono del dock: su hueco (fijo; al ampliarse solo crece el dibujo), el icono pegado al lado del borde de la pantalla, el punto
     // de «abierta» entre el icono y el borde, el separador (si empieza grupo), el rebote al abrir y el oscurecido al pulsar
     component DockIcon: Item {
         id: cell
