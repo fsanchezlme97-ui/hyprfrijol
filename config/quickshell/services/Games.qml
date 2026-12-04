@@ -64,7 +64,8 @@ Singleton {
         onTriggered: {
             if (--root.left > 0) return;
             root.counting = false; root.left = root.total;
-            Quickshell.execDetached(["notify-send", "-a", "Temporizador", "-u", "critical", "-h", "string:sound-name:complete", "Tiempo cumplido"]);
+            Alarms.chime();
+            Quickshell.execDetached(["notify-send", "-a", "Temporizador", "-u", "critical", "-i", "alarm-clock", "Tiempo cumplido"]);
         }
     }
     Timer { running: root.watching; interval: 1000; repeat: true; onTriggered: root.watch++ }

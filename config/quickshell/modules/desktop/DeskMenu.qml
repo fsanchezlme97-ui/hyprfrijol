@@ -1,10 +1,11 @@
-// Menú de un widget del escritorio (clic derecho): llevarlo a otra pantalla, dejarlo en un solo espacio o en todos, y
+// Menú de un widget del escritorio (clic derecho): su tamaño, llevarlo a otra pantalla, dejarlo en un solo espacio o en todos, y
 // quitarlo. Lo crea DeskCanvas.qml; «key» es el widget.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../.."
 import "../../components"
+import "../../services"
 
 Glass {
     id: menu
@@ -25,7 +26,7 @@ Glass {
             if (s.name !== canvas.monName)
                 out.push({ k: "mon", v: s.name, icon: "monitor", l: "Mover a " + s.name + (s === Shell.primaryScreen ? " (principal)" : "") });
         if (at.ws) out.push({ k: "ws", v: 0, icon: "tiles", l: "En todos los espacios", sep: out.length > 0 });
-        else out.push({ k: "ws", v: canvas.wsId, icon: "pin", l: "Solo en este espacio (" + canvas.wsId + ")", sep: out.length > 0 });
+        else out.push({ k: "ws", v: canvas.wsId, icon: "pin", l: "Solo en este espacio (" + WsLabel.numeral(WsLabel.local(canvas.wsId)) + ")", sep: out.length > 0 });
         out.push({ k: "del", icon: "x", l: "Quitar del escritorio", sep: true, danger: true });
         return out;
     }
@@ -44,6 +45,24 @@ Glass {
         id: col
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
         spacing: 1
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.bottomMargin: 4
+            spacing: 4
+            Repeater {
+                model: [{ l: "S", k: 0.7 }, { l: "M", k: 0.85 }, { l: "L", k: 1 }, { l: "XL", k: 1.3 }]
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool on: !!menu.canvas && Math.abs(menu.canvas.scaleOf(menu.key) - modelData.k) < 0.001
+                    Layout.fillWidth: true
+                    implicitHeight: 28
+                    radius: Theme.ctl(28)
+                    color: on ? Theme.p : sma.containsMouse ? Theme.selBg : Theme.fill2
+                    Txt { anchors.centerIn: parent; text: parent.modelData.l; size: 12; color: parent.on ? Theme.pText : Theme.t }
+                    MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.canvas.setScale(menu.key, parent.modelData.k) }
+                }
+            }
+        }
         Repeater {
             model: menu.actions
             ColumnLayout {

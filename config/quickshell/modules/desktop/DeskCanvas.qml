@@ -5,6 +5,7 @@
 // "deskWidgetsAt" = { widget: { mon, ws } }. Sin entrada, o con su pantalla desconectada: la principal, en todos.
 // Sitios: ajuste "deskLayout" = { pantalla: { bloque: [columna, fila] } }. Sin sitio guardado, el panel va arriba a la
 // izquierda y los widgets apilados en la esquina "deskWidgetsPos" (sup-der · sup-izq · inf-der · inf-izq).
+// Tamaño de cada bloque: ajuste "deskScale" = { bloque: factor } (tirador de la esquina o menú).
 // La grilla se ve solo mientras se arrastra; el resto del lienzo deja pasar el ratón.
 // shortcut: cada widget está en un solo sitio, no se arrastra de una pantalla a otra (se mueve por el menú) y los
 // bloques no se apartan entre sí (si uno crece, puede tapar al de abajo); subir a un ajuste por pantalla si hace falta.
@@ -52,6 +53,16 @@ PanelWindow {
     function clamp(x: real, y: real, w: real, h: real): point {
         return Qt.point(Math.max(0, Math.min(x, field.width - w)), Math.max(0, Math.min(y, field.height - h)));
     }
+    readonly property var scales: Settings.get("deskScale", ({}))
+    function fitScale(v: real): real { return Math.max(0.6, Math.min(1.6, Math.round(v * 20) / 20)); }      // de 0,05 en 0,05
+    function scaleOf(key: string): real { return fitScale(Number(scales[key]) || 1); }
+    function setScale(key: string, k: real): void {
+        const all = Object.assign({}, scales);
+        all[key] = fitScale(k);
+        Settings.set("deskScale", all);
+    }
+    // con algún bloque a otro tamaño, el texto se dibuja en vectorial (components/Txt.qml)
+    readonly property bool textScaled: shownTiles.some(t => Math.abs(t.k - 1) > 0.001)
     function snap(v: real): int { return Math.max(0, Math.round((v - edge) / cell)); }
     function place(key: string, w: real, h: real): point {
         const c = saved[key] ?? stacked[key] ?? [0, 0];

@@ -43,7 +43,7 @@ Singleton {
     // no recarga nada (antes hq-apply recargaba Hyprland y el panel se cerraba al elegir el proveedor).
     readonly property var _shellOnly: ["alarms", "timerMin", "worldClocks", "dockApps", "bongoSleep", "calendarCollapsed", "spotlightOrder",
                                        "storeSources", "welcomeDone", "aiOnboarded", "aiAlwaysApprove", "voiceCommands", "voiceAliases", "remoteHosts",
-                                       "deskOrder", "deskLayout", "deskWidgetsAt", "galleryDir", "barTrayHidden",
+                                       "deskOrder", "deskLayout", "deskWidgetsAt", "deskScale", "galleryDir", "barTrayHidden",
                                        "aiProvider", "aiModel", "aiModelQuick", "aiModelVision", "aiName", "aiPersona", "aiVoice",
                                        "aiAnnounceGreet", "aiAnnounceUrgent", "aiContextWindow", "aiContextClipboard", "aiContextCapture",
                                        "aiTerminal", "aiControlShell", "aiScreenControl", "aiReadDesktop", "aiConfirm", "aiSpotlight",

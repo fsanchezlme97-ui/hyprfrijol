@@ -1,5 +1,14 @@
 # Cambios de hyprQ
 
+## [0.56.0] — 2026-12-04
+
+### Novedades
+- **Widgets redimensionables:** tira de la esquina (60 % a 160 %) o usa S · M · L · XL en el menú de clic derecho. El
+  texto se mantiene nítido y cada uno recuerda su tamaño. El panel de iconos también.
+
+### Arreglos
+- El temporizador suena como las alarmas al terminar.
+
 ## [0.55.0] — 2026-12-04
 
 ### Novedades

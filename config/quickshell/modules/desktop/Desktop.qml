@@ -272,7 +272,13 @@ Scope {
             all[key] = { mon: monitor, ws: Math.max(0, ws) };
             Settings.set("deskWidgetsAt", all);
         }
-        function reset(): void { Settings.reset(["deskLayout", "deskWidgetsAt"]); }
+        // desk size sudoku 0.7   (0.6 a 1.6)
+        function size(key: string, factor: real): void {
+            const all = Object.assign({}, Settings.get("deskScale", ({})));
+            all[key] = Math.max(0.6, Math.min(1.6, factor));
+            Settings.set("deskScale", all);
+        }
+        function reset(): void { Settings.reset(["deskLayout", "deskWidgetsAt", "deskScale"]); }
     }
     // IPC (scripts y pruebas):  qs ipc call dock click 0 · dock menu 0 · dock items · dock move 0 2 · dock wheel 0 1
     signal menuRequested(int index)
@@ -341,6 +347,7 @@ Scope {
 
                 // Escritorio ordenado: se mueve como un bloque más (desde su cabecera o cualquier hueco)
                 DeskTile {
+                    id: iconsTile
                     key: "iconos"
                     canvas: desk
                     visible: desk.iconsShown
@@ -383,7 +390,7 @@ Scope {
                         Flickable {
                             id: flick
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(contentHeight, desk.height - 30 - 8 - 8 - foot.height - 16)
+                            Layout.preferredHeight: Math.min(contentHeight, (desk.height - 16) / iconsTile.k - 30 - 8 - 8 - foot.height)
                             contentHeight: groupsCol.implicitHeight
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds

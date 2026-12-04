@@ -68,11 +68,15 @@ Singleton {
         return m < 1 ? "ahora" : h ? "en " + h + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : "en " + m + " min";
     }
 
-    function ring(id: string, label: string): void {
+    // el sonido de alarma, tres veces (también lo usa el temporizador del escritorio: services/Games.qml)
+    function chime(): void {
         if (sound)
             Quickshell.execDetached(["sh", "-c", "for i in 1 2 3; do canberra-gtk-play -i alarm-clock-elapsed 2>/dev/null "
                 + "|| pw-play /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null "
                 + "|| pw-play /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || break; done"]);
+    }
+    function ring(id: string, label: string): void {
+        chime();
         const qs = "qs -p '" + Paths.root + "/config/quickshell' ipc call alarms";
         Quickshell.execDetached(["sh", "-c", 'a=$(timeout 6h notify-send -u critical -a Alarma -i alarm-clock -A snooze="Posponer 5 min" -A stop=Detener "$1" "$2"); '
             + '[ "$a" = snooze ] && ' + qs + ' snooze "$3"', "sh", label || "Alarma", Qt.formatTime(new Date(), "HH:mm"), id]);
