@@ -1,5 +1,17 @@
 # Cambios de hyprQ
 
+## [0.49.0] — 2026-12-03
+
+### Novedades
+- **El asistente aprovecha Gemma 4 con Ollama**:
+  - **Herramientas nativas**: Ollama recibe las herramientas del asistente (ventanas, apps, música, volumen,
+    temporizadores, descargas, fondos…) según tus permisos; lo que pide el modelo pasa por el mismo plan con Aplicar
+    y Deshacer.
+  - **Chip «Pensar»** en el panel (`aiThink`): piensa antes de responder, para código, cálculos y preguntas de
+    varios pasos. Más lento; nunca por voz.
+  - **Contexto de 32K** (antes 16K): documentos y conversaciones más largas; con gemma4:e4b son 5,3 GB de VRAM, a
+    la misma velocidad.
+
 ## [0.48.1] — 2026-12-03
 
 ### Cambios

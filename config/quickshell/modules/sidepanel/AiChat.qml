@@ -951,6 +951,13 @@ print(json.dumps(out[:300]))
                 outline: true
                 onClicked: root.toggleCapture()
             }
+            // Pensar antes de responder (aiThink): más lento, mejor en código, cálculos y pasos; solo Ollama y no por voz
+            Chip {
+                visible: Settings.get("aiProvider", "ollama") === "ollama"
+                text: "Pensar"
+                on: Settings.get("aiThink", false) === true
+                onClicked: Settings.set("aiThink", !on)
+            }
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.ov }
 

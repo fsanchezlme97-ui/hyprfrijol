@@ -3488,7 +3488,7 @@ def ollama_warm():
     try:
         # el mismo num_ctx que ollama_body: con otro, Ollama lo cargaría de nuevo al llegar la pregunta
         http_json(ollama_ep(ep) + "/api/generate", {"model": m or "gemma4:e4b", "keep_alive": "30m",
-                                                    "options": {"num_ctx": int(s.get("aiOllamaCtx") or 16384)}}, timeout=90)
+                                                    "options": {"num_ctx": int(s.get("aiOllamaCtx") or 32768)}}, timeout=90)
     except (AIError, OSError, ValueError):
         pass
 
@@ -3554,10 +3554,54 @@ def chat_messages(system, messages, ctx_text, fmt="openai"):
 
 def ollama_body(system, messages, ctx_text, s):
     # num_ctx: las instrucciones ya son ~2.400 tokens; con los 4.096 de Ollama por defecto se cortaban historial e imágenes.
+    # 32K con gemma4:e4b son 5,3 GB de VRAM (16K: 5,0; 64K: 5,9) a la misma velocidad.
     # keep_alive: cargado 30 min, para que la voz no espere a cargarlo otra vez (5 s en GPU, 30 s en CPU)
+    # think: solo con el chip «Pensar» del panel (aiThink) y nunca por voz: pensar tarda; aquí solo se lee la respuesta.
+    # tools: las herramientas nativas (TOOL_SPECS); lo que pida el modelo se convierte en hf-query/hf-actions (tool_blocks)
     return {"model": s.get("aiModel") or "gemma4:e4b", "stream": False, "messages": chat_messages(system, messages, ctx_text, "ollama"),
-            "options": {"num_ctx": int(s.get("aiOllamaCtx") or 16384)}, "keep_alive": "30m",
-            "think": False}   # los que piensan (qwen3.5…) tardan 30 s o más en pensar; aquí solo se lee la respuesta
+            "options": {"num_ctx": int(s.get("aiOllamaCtx") or 32768)}, "keep_alive": "30m",
+            "think": bool(s.get("aiThink")) and not VOICE, "tools": ollama_tools(s)}
+
+def ollama_tools(s):
+    """TOOL_SPECS en el formato de herramientas de Ollama, según los permisos de Ajustes › IA (leer el escritorio,
+    cambiarlo). Lo que no está aquí (ajustes, comandos) sigue por los bloques de texto de las instrucciones."""
+    shell, read = allowed(s)[0], can_read(s)
+    return [{"type": "function", "function": {"name": n, "description": d, "parameters": p}}
+            for n, d, p, kind, _ in TOOL_SPECS if (read if kind == "query" else shell)]
+
+def tool_blocks(calls):
+    """tool_calls de Ollama → los mismos bloques ```hf-query``` / ```hf-actions``` que escribe el modelo a mano, para que
+    pasen por la misma validación, plan con Aplicar/Deshacer y permisos. Herramientas desconocidas: se ignoran."""
+    qs, acts = [], []
+    for c in calls or []:
+        f = (c or {}).get("function") or {}
+        t = next((x for x in TOOL_SPECS if x[0] == f.get("name")), None)
+        args = f.get("arguments") or {}
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                args = {}
+        if not t or not isinstance(args, dict):
+            continue
+        (qs if t[3] == "query" else acts).append({k: v for k, v in t[4](args).items() if v is not None})
+    out = ""
+    if qs:
+        out += "\n\n```hf-query\n" + json.dumps(qs, ensure_ascii=False) + "\n```"
+    if acts:
+        out += "\n\n```hf-actions\n" + json.dumps(acts, ensure_ascii=False) + "\n```"
+    return out
+
+def _selftest_tools():
+    b = tool_blocks([{"function": {"name": "list_windows", "arguments": {}}},
+                     {"function": {"name": "volume", "arguments": '{"value": "-5"}'}},
+                     {"function": {"name": "rm_rf", "arguments": {}}}, {"function": {"name": "media", "arguments": "no json"}}])
+    assert parse_queries(b)[0] == [{"type": "windows"}], b
+    assert '[{"type": "volume", "value": "-5"}, {"type": "media"}]' in b, b
+    assert tool_blocks([]) == "" and tool_blocks(None) == ""
+    names = lambda s: {t["function"]["name"] for t in ollama_tools(s)}
+    assert "list_windows" in names({}) and "volume" in names({})
+    assert "list_windows" not in names({"aiReadDesktop": False}) and "volume" not in names({"aiControlShell": False})
 
 def ollama_ep(s):
     """El servidor de Ollama. En modo local solo vale uno de este equipo (localhost, 127.x, ::1): si aiEndpoint apunta
@@ -3572,7 +3616,7 @@ def ollama_ep(s):
 def call_ollama(system, messages, ctx_text, s):
     ep = ollama_ep(s)
     if LIVE:   # NDJSON: una línea {"message": {"content": "…"}, "done": false} por trozo
-        out = []
+        out, calls = [], []
         with http_stream(ep + "/api/chat", dict(ollama_body(system, messages, ctx_text, s), stream=True)) as resp:
             for line in resp:
                 try:
@@ -3581,11 +3625,13 @@ def call_ollama(system, messages, ctx_text, s):
                     continue
                 if j.get("error"):
                     raise AIError(f"Ollama: {str(j['error'])[:200]}", 400)
-                c = (j.get("message") or {}).get("content", "")
+                msg = j.get("message") or {}
+                calls += msg.get("tool_calls") or []
+                c = msg.get("content", "")
                 out.append(c); LIVE.add(c)
-        return "".join(out)
-    data = http_json(ep + "/api/chat", ollama_body(system, messages, ctx_text, s))
-    return data.get("message", {}).get("content", "")
+        return "".join(out) + tool_blocks(calls)
+    msg = http_json(ep + "/api/chat", ollama_body(system, messages, ctx_text, s)).get("message", {})
+    return msg.get("content", "") + tool_blocks(msg.get("tool_calls"))
 
 def ollama_vision(s):
     """¿El modelo de Ollama ve imágenes? (/api/show → capabilities contiene "vision")."""
@@ -5878,6 +5924,7 @@ def main(argv):
         _selftest_memory()
         _selftest_files()
         _selftest_queries()
+        _selftest_tools()
         _selftest_file_intent()
         _selftest_choice()
         _selftest_svg()

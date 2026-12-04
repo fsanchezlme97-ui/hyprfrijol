@@ -171,6 +171,16 @@ pantalla (la consulta `ui`), el doble. Las órdenes de voz que las reglas no ent
 (`voiceLocalModel` vacío: el de Ollama del panel o del respaldo; si no, gemma4:e4b), así solo hay uno cargado. Con
 OpenCode de principal van primero a OpenCode (ver arriba), salvo que elijas `voiceLocalModel`.
 
+Con Ollama el asistente aprovecha lo que trae Gemma 4:
+- **Herramientas nativas**: recibe `TOOL_SPECS` (las mismas de `hq-mcp`) como herramientas de Ollama, según los permisos
+  de leer y de cambiar el escritorio. Lo que pide se convierte en los bloques `hf-query`/`hf-actions` de siempre
+  (`tool_blocks`), así que pasa por la misma validación, el plan con Aplicar y Deshacer. Ajustes y comandos siguen por
+  esos bloques escritos a mano.
+- **Pensar** (chip del panel, `aiThink`): piensa antes de responder; mejor en código, cálculos y varios pasos, y más
+  lento (17×23: 4,6 s frente a 0,3 s). Nunca por voz.
+- **Contexto de 32K** (`aiOllamaCtx`): 5,3 GB de VRAM con gemma4:e4b en una RX 6600, a la misma velocidad que 16K.
+- **Visión**: capturas e imágenes adjuntas. El audio no se le manda: el dictado (Parakeet, Whisper) es más rápido.
+
 ### IA que ya tienes instalada
 
 `hq-ai clis` busca en el `PATH` las IA de terminal (Ajustes › Asistente de IA › Proveedor y permisos › **IA ya

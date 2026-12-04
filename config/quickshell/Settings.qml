@@ -48,7 +48,7 @@ Singleton {
                                        "aiAnnounceGreet", "aiAnnounceUrgent", "aiContextWindow", "aiContextClipboard", "aiContextCapture",
                                        "aiTerminal", "aiControlShell", "aiScreenControl", "aiReadDesktop", "aiConfirm", "aiSpotlight",
                                        "aiHistory", "aiHistoryDays", "aiEndpoint", "aiKeyEnv", "aiFallbackProvider", "aiFallbackModel",
-                                       "aiOllamaCtx", "aiFallbackWait", "aiCli", "aiHandoff", "aiHandoffCmd", "aiHandoffLabel",
+                                       "aiOllamaCtx", "aiThink", "aiFallbackWait", "aiCli", "aiHandoff", "aiHandoffCmd", "aiHandoffLabel",
                                        "aiLocalOnly", "aiRedactSecrets", "aiSensitiveWindows", "aiMcpServers"]
     property string _written: ""
     // Como setMany, y además borra de settings.json las claves de «remove» (vuelven a su valor por defecto).
