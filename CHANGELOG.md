@@ -1,5 +1,18 @@
 # Cambios de hyprQ
 
+## [0.48.0] — 2026-12-03
+
+### Novedades
+- **16 temas nuevos** con sus colores oficiales: Horizon, Palenight, Moonfly, Melange, Bamboo, Miasma, Oldworld y
+  Vague (oscuros), y la pareja clara de Gruvbox, Everforest, Solarized, Ayu, One, GitHub, Horizon y Melange, que
+  ahora cambian solos de oscuro a claro sin conversión. Quedan 79 oscuros y 23 claros.
+- **Ventanas de la barra: al pasar el cursor el icono se abre** y enseña la CPU y la memoria reales del programa
+  (en rojo si pasa del 25 % o de 2 GB); al salir vuelve a ser solo el icono.
+
+### Arreglos
+- **Bandeja: los iconos del desplegable «›» tienen el mismo tamaño que en la barra** (salían a 18 px en vez de 16,
+  y más separados).
+
 ## [0.47.0] — 2026-12-03
 
 ### Novedades

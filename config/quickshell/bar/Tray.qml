@@ -122,13 +122,12 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 28
                 columns: Math.min(5, Math.max(1, root.extraItems.length))
-                spacing: 8
+                spacing: 2
                 Repeater {
                     model: over.visible ? root.extraItems : []
                     TrayItem {
                         required property var modelData
                         item: modelData
-                        size: 18
                         // el menú se ancla al «›» (este desplegable se cierra para que no se pisen)
                         // por root: dentro del PopupWindow el id «menu» no se ve (ReferenceError y el clic derecho no hacía nada)
                         onMenuRequested: root.openMenu(modelData)

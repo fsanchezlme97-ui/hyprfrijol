@@ -1,7 +1,7 @@
 // Los programas abiertos y lo que gastan: en un espacio (workspace: su id; módulo «Ventanas del espacio» de la barra, a la
 // izquierda; y la barra sencilla de las otras pantallas, a la derecha) o en cualquier espacio (workspace: 0). Una
 // entrada por programa (por su clase: dos kitty abiertos por separado son dos procesos, pero un solo programa). En la
-// barra se ve solo el icono; al pasar el cursor dice cuánto gasta ese programa: CPU (% de todo el equipo, sumando cada
+// barra se ve solo el icono; al pasar el cursor el chip se abre y dice cuánto gasta ese programa: CPU (% de todo el equipo, sumando cada
 // proceso con todos sus hijos: SysStats.tree, pestañas de Chrome, apps Electron, lo que corre en una terminal) y
 // memoria propia (sin bibliotecas ni compartida). Orden fijo (los abiertos antes, primero); si hay más de `max`, los
 // que más gastan y «+N».
@@ -76,6 +76,22 @@ Row {
                     sourceSize: Qt.size(32, 32)
                     source: HyprClients.iconFor(chip.win.class ?? "")
                     asynchronous: true
+                }
+                // al pasar el cursor el chip se abre y enseña el consumo real (cerrado: solo el icono)
+                Item {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: ma.containsMouse ? info.implicitWidth : 0
+                    height: info.implicitHeight
+                    visible: width > 0
+                    clip: true
+                    Behavior on width { NumberAnimation { duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+                    Row {
+                        id: info
+                        spacing: 4
+                        Txt { visible: chip.modelData.length > 1; text: "×" + chip.modelData.length; size: 10.5; muted: true }
+                        Txt { tabular: true; text: Math.round(chip.use.cpu) + " %"; color: chip.use.cpu >= 25 ? Theme.danger : Theme.t }
+                        Txt { tabular: true; text: root.mem(chip.use.mem); color: chip.use.mem >= 2147483648 ? Theme.danger : Theme.tv }
+                    }
                 }
             }
             MouseArea {

@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.45.1",
+ "hyprq": "v0.47.0",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-11-29 21:16",
+ "saved": "2026-12-03 21:45",
  "services": [
   "ufw",
   "cups.socket",
@@ -198,13 +198,12 @@
     "ajustes",
     "cafeina",
     "pomodoro",
-    "atajos"
-   ],
-   "izquierda": [
+    "atajos",
     "ia"
-   ]
+   ],
+   "izquierda": []
   },
-  "barPos": "arriba",
+  "barPos": "abajo",
   "barRoundExtra": 0,
   "barScreens": {
    "VGA-1": "sencilla"
@@ -216,6 +215,7 @@
   ],
   "barStatsStyle": "texto",
   "barTransparentEmpty": false,
+  "barTrayFold": false,
   "barTrayHidden": [],
   "barTrayMax": 3,
   "barWeatherText": false,
@@ -235,6 +235,13 @@
   "deskIconSize": "pequeno",
   "deskIcons": "no",
   "deskSort": "tipo",
+  "deskWidgets": false,
+  "deskWidgetsList": [
+   "calendario",
+   "proxima",
+   "zonas"
+  ],
+  "deskWidgetsPos": "sup-der",
   "dictationEngine": "hibrido",
   "dictationMode": "toggle",
   "dictationModel": "turbo",
@@ -248,7 +255,7 @@
    "org.gnome.Calculator",
    "com.t3tools.T3Code"
   ],
-  "dockBehavior": "esquivar",
+  "dockBehavior": "inteligente",
   "dockInTiling": false,
   "dockOnTop": false,
   "dockPos": "izquierda",
@@ -316,8 +323,8 @@
   "pipAuto": false,
   "pipCorner": "sup-der",
   "pipFree": [
-   -0.9938,
-   0.0361
+   -0.1521,
+   0.0067
   ],
   "pipHoverControls": true,
   "pipMargin": 4,
@@ -345,7 +352,7 @@
   "themeMode": "oscuro",
   "themeQt": true,
   "timerMin": 10,
-  "transparencia": true,
+  "transparencia": false,
   "wallpaperFps": 30,
   "wallpaperHora": false,
   "wallpaperMotion": true,
