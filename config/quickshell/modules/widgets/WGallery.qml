@@ -1,0 +1,106 @@
+// Widget «Galería»: carrusel de las imágenes de una carpeta, la más reciente primero. Pasa solo cada 8 s (parado con
+// el cursor encima), con flechas y «abrir» al pasar el cursor. Carpeta: ajuste "galleryDir"; vacío =
+// ~/Imágenes/Fondos o Wallpapers si existen y, si no, ~/Imágenes. Solo esa carpeta, sin subcarpetas.
+// Sin MouseArea ni TapHandler sobre la imagen: es el asa para arrastrar el bloque en el escritorio (DeskTile.qml; con un
+// TapHandler encima no se arrastraba).
+import QtQuick
+import QtQuick.Layouts
+import Qt.labs.folderlistmodel
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+import "../.."
+import "../../components"
+
+WCard {
+    id: g
+    pad: 6
+    readonly property string chosen: String(Settings.get("galleryDir", "")).trim().replace(/^~(?=\/|$)/, Paths.home)
+    property string found: ""
+    readonly property string dir: chosen || found
+    property int index: 0
+    readonly property string current: dir && files.status === FolderListModel.Ready && files.count
+        ? String(files.get(((index % files.count) + files.count) % files.count, "fileUrl")) : ""
+    property bool aOnTop: true
+    function show(u: string): void {
+        const next = aOnTop ? b : a;
+        next.source = u;
+        if (u && next.status === Image.Ready) aOnTop = !aOnTop;      // ya estaba cargada: no habrá aviso
+    }
+    onCurrentChanged: show(current)
+    function open(): void {
+        if (Quickshell.env("HQ_TRY") === "1") console.info("[galería] (HQ_TRY) abrir " + current);
+        else Qt.openUrlExternally(current);
+    }
+
+    Process {
+        running: !g.chosen
+        command: ["sh", "-c", 'p="$(xdg-user-dir PICTURES)"; for d in "$p/Fondos" "$p/Wallpapers" "$p"; do [ -d "$d" ] && break; done; printf %s "$d"']
+        stdout: StdioCollector { onStreamFinished: g.found = text }
+    }
+    FolderListModel {
+        id: files
+        folder: g.dir ? "file://" + g.dir.split("/").map(encodeURIComponent).join("/") : ""
+        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.gif"]
+        caseSensitive: false
+        showDirs: false
+        sortField: FolderListModel.Time
+    }
+    Timer {
+        running: g.visible && files.count > 1 && !hover.hovered
+        interval: 8000; repeat: true
+        onTriggered: g.index++
+    }
+
+    component Shot: Image {
+        required property bool front
+        anchors.fill: parent
+        sourceSize: Qt.size(640, 400)       // nunca la foto entera en memoria
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        opacity: front ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(450); easing.type: Easing.InOutQuad } }
+    }
+
+    ClippingRectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 200
+        radius: Math.min(Theme.panelRadius, Theme.inner(Theme.panelRadius, g.pad))
+        color: Theme.fill2
+        Shot { id: a; front: g.aOnTop; onStatusChanged: if (status === Image.Ready && !g.aOnTop && String(source) === g.current) g.aOnTop = true }
+        Shot { id: b; front: !g.aOnTop; onStatusChanged: if (status === Image.Ready && g.aOnTop && String(source) === g.current) g.aOnTop = false }
+
+        Column {
+            anchors.centerIn: parent
+            visible: !g.current
+            spacing: 4
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "image"; size: 24; color: Theme.tv }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "Sin imágenes"; weight: Font.DemiBold }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: g.dir.replace(Paths.home, "~"); muted: true; size: 11 }
+        }
+
+        HoverHandler { id: hover }
+
+        // Flechas y posición, al pasar el cursor
+        Repeater {
+            model: [{ i: "chevron_left", d: -1 }, { i: "chevron_right", d: 1 }, { i: "external", d: 0 }]     // 0 = abrir
+            delegate: Rectangle {
+                required property var modelData
+                visible: hover.hovered && (modelData.d ? files.count > 1 : !!g.current)
+                x: modelData.d < 0 ? 8 : parent.width - width - 8
+                y: modelData.d ? (parent.height - height) / 2 : 8
+                width: 28; height: 28; radius: Theme.ctl(28)
+                color: Qt.rgba(0, 0, 0, am.containsMouse ? 0.7 : 0.45)
+                Icon { anchors.centerIn: parent; name: parent.modelData.i; size: 16; color: "#ffffff" }
+                MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.d ? g.index += parent.modelData.d : g.open() }
+            }
+        }
+        Rectangle {
+            visible: hover.hovered && files.count > 1
+            anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
+            width: pos.implicitWidth + 12; height: 20; radius: Theme.ctl(20)
+            color: Qt.rgba(0, 0, 0, 0.55)
+            Txt { id: pos; anchors.centerIn: parent; text: (((g.index % files.count) + files.count) % files.count + 1) + " / " + files.count; size: 11; color: "#ffffff"; tabular: true }
+        }
+    }
+}

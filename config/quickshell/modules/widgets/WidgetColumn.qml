@@ -1,5 +1,5 @@
 // Columna de widgets (vista «widgets», Super + G): clima, impresora, sistema, agenda, pomodoro, notas,
-// reproductor, red, calendario del mes, próxima reunión y zonas horarias. Ajuste "widgets" = cuáles y en qué orden («Editar widgets»).
+// reproductor, galería, red, calendario del mes, próxima reunión, zonas horarias, calculadora y juegos. Ajuste "widgets" = cuáles y en qué orden («Editar widgets»).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -18,8 +18,10 @@ ColumnLayout {
     readonly property var all: [
         { k: "clima", n: "Clima" }, { k: "impresora", n: "Impresora 3D" }, { k: "sistema", n: "Sistema" },
         { k: "agenda", n: "Agenda" }, { k: "pomodoro", n: "Pomodoro" }, { k: "notas", n: "Notas" },
-        { k: "reproductor", n: "Reproductor" }, { k: "red", n: "Red" },
-        { k: "calendario", n: "Calendario" }, { k: "proxima", n: "Próxima reunión" }, { k: "zonas", n: "Zonas horarias" }
+        { k: "reproductor", n: "Reproductor" }, { k: "galeria", n: "Galería" }, { k: "red", n: "Red" },
+        { k: "calendario", n: "Calendario" }, { k: "proxima", n: "Próxima reunión" }, { k: "zonas", n: "Zonas horarias" },
+        { k: "calculadora", n: "Calculadora" }, { k: "sudoku", n: "Sudoku" },
+        { k: "rompecabezas", n: "Rompecabezas" }, { k: "laberinto", n: "Laberinto" }
     ]
     // Ajuste que guarda la lista: "widgets" (Super + G)
     property string settingKey: "widgets"
@@ -51,8 +53,9 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 sourceComponent: ({ clima: weatherC, impresora: printerC, sistema: systemC, agenda: agendaC,
-                                    pomodoro: pomoC, notas: notesC, reproductor: mediaC, red: netC,
-                                    calendario: monthC, proxima: nextC, zonas: zonesC })[slot.modelData] ?? null
+                                    pomodoro: pomoC, notas: notesC, reproductor: mediaC, galeria: galleryC, red: netC,
+                                    calendario: monthC, proxima: nextC, zonas: zonesC, calculadora: calcC, sudoku: sudokuC,
+                                    rompecabezas: puzzleC, laberinto: mazeC })[slot.modelData] ?? null
             }
             // Más detalles (la ventana del chip de la barra)
             Rectangle {
@@ -332,6 +335,10 @@ ColumnLayout {
     Component { id: monthC; WMonth { editing: col.editing } }
     Component { id: nextC; WNext { editing: col.editing } }
     Component { id: zonesC; WZones { editing: col.editing } }
+    Component { id: calcC; WCalc { editing: col.editing } }
+    Component { id: sudokuC; WSudoku { editing: col.editing } }
+    Component { id: puzzleC; WPuzzle { editing: col.editing } }
+    Component { id: mazeC; WMaze { editing: col.editing } }
 
     Component {
         id: pomoC
@@ -369,35 +376,8 @@ ColumnLayout {
         }
     }
 
-    Component {
-        id: mediaC
-        WCard {
-            editing: col.editing
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-                Rectangle {
-                    Layout.preferredWidth: 48; Layout.preferredHeight: 48; radius: Theme.r(6); color: Theme.s3; clip: true
-                    Image { anchors.fill: parent; source: Media.art; fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready; asynchronous: true }
-                    Icon { anchors.centerIn: parent; visible: !Media.art; name: "play"; size: 18; color: Theme.tv }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    Txt { Layout.fillWidth: true; text: Media.title || "Nada sonando"; weight: Font.Medium }
-                    Txt { Layout.fillWidth: true; text: Media.artist || (Media.active ? "" : "Abre música o un vídeo"); muted: true; size: 11.5 }
-                }
-            }
-            RowLayout {
-                visible: !!Media.active
-                Layout.fillWidth: true
-                spacing: 8
-                WBtn { icon: "chevron_left"; onClicked: Media.previous() }
-                WBtn { icon: Media.playing ? "pause" : "play"; primary: true; onClicked: Media.toggle() }
-                WBtn { icon: "chevron_right"; onClicked: Media.next() }
-            }
-        }
-    }
+    Component { id: mediaC; WMedia { editing: col.editing } }
+    Component { id: galleryC; WGallery { editing: col.editing } }
 
     Component {
         id: netC

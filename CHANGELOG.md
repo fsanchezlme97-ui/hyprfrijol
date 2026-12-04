@@ -1,5 +1,13 @@
 # Cambios de hyprQ
 
+## [0.52.0] — 2026-12-04
+
+### Novedades
+- **Widgets nuevos:** Galería (carrusel de las imágenes de una carpeta), Calculadora, Sudoku, Rompecabezas y
+  Laberinto. En el escritorio y en Super + G.
+- **Reproductor renovado:** carátula, barra de avance con tiempos y controles; ahora también se puede poner en el
+  escritorio desde Ajustes.
+
 ## [0.51.0] — 2026-12-04
 
 ### Novedades

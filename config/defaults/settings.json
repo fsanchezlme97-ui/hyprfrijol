@@ -150,6 +150,7 @@
   "deskSort": "tipo",
   "deskIcons": "no",
   "deskLayout": {},
+  "galleryDir": "",
   "deskOrder": {
     "tipo": [
       "Carpetas",

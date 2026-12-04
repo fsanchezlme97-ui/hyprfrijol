@@ -322,7 +322,8 @@ ColumnLayout {
             }
         }
         Repeater {
-            model: Settings.get("deskWidgets", false) ? [["calendario", "Calendario"], ["proxima", "Próxima reunión"], ["zonas", "Zonas horarias"], ["clima", "Clima"], ["sistema", "Sistema"], ["agenda", "Agenda"], ["notas", "Notas"], ["pomodoro", "Pomodoro"], ["red", "Red"]] : []
+            model: Settings.get("deskWidgets", false) ? [["calendario", "Calendario"], ["proxima", "Próxima reunión"], ["zonas", "Zonas horarias"], ["clima", "Clima"], ["sistema", "Sistema"], ["agenda", "Agenda"], ["notas", "Notas"], ["pomodoro", "Pomodoro"], ["reproductor", "Reproductor"], ["galeria", "Galería"], ["red", "Red"],
+                ["calculadora", "Calculadora"], ["sudoku", "Sudoku"], ["rompecabezas", "Rompecabezas"], ["laberinto", "Laberinto"]] : []
             SwRow {
                 id: dw
                 required property var modelData
@@ -340,6 +341,12 @@ ColumnLayout {
             onClicked: Settings.reset(["deskLayout"])
         }
         LinkRow { label: "Widgets (clima, sistema, impresora)"; section: "barra"; sectionLabel: "Barra"; target: "Clima"; value: "ventanas desde la barra · Super + G" }
+        LabeledRow {
+            label: "Carpeta de la galería"
+            labelWidth: 150
+            hint: "vacío = tus fondos"
+            Field { Layout.preferredWidth: 260; h: 32; icon: ""; placeholder: "~/Imágenes"; text: Settings.get("galleryDir", ""); input.onEditingFinished: Settings.set("galleryDir", text.trim()) }
+        }
         LabeledRow {
             label: "Ciudad del clima"
             labelWidth: 150
