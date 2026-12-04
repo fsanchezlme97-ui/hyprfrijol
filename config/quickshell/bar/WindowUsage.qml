@@ -58,7 +58,11 @@ Row {
             required property int index
             readonly property var win: modelData[0]
             readonly property var use: root.uses[index] ?? { cpu: 0, mem: 0, n: 0 }
-            readonly property string name: HyprClients.appName(win.class ?? "")
+            // Sin clase: la ventana de vídeo flotante de Chrome/Firefox («Pantalla en pantalla») u otra sin app_id;
+            // no hay .desktop del que sacar icono, así que van con uno propio
+            readonly property bool noClass: !win.class
+            readonly property bool pip: noClass && /pantalla en pantalla|picture.in.picture|imagen en imagen/i.test(win.title ?? "")
+            readonly property string name: pip ? "Pantalla en pantalla" : noClass ? (win.title || "Ventana") : HyprClients.appName(win.class ?? "")
             // con más de `max`: los que más gastan, y siempre uno que esté tirando de la CPU aunque gaste poca memoria
             visible: root.cut < 0 || root.score(use) >= root.cut || use.cpu >= 10
             implicitHeight: 22
@@ -71,11 +75,18 @@ Row {
                 anchors.centerIn: parent
                 spacing: 4
                 Image {
+                    visible: !chip.noClass
                     anchors.verticalCenter: parent.verticalCenter
                     width: 16; height: 16
                     sourceSize: Qt.size(32, 32)
-                    source: HyprClients.iconFor(chip.win.class ?? "")
+                    source: chip.noClass ? "" : HyprClients.iconFor(chip.win.class ?? "")
                     asynchronous: true
+                }
+                Icon {
+                    visible: chip.noClass
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: chip.pip ? "pip" : "window"
+                    size: 16; color: Theme.t
                 }
                 // al pasar el cursor el chip se abre y enseña el consumo real (cerrado: solo el icono)
                 Item {

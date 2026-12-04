@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.49.3] — 2026-12-03
+
+### Arreglos
+- **La ventana «Pantalla en pantalla» del navegador sale con icono en la barra**: no trae nombre de app (app_id) en
+  Wayland y se veía vacía; ahora lleva el icono de PiP, y cualquier otra ventana sin nombre, uno de ventana.
+
 ## [0.49.2] — 2026-12-03
 
 ### Novedades
