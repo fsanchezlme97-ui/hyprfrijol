@@ -1,5 +1,15 @@
 # Cambios de hyprQ
 
+## [0.53.0] — 2026-12-04
+
+### Novedades
+- **Widgets rediseñados:** cabecera común con icono, y mejor aspecto en reproductor, galería, calculadora, sudoku,
+  rompecabezas, laberinto, clima, zonas horarias, agenda y pomodoro. Siguen el redondeo y el acento del tema.
+
+### Arreglos
+- **Widgets del escritorio en la pantalla principal** (la de Ajustes › Pantallas), no en la primera que enumere el
+  sistema; la pila inicial ya no se mete debajo del panel de iconos.
+
 ## [0.52.1] — 2026-12-04
 
 ### Arreglos

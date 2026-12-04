@@ -4,7 +4,7 @@
 // Sitios: ajuste "deskLayout" = { pantalla: { bloque: [columna, fila] } }. Sin sitio guardado, el panel va arriba a la
 // izquierda y los widgets apilados en la esquina "deskWidgetsPos" (sup-der · sup-izq · inf-der · inf-izq).
 // La grilla se ve solo mientras se arrastra; el resto del lienzo deja pasar el ratón.
-// shortcut: los widgets salen solo en la primera pantalla de Quickshell.screens y los bloques no cruzan de pantalla ni
+// shortcut: los widgets salen solo en la pantalla principal y los bloques no cruzan de pantalla ni
 // se apartan entre sí (si uno crece, puede tapar al de abajo); subir a un ajuste por pantalla si hace falta.
 import QtQuick
 import Quickshell
@@ -38,12 +38,22 @@ PanelWindow {
     readonly property var stacked: {
         const pos = Settings.get("deskWidgetsPos", "sup-der"), out = {};
         const right = pos.endsWith("der"), bottom = pos.startsWith("inf");
+        // dónde caen las columnas, de su esquina hacia dentro, saltando las que pisarían el panel de iconos
+        const ix = iconsShown ? edge + (saved["iconos"]?.[0] ?? 0) * cell : -1;
+        const iconsAt = iconsShown ? Math.max(0, Math.min(ix, field.width - 368)) : -1;
+        const columns = [];
+        for (let n = 0; n < 12; n++) {
+            const x = right ? field.width - edge - widgetW - n * (widgetW + 12) : edge + n * (widgetW + 12);
+            if (x < 0 || x + widgetW > field.width) break;
+            if (iconsAt < 0 || x + widgetW <= iconsAt || x >= iconsAt + 368) columns.push(x);
+        }
+        if (!columns.length) columns.push(right ? Math.max(0, field.width - edge - widgetW) : edge);
         let column = 0, used = 0;
         for (let i = 0; i < widgets.count; i++) {
             const t = widgets.itemAt(i);
             if (!t || saved[t.key]) continue;
             if (used > 0 && used + t.height > field.height - 2 * edge) { column++; used = 0; }
-            const x = right ? field.width - edge - widgetW - column * (widgetW + 12) : edge + column * (widgetW + 12);
+            const x = columns[Math.min(column, columns.length - 1)];
             const y = bottom ? field.height - edge - used - t.height : edge + used;
             out[t.key] = [Math.max(0, Math.floor((x - edge) / cell)), Math.max(0, bottom ? Math.floor((y - edge) / cell) : Math.ceil((y - edge) / cell))];
             used += Math.ceil((t.height + 8) / cell) * cell;

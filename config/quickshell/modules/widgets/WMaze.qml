@@ -9,22 +9,21 @@ import "../../services"
 WCard {
     id: w
     spacing: 8
+    title: done ? "¡Llegaste!" : "Laberinto"
+    icon: "gamepad"
+    actions: IconBtn { icon: "restart"; tooltip: "Otro laberinto"; onClicked: Games.newMaze() }
     readonly property int cell: 20
     readonly property bool done: Games.walls.length > 0 && Games.at === Games.walls.length - 1
     Component.onCompleted: if (!Games.walls.length) Games.newMaze()
-    RowLayout {
-        Layout.fillWidth: true
-        Txt { text: w.done ? "¡Llegaste!" : "Laberinto"; weight: Font.DemiBold; Layout.fillWidth: true }
-        WBtn { Layout.fillWidth: false; text: "Nuevo"; icon: "restart"; onClicked: Games.newMaze() }
-    }
     Item {
         Layout.alignment: Qt.AlignHCenter
         Layout.preferredWidth: 15 * w.cell + 2; Layout.preferredHeight: 11 * w.cell + 2
+        Rectangle { anchors.fill: parent; radius: Theme.panelRadius; color: Qt.alpha(Theme.t, 0.06) }
         Canvas {
             id: board
             anchors.fill: parent
             readonly property var walls: Games.walls
-            readonly property color ink: Theme.tv
+            readonly property color ink: Qt.alpha(Theme.t, 0.5)
             onWallsChanged: requestPaint()
             onInkChanged: requestPaint()
             onPaint: {
@@ -42,7 +41,7 @@ WCard {
                 g.stroke();
             }
         }
-        Rectangle { x: 14 * w.cell + 6; y: 10 * w.cell + 6; width: 10; height: 10; radius: 2; color: Theme.ter }
+        Rectangle { x: 14 * w.cell + 4; y: 10 * w.cell + 4; width: 14; height: 14; radius: 7; color: "transparent"; border.width: 3; border.color: Theme.ter }
         Rectangle {
             x: (Games.at % 15) * w.cell + 5; y: Math.floor(Games.at / 15) * w.cell + 5
             width: 12; height: 12; radius: 6; color: Theme.p
@@ -63,6 +62,7 @@ WCard {
             delegate: WBtn {
                 required property var modelData
                 icon: modelData.i
+                soft: true
                 onClicked: Games.move(modelData.d)
             }
         }

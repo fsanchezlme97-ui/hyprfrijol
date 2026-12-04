@@ -14,7 +14,7 @@ import "../../components"
 
 WCard {
     id: g
-    pad: 6
+    pad: 1
     readonly property string chosen: String(Settings.get("galleryDir", "")).trim().replace(/^~(?=\/|$)/, Paths.home)
     property string found: ""
     readonly property string dir: chosen || found
@@ -67,9 +67,27 @@ WCard {
 
     ClippingRectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 200
-        radius: Math.min(Theme.panelRadius, Theme.inner(Theme.panelRadius, g.pad))
+        Layout.preferredHeight: 206
+        radius: Math.max(0, Theme.panelRadius - g.pad)
         color: Theme.fill2
+        // nombre y posición, sobre un degradado, al pasar el cursor
+        Rectangle {
+            z: 1
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 48
+            opacity: hover.hovered && g.current ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durShort } }
+            gradient: Gradient {
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.7) }
+            }
+            RowLayout {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+                spacing: 8
+                Txt { Layout.fillWidth: true; text: decodeURIComponent(g.current.split("/").pop()).replace(/\.[^.]+$/, ""); size: 11.5; color: "#ffffff"; elide: Text.ElideMiddle }
+                Txt { text: files.count ? (((g.index % files.count) + files.count) % files.count + 1) + " / " + files.count : ""; size: 11; color: "#ffffff"; tabular: true }
+            }
+        }
         Shot { id: a }
         Shot { id: b }
 
@@ -89,6 +107,7 @@ WCard {
             model: [{ i: "chevron_left", d: -1 }, { i: "chevron_right", d: 1 }, { i: "external", d: 0 }]     // 0 = abrir
             delegate: Rectangle {
                 required property var modelData
+                z: 2
                 visible: hover.hovered && (modelData.d ? files.count > 1 : !!g.current)
                 x: modelData.d < 0 ? 8 : parent.width - width - 8
                 y: modelData.d ? (parent.height - height) / 2 : 8
@@ -97,13 +116,6 @@ WCard {
                 Icon { anchors.centerIn: parent; name: parent.modelData.i; size: 16; color: "#ffffff" }
                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.d ? g.index += parent.modelData.d : g.open() }
             }
-        }
-        Rectangle {
-            visible: hover.hovered && files.count > 1
-            anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
-            width: pos.implicitWidth + 12; height: 20; radius: Theme.ctl(20)
-            color: Qt.rgba(0, 0, 0, 0.55)
-            Txt { id: pos; anchors.centerIn: parent; text: (((g.index % files.count) + files.count) % files.count + 1) + " / " + files.count; size: 11; color: "#ffffff"; tabular: true }
         }
     }
 }

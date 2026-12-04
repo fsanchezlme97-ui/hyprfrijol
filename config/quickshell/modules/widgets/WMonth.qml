@@ -14,13 +14,12 @@ WCard {
     readonly property int count: Math.ceil((offset + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7) * 7
     function shift(d): void { month = new Date(month.getFullYear(), month.getMonth() + d, 1); }
     spacing: 8
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 4
-        Txt { Layout.fillWidth: true; text: { const t = w.es.toString(w.month, "MMMM yyyy"); return t.charAt(0).toUpperCase() + t.slice(1); } weight: Font.DemiBold }
-        IconBtn { icon: "chevron_left"; tooltip: "Mes anterior"; onClicked: w.shift(-1) }
+    title: { const t = w.es.toString(w.month, "MMMM yyyy"); return t.charAt(0).toUpperCase() + t.slice(1); }
+    icon: "calendar"
+    actions: [
+        IconBtn { icon: "chevron_left"; tooltip: "Mes anterior"; onClicked: w.shift(-1) },
         IconBtn { icon: "chevron_right"; tooltip: "Mes siguiente"; onClicked: w.shift(1) }
-    }
+    ]
     Grid {
         Layout.fillWidth: true
         columns: 7
@@ -38,7 +37,7 @@ WCard {
                 readonly property bool inMonth: d.getMonth() === w.month.getMonth()
                 readonly property bool today: d.toDateString() === Time.now.toDateString()
                 width: parent.cell; height: 28
-                Rectangle { visible: cell.today; anchors.centerIn: parent; width: 26; height: 26; radius: 13; color: Theme.p }
+                Rectangle { visible: cell.today; anchors.centerIn: parent; width: 26; height: 26; radius: Theme.ctl(26); color: Theme.p }
                 Txt {
                     anchors.centerIn: parent; text: cell.d.getDate(); size: 12; tabular: true
                     weight: cell.today ? Font.DemiBold : Font.Normal

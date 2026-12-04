@@ -13,7 +13,8 @@ WCard {
     readonly property bool going: !!ev && ev.start <= Time.now
     readonly property string count: String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0")
     spacing: 4
-    Txt { text: "Próxima reunión"; muted: true; size: 11.5 }
+    title: "Próxima reunión"
+    icon: "clock"
     Txt {
         visible: !w.ev
         text: "Nada por ahora"; size: 22; weight: Font.Medium

@@ -23,6 +23,9 @@ WCard {
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
     spacing: 8
+    title: "Reproductor"
+    icon: "music"
+    actions: Txt { text: Media.appOf(w.player).name; muted: true; size: 11; width: Math.min(implicitWidth, 140) }
 
     // MPRIS no avisa del avance: se pregunta cada segundo mientras suena y la tarjeta está a la vista
     Timer {
@@ -42,25 +45,28 @@ WCard {
         Layout.fillWidth: true
         spacing: 12
         ClippingRectangle {
-            Layout.preferredWidth: 76; Layout.preferredHeight: 76
-            radius: Math.min(Theme.panelRadius, Theme.inner(Theme.panelRadius, 8))
-            color: Theme.fill2
-            Icon { anchors.centerIn: parent; visible: cover.status !== Image.Ready; name: "music"; size: 28; color: Theme.tv }
+            Layout.preferredWidth: 88; Layout.preferredHeight: 88
+            radius: Theme.panelRadius
+            color: Qt.alpha(Theme.p, 0.16)
+            Icon { anchors.centerIn: parent; visible: cover.status !== Image.Ready; name: "music"; size: 32; color: Theme.p }
             Image {
                 id: cover
                 anchors.fill: parent
                 source: Media.art
-                sourceSize: Qt.size(152, 152)
+                sourceSize: Qt.size(176, 176)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
         }
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
-            Txt { Layout.fillWidth: true; text: Media.title || "Nada sonando"; weight: Font.DemiBold; size: 14 }
+            spacing: 4
+            Txt {
+                Layout.fillWidth: true; Layout.preferredHeight: 40
+                text: Media.title || "Nada sonando"; weight: Font.DemiBold; size: 14
+                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; verticalAlignment: Text.AlignBottom
+            }
             Txt { Layout.fillWidth: true; text: Media.artist || (w.player ? "" : "Abre música o un vídeo"); muted: true; size: 12 }
-            Txt { Layout.fillWidth: true; text: Media.appOf(w.player).name; muted: true; size: 11 }
         }
     }
     Item {
@@ -69,10 +75,17 @@ WCard {
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width; height: 4; radius: 2
-            color: Theme.fill2
+            color: Qt.alpha(Theme.t, 0.14)
             Rectangle { width: parent.width * w.frac; height: parent.height; radius: 2; color: Theme.p }
         }
+        Rectangle {
+            visible: seek.enabled
+            x: (parent.width - width) * w.frac
+            anchors.verticalCenter: parent.verticalCenter
+            width: 10; height: 10; radius: 5; color: Theme.p
+        }
         MouseArea {
+            id: seek
             anchors.fill: parent
             enabled: (w.player?.canSeek ?? false) && (w.player?.positionSupported ?? false) && w.len > 0
             cursorShape: Qt.PointingHandCursor
@@ -85,11 +98,11 @@ WCard {
         Txt { Layout.fillWidth: true; text: w.fmt(w.pos); muted: true; size: 11; tabular: true }
         Txt { text: w.fmt(w.len); muted: true; size: 11; tabular: true }
     }
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
-        WBtn { icon: "chevron_left"; enabled: w.player?.canGoPrevious ?? false; onClicked: Media.previous() }
-        WBtn { icon: Media.playing ? "pause" : "play"; primary: true; enabled: w.player?.canTogglePlaying ?? false; onClicked: Media.toggle() }
-        WBtn { icon: "chevron_right"; enabled: w.player?.canGoNext ?? false; onClicked: Media.next() }
+    Row {
+        Layout.alignment: Qt.AlignHCenter
+        spacing: 16
+        IconBtn { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 34; implicitHeight: 34; iconSize: 16; icon: "prev"; enabled: w.player?.canGoPrevious ?? false; onClicked: Media.previous() }
+        IconBtn { implicitWidth: 44; implicitHeight: 44; iconSize: 18; icon: Media.playing ? "pause" : "play"; active: true; enabled: w.player?.canTogglePlaying ?? false; onClicked: Media.toggle() }
+        IconBtn { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 34; implicitHeight: 34; iconSize: 16; icon: "next"; enabled: w.player?.canGoNext ?? false; onClicked: Media.next() }
     }
 }

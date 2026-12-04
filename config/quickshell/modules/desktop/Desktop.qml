@@ -324,8 +324,8 @@ Scope {
                 id: desk
                 screen: perScreen.modelData
                 iconsShown: perScreen.deskOn || deskFade.running
-                // widgets: ajuste "deskWidgets", apagado de fábrica; solo en la primera pantalla
-                widgetsShown: Settings.get("deskWidgets", false) && perScreen.modelData === Quickshell.screens[0] && !Shell.focusMode
+                // widgets: ajuste "deskWidgets", apagado de fábrica; solo en la pantalla principal (Shell.primaryScreen)
+                widgetsShown: Settings.get("deskWidgets", false) && perScreen.modelData === (Shell.primaryScreen ?? Quickshell.screens[0]) && !Shell.focusMode
                 // junto al dock si no reserva su franja (como DeskIcons)
                 margins.left: perScreen.dockSide === "izquierda" ? perScreen.dockFree : 0
                 margins.right: perScreen.dockSide === "derecha" ? perScreen.dockFree : 0

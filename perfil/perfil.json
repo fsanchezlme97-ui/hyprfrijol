@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.52.0",
+ "hyprq": "v0.52.1",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-04 09:59",
+ "saved": "2026-12-04 10:13",
  "services": [
   "ufw",
   "cups.socket",
@@ -235,11 +235,14 @@
   "deskIconSize": "pequeno",
   "deskIcons": "ordenado",
   "deskSort": "tipo",
-  "deskWidgets": false,
+  "deskWidgets": true,
   "deskWidgetsList": [
-   "calendario",
-   "proxima",
-   "zonas"
+   "reproductor",
+   "galeria",
+   "calculadora",
+   "sudoku",
+   "rompecabezas",
+   "laberinto"
   ],
   "deskWidgetsPos": "sup-der",
   "dictationEngine": "hibrido",

@@ -158,7 +158,12 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 16
-                Icon { name: Weather.icon; size: 34; stroke: 1.5; color: Theme.t; Layout.alignment: Qt.AlignVCenter }
+                Rectangle {
+                    Layout.preferredWidth: 52; Layout.preferredHeight: 52
+                    radius: Theme.panelRadius
+                    color: Qt.alpha(Theme.p, 0.16)
+                    Icon { anchors.centerIn: parent; name: Weather.icon; size: 32; stroke: 1.5; color: Theme.p }
+                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
@@ -173,7 +178,7 @@ ColumnLayout {
                     }
                 }
                 Row {
-                    spacing: 12
+                    spacing: 8
                     visible: Weather.days.length > 0
                     Repeater {
                         model: Weather.days
@@ -181,6 +186,7 @@ ColumnLayout {
                             required property var modelData
                             spacing: 2
                             Txt { anchors.horizontalCenter: parent.horizontalCenter; text: parent.modelData.d; size: 11; muted: true }
+                            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: Weather.iconFor(parent.modelData.code, true); size: 14; color: Theme.tv }
                             Txt { anchors.horizontalCenter: parent.horizontalCenter; text: parent.modelData.max + "°"; size: 11; tabular: true }
                         }
                     }
@@ -193,12 +199,9 @@ ColumnLayout {
         id: printerC
         WCard {
             editing: col.editing
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                Txt { text: "Impresora 3D"; weight: Font.DemiBold; Layout.fillWidth: true }
-                Txt { text: Printer.online ? Printer.brand : Printer.configured ? "sin conexión" : ""; size: 11; muted: true }
-            }
+            title: "Impresora 3D"
+            icon: "printer"
+            actions: Txt { text: Printer.online ? Printer.brand : Printer.configured ? "sin conexión" : ""; size: 11; muted: true }
             // Sin configurar
             ColumnLayout {
                 visible: !Printer.configured
@@ -298,7 +301,8 @@ ColumnLayout {
         WCard {
             editing: col.editing
             spacing: 8
-            Txt { text: "Sistema"; weight: Font.DemiBold }
+            title: "Sistema"
+            icon: "cpu"
             WMeter {
                 label: "CPU"; value: SysStats.cpu / 100
                 text: Math.round(SysStats.cpu) + " %" + (SysStats.cpuTemp > 0 ? " · " + Math.round(SysStats.cpuTemp) + " °C" : "")
@@ -326,7 +330,9 @@ ColumnLayout {
         WCard {
             editing: col.editing
             spacing: 4
-            Txt { text: Time.hhmm; size: 28; weight: Font.Medium; tabular: true }
+            title: "Agenda"
+            icon: "calendar"
+            Txt { text: Time.hhmm; size: 34; weight: Font.Medium; tabular: true }
             Txt { text: Time.longDate.charAt(0).toUpperCase() + Time.longDate.slice(1); muted: true }
             WBtn { Layout.topMargin: 8; text: "Abrir agenda"; icon: "calendar"; onClicked: { col.closeRequested(); Shell.open("agenda"); } }
         }
@@ -344,12 +350,10 @@ ColumnLayout {
         id: pomoC
         WCard {
             editing: col.editing
-            RowLayout {
-                Layout.fillWidth: true
-                Txt { text: "Pomodoro"; weight: Font.DemiBold; Layout.fillWidth: true }
-                Txt { text: Pomodoro.label + (Pomodoro.done ? " · ronda " + (Pomodoro.done + 1) : ""); muted: true; size: 11 }
-            }
-            Txt { text: Pomodoro.time; size: 28; weight: Font.Medium; tabular: true }
+            title: "Pomodoro"
+            icon: "clock"
+            actions: Txt { text: Pomodoro.label + (Pomodoro.done ? " · ronda " + (Pomodoro.done + 1) : ""); muted: true; size: 11 }
+            Txt { Layout.alignment: Qt.AlignHCenter; text: Pomodoro.time; size: 40; weight: Font.Medium; tabular: true }
             Progress {
                 Layout.fillWidth: true; Layout.preferredHeight: 6
                 value: Pomodoro.progress
@@ -371,7 +375,8 @@ ColumnLayout {
         id: notesC
         WCard {
             editing: col.editing
-            Txt { text: "Notas"; weight: Font.DemiBold }
+            title: "Notas"
+            icon: "edit"
             NotesBox { Layout.fillWidth: true; Layout.preferredHeight: implicitHeight }
         }
     }
