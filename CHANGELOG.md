@@ -1,5 +1,12 @@
 # Cambios de hyprQ
 
+## [0.57.1] — 2026-12-04
+
+### Arreglos
+- **Los paneles ya no «absorben luz» por el borde:** el centro de notificaciones, el asistente, los desplegables de la
+  barra y los avisos recogían la raya clara que queda en el filo de la pantalla (hueco y borde de las ventanas). Se
+  tapa mientras hay uno abierto.
+
 ## [0.57.0] — 2026-12-04
 
 ### Cambios
