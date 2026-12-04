@@ -21,10 +21,12 @@ ColumnLayout {
         { k: "reproductor", n: "Reproductor" }, { k: "red", n: "Red" },
         { k: "calendario", n: "Calendario" }, { k: "proxima", n: "Próxima reunión" }, { k: "zonas", n: "Zonas horarias" }
     ]
-    // Ajuste que guarda la lista: "widgets" (Super + G) o "deskWidgetsList" (sobre el escritorio, DeskWidgets.qml)
+    // Ajuste que guarda la lista: "widgets" (Super + G)
     property string settingKey: "widgets"
     property var defaultKeys: ["clima", "impresora", "sistema"]
-    readonly property var keys: (Settings.get(settingKey, defaultKeys) ?? []).filter(k => all.some(a => a.k === k))
+    // un solo widget (cada bloque del escritorio, DeskCanvas.qml), en vez de la lista del ajuste
+    property string only: ""
+    readonly property var keys: (only ? [only] : Settings.get(settingKey, defaultKeys) ?? []).filter(k => all.some(a => a.k === k))
     function setKeys(l): void { Settings.set(settingKey, l); }
     function move(k: string, d: int): void {
         const l = keys.slice(), i = l.indexOf(k), j = i + d;
@@ -93,7 +95,7 @@ ColumnLayout {
 
     // Vacío
     WCard {
-        visible: col.keys.length === 0
+        visible: col.keys.length === 0 && !col.only
         editing: col.editing
         Txt { text: "Sin widgets"; weight: Font.DemiBold }
         Txt { text: "Pulsa «Editar widgets» para añadir clima, sistema, impresora…"; muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone; Layout.fillWidth: true }

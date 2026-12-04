@@ -1,0 +1,126 @@
+// Lienzo del escritorio, uno por pantalla (lo crea Desktop.qml), en la capa inferior, debajo de las ventanas. Sus
+// bloques (DeskTile.qml) se mueven a gusto sobre una grilla: el panel de iconos (hijo que pone Desktop.qml) y, con
+// "deskWidgets", un bloque por widget de "deskWidgetsList" (los de Super + G, modules/widgets/WidgetColumn.qml).
+// Sitios: ajuste "deskLayout" = { pantalla: { bloque: [columna, fila] } }. Sin sitio guardado, el panel va arriba a la
+// izquierda y los widgets apilados en la esquina "deskWidgetsPos" (sup-der · sup-izq · inf-der · inf-izq).
+// La grilla se ve solo mientras se arrastra; el resto del lienzo deja pasar el ratón.
+// shortcut: los widgets salen solo en la primera pantalla de Quickshell.screens y los bloques no cruzan de pantalla ni
+// se apartan entre sí (si uno crece, puede tapar al de abajo); subir a un ajuste por pantalla si hace falta.
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../.."
+import "../widgets"
+
+PanelWindow {
+    id: win
+    property bool iconsShown: false     // panel de iconos a la vista (o desvaneciéndose)
+    property bool widgetsShown: false
+    default property alias tiles: field.data
+
+    readonly property int cell: 24
+    readonly property int edge: 8       // la grilla empieza a este margen
+    readonly property int widgetW: 332
+    readonly property string monName: screen?.name ?? ""
+    readonly property var saved: Settings.get("deskLayout", ({}))[monName] ?? ({})
+    readonly property var shownTiles: Array.from(field.children).filter(c => c.isTile === true && c.visible)
+    readonly property var dragged: shownTiles.find(t => t.dragging) ?? null
+
+    function clamp(x: real, y: real, w: real, h: real): point {
+        return Qt.point(Math.max(0, Math.min(x, field.width - w)), Math.max(0, Math.min(y, field.height - h)));
+    }
+    function snap(v: real): int { return Math.max(0, Math.round((v - edge) / cell)); }
+    function place(key: string, w: real, h: real): point {
+        const c = saved[key] ?? stacked[key] ?? [0, 0];
+        return clamp(edge + c[0] * cell, edge + c[1] * cell, w, h);
+    }
+    // Widgets sin sitio guardado: en columna desde su esquina, y otra columna al lado si no caben
+    readonly property var stacked: {
+        const pos = Settings.get("deskWidgetsPos", "sup-der"), out = {};
+        const right = pos.endsWith("der"), bottom = pos.startsWith("inf");
+        let column = 0, used = 0;
+        for (let i = 0; i < widgets.count; i++) {
+            const t = widgets.itemAt(i);
+            if (!t || saved[t.key]) continue;
+            if (used > 0 && used + t.height > field.height - 2 * edge) { column++; used = 0; }
+            const x = right ? field.width - edge - widgetW - column * (widgetW + 12) : edge + column * (widgetW + 12);
+            const y = bottom ? field.height - edge - used - t.height : edge + used;
+            out[t.key] = [Math.max(0, Math.floor((x - edge) / cell)), Math.max(0, bottom ? Math.floor((y - edge) / cell) : Math.ceil((y - edge) / cell))];
+            used += Math.ceil((t.height + 8) / cell) * cell;
+        }
+        return out;
+    }
+    // Al soltar se fijan también los demás donde están: así ninguno se recoloca solo al sacar uno de la pila
+    function drop(tile): void {
+        const m = Object.assign({}, saved);
+        for (const t of shownTiles)
+            if (t === tile || !m[t.key]) m[t.key] = [snap(t.x), snap(t.y)];
+        const all = Object.assign({}, Settings.get("deskLayout", ({})));
+        all[monName] = m;
+        Settings.set("deskLayout", all);
+    }
+
+    visible: iconsShown || widgetsShown
+    color: "transparent"
+    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.namespace: "hq-desk"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: 0
+    anchors { top: true; bottom: true; left: true; right: true }
+    // Entrada: los bloques; mientras se arrastra uno, toda la ventana
+    mask: Region { item: win.dragged ? field : null; regions: regs.instances }
+    Variants {
+        id: regs
+        model: win.shownTiles
+        Region { required property var modelData; item: modelData }
+    }
+
+    Item {
+        id: field
+        anchors.fill: parent
+
+        // La grilla y el hueco donde caerá el bloque
+        Loader {
+            anchors.fill: parent
+            active: !!win.dragged
+            sourceComponent: Item {
+                Canvas {
+                    anchors.fill: parent
+                    onPaint: {
+                        const g = getContext("2d");
+                        g.reset();
+                        g.fillStyle = Qt.alpha(Theme.p, 0.7);
+                        for (let x = win.edge; x < width; x += win.cell)
+                            for (let y = win.edge; y < height; y += win.cell) g.fillRect(x - 1, y - 1, 2, 2);
+                    }
+                }
+                Rectangle {
+                    readonly property var t: win.dragged
+                    readonly property point to: t ? win.clamp(win.edge + win.snap(t.x) * win.cell, win.edge + win.snap(t.y) * win.cell, t.width, t.height) : Qt.point(0, 0)
+                    x: to.x; y: to.y; width: t?.width ?? 0; height: t?.height ?? 0
+                    radius: Theme.panelRadius
+                    color: Qt.alpha(Theme.p, 0.15)
+                    border.width: 1; border.color: Theme.p
+                }
+            }
+        }
+
+        // Un bloque por widget; solo existen (y sus servicios solo miden) mientras están a la vista
+        Repeater {
+            id: widgets
+            model: win.widgetsShown ? (Settings.get("deskWidgetsList", ["calendario", "proxima", "zonas"]) ?? []) : []
+            delegate: DeskTile {
+                id: wt
+                required property string modelData
+                key: modelData
+                canvas: win
+                WidgetColumn {
+                    width: win.widgetW
+                    only: wt.modelData
+                    showButtons: false
+                }
+            }
+        }
+    }
+}

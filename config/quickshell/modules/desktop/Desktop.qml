@@ -8,7 +8,7 @@
 //   clic derecho: menú (DockMenu.qml). Abajo, «Aplicaciones» (Spotlight).
 // - Escritorio: archivos de xdg-user-dir DESKTOP agrupados por Tipo / Fecha / Nombre (ajuste "deskSort").
 //   Clic abre el archivo; clic derecho lo muestra en la carpeta. Arrastra un grupo por su título para
-//   reordenarlo (ajuste "deskOrder"). Se actualiza solo: FolderListModel vigila la carpeta y, por si algo cambia sin avisar, se mira cada minuto.
+//   reordenarlo (ajuste "deskOrder"). El panel entero y los widgets se mueven por el escritorio (DeskCanvas.qml). Se actualiza solo: FolderListModel vigila la carpeta y, por si algo cambia sin avisar, se mira cada minuto.
 import QtQuick
 import QtQuick.Layouts
 import Qt.labs.folderlistmodel
@@ -257,6 +257,17 @@ Scope {
         if (d.entry) d.entry.execute();
         else Quickshell.execDetached(["gtk-launch", d.id]);
     }
+    // IPC:  qs ipc call desk move HDMI-A-2 calendario 10 4  (pantalla, bloque, columna, fila) · desk reset
+    IpcHandler {
+        target: "desk"
+        function move(monitor: string, key: string, column: int, row: int): void {
+            const all = Object.assign({}, Settings.get("deskLayout", ({})));
+            all[monitor] = Object.assign({}, all[monitor] ?? {});
+            all[monitor][key] = [Math.max(0, column), Math.max(0, row)];
+            Settings.set("deskLayout", all);
+        }
+        function reset(): void { Settings.reset(["deskLayout"]); }
+    }
     // IPC (scripts y pruebas):  qs ipc call dock click 0 · dock menu 0 · dock items · dock move 0 2 · dock wheel 0 1
     signal menuRequested(int index)
     IpcHandler {
@@ -308,37 +319,29 @@ Scope {
                 topReserve: perScreen.dockSide === "arriba" ? perScreen.dockFree : 0
             }
 
-            // ===== Widgets sobre el escritorio (ajuste "deskWidgets", apagado de fábrica; solo en la primera pantalla) =====
-            DeskWidgets {
-                screen: perScreen.modelData
-                shown: Settings.get("deskWidgets", false) && perScreen.modelData === Quickshell.screens[0] && !Shell.focusMode
-            }
-
-            // ===== Escritorio ordenado (capa inferior, debajo de las ventanas) =====
-            PanelWindow {
+            // ===== Escritorio movible: panel de iconos y widgets sobre una grilla (capa inferior) · DeskCanvas.qml =====
+            DeskCanvas {
                 id: desk
                 screen: perScreen.modelData
-                visible: perScreen.deskOn || deskFade.running
-                color: "transparent"
-                WlrLayershell.layer: WlrLayer.Bottom
-                WlrLayershell.namespace: "hq-desk"
-                exclusionMode: ExclusionMode.Normal
-                exclusiveZone: 0
-                anchors { top: true; bottom: true; left: true }
-                // a la izquierda, junto al dock si está ahí y no reserva su franja (como DeskIcons)
+                iconsShown: perScreen.deskOn || deskFade.running
+                // widgets: ajuste "deskWidgets", apagado de fábrica; solo en la primera pantalla
+                widgetsShown: Settings.get("deskWidgets", false) && perScreen.modelData === Quickshell.screens[0] && !Shell.focusMode
+                // junto al dock si no reserva su franja (como DeskIcons)
                 margins.left: perScreen.dockSide === "izquierda" ? perScreen.dockFree : 0
+                margins.right: perScreen.dockSide === "derecha" ? perScreen.dockFree : 0
                 margins.top: perScreen.dockSide === "arriba" ? perScreen.dockFree : 0
-                implicitWidth: 372 + 12
-                mask: Region { item: deskCol }
+                margins.bottom: perScreen.dockSide === "abajo" ? perScreen.dockFree : 0
 
-                Item {
-                    id: deskCol
-                    anchors { fill: parent; margins: 8 }
+                // Escritorio ordenado: se mueve como un bloque más (desde su cabecera o cualquier hueco)
+                DeskTile {
+                    key: "iconos"
+                    canvas: desk
+                    visible: desk.iconsShown
                     opacity: perScreen.deskOn ? 1 : 0
                     Behavior on opacity { NumberAnimation { id: deskFade; duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
 
                     ColumnLayout {
-                        anchors.fill: parent
+                        width: 368
                         spacing: 8
 
                         // Cabecera: ordenado por
@@ -373,7 +376,7 @@ Scope {
                         Flickable {
                             id: flick
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(contentHeight, deskCol.height - 30 - 8 - 8 - foot.height)
+                            Layout.preferredHeight: Math.min(contentHeight, desk.height - 30 - 8 - 8 - foot.height - 16)
                             contentHeight: groupsCol.implicitHeight
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
@@ -554,7 +557,6 @@ Scope {
                                 size: 11
                             }
                         }
-                        Item { Layout.fillHeight: true }
                     }
                 }
             }

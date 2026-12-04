@@ -1,5 +1,12 @@
 # Cambios de hyprQ
 
+## [0.51.0] — 2026-12-04
+
+### Novedades
+- **Escritorio a tu gusto:** arrastra el panel de iconos y cada widget a donde quieras. Mientras mueves aparece una
+  grilla; al soltar encajan y cada pantalla recuerda sus sitios. Se arrastra desde cualquier hueco sin botones, y
+  Ajustes › Escritorio permite volver al sitio inicial.
+
 ## [0.50.5] — 2026-12-04
 
 ### Arreglos
