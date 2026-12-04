@@ -205,17 +205,17 @@ ColumnLayout {
             text: "Esto vale para la pantalla principal. En las demás la barra es sencilla (sus espacios y lo que gasta cada programa abierto en el espacio activo) y siempre se retrae."
         }
     }
-    // Bandeja del sistema (bar/Tray.qml): barTray · barTrayFold · barTrayHidden (ids que van al «›»)
+    // Bandeja del sistema (bar/Tray.qml): barTray · barTrayFold · barTrayHidden (ids que no se enseñan)
     Section {
         Layout.fillWidth: true
         title: "Bandeja del sistema"
         headerRight: Mono { tech: true; text: "OBS, Steam, Discord… · StatusNotifierItem" }
         SwRow { separator: false; label: "Mostrar la bandeja"; sub: "iconos de las apps en segundo plano · clic derecho: su menú"; key: "barTray"; def: true }
-        SwRow { label: "Ocultarlas todas"; sub: "se ven todas y el botón del ojo de la barra las pliega en el «›» cuando estorban"; key: "barTrayFold"; def: false }
+        SwRow { label: "Contraída"; sub: "la flecha de la barra la contrae y la expande"; key: "barTrayFold"; def: false }
         Txt {
             Layout.fillWidth: true
             muted: true; size: 11.5; wrapMode: Text.WordWrap; elide: Text.ElideNone
-            text: "Las pasivas (la app pide no molestar) y las que desmarques aquí abajo van siempre al desplegable «›», que dice cuántas apps hay en segundo plano."
+            text: "Las que desmarques aquí abajo no se enseñan nunca en la barra."
         }
         Flow {
             Layout.fillWidth: true

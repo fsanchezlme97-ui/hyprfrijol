@@ -1,7 +1,7 @@
 // Menú de un icono de la bandeja, con el estilo del shell (no el menú nativo de Qt): lee el dbusmenu de la app
 // (QsMenuOpener), con submenús (se entra y se vuelve en la misma ventana), casillas, opciones, iconos y
-// entradas desactivadas. Abajo: «Ocultar de la barra» / «Mostrar en la barra» (barTrayHidden: ids que van al
-// desplegable «›» de la bandeja). Clic fuera o Esc: se cierra.
+// entradas desactivadas. Abajo: «Ocultar de la barra» / «Mostrar en la barra» (barTrayHidden: ids que no
+// se enseñan en la bandeja). Clic fuera o Esc: se cierra.
 //   TrayMenu { id: m }   m.open(trayItem, desdeItem)
 import QtQuick
 import QtQuick.Layouts

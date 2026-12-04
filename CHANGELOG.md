@@ -1,5 +1,12 @@
 # Cambios de hyprQ
 
+## [0.48.1] — 2026-12-03
+
+### Cambios
+- **Bandeja: solo contraer y expandir.** Una flecha pliega todos los iconos (con su número) o los vuelve a enseñar
+  en la barra. Fuera el botón del ojo y el desplegable «›». Las apps que desmarcas en Ajustes › Barra no se enseñan
+  nunca.
+
 ## [0.48.0] — 2026-12-03
 
 ### Novedades
