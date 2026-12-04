@@ -1,5 +1,12 @@
 # Cambios de hyprQ
 
+## [0.50.2] — 2026-12-04
+
+### Arreglos
+- **Bordes del dock sin raya blanca:** quedaba a medio píxel y el desenfoque aclaraba la fila del borde.
+- **Dock como el centro de notificaciones:** mismo fondo, filo fino y sombra, con las esquinas de las ventanas.
+- **El botón de aplicaciones no se amplía** ni dibuja un recuadro al pasar el cursor.
+
 ## [0.50.1] — 2026-12-04
 
 ### Arreglos

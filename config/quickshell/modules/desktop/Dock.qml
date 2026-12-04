@@ -1,7 +1,7 @@
 // Dock en un borde de la pantalla (side: WinMode.dockSide, ajuste "dockPos"): vertical a la izquierda o a la derecha,
 // horizontal abajo o arriba (una ventana por pantalla; lo crea Desktop.qml). Del borde le separa el mismo hueco que a
-// las ventanas y a la barra flotante (Settings.dockGap = gapsOut). Esquinas, fondo y filo siguen el tema (el redondeo de
-// las ventanas, el cristal de la barra); iconos de 32 px.
+// las ventanas y a la barra flotante (Settings.dockGap = gapsOut). Esquinas como las ventanas; fondo y filo como el centro de
+// notificaciones; iconos de 32 px.
 // Se ve donde las ventanas flotan
 // (modo flotante, o un espacio con la excepción de los ajustes rápidos) y en todos con "dockInTiling".
 // Comportamiento ("dockBehavior", Ajustes › Escritorio y gestos › Dock):
@@ -71,7 +71,7 @@ PanelWindow {
     Behavior on magT { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
     property real cursorAlong: 0
     function mag(i: int): real {
-        if (magT <= 0) return 1;
+        if (magT <= 0 || i === slots - 1) return 1;     // «Aplicaciones» no crece
         const c = (horiz ? width : height) / 2 - baseLen / 2 + baseCenter(i);
         const d = Math.abs(cursorAlong - c) / step;
         return d >= magReach ? 1 : 1 + (magMax - 1) * magT * (Math.cos(Math.PI * d / magReach) + 1) / 2;
@@ -173,18 +173,17 @@ PanelWindow {
     }
     Timer { id: hideDelay; interval: 700 }
 
-    // El fondo: la superficie del tema, con las esquinas de las ventanas. Los iconos van dentro pero sin recortar: al ampliarse
+    // El fondo: el mismo panel que las tarjetas del centro de notificaciones (fondo, filo y sombra), con las esquinas de las ventanas. Los iconos van dentro pero sin recortar: al ampliarse
     // sobresalen hacia fuera de la pantalla, como en macOS
     Glass {
         id: dock
-        x: dockWin.horiz ? (parent.width - width) / 2 : dockWin.side === "izquierda" ? dockWin.gap : parent.width - dockWin.gap - width
-        y: !dockWin.horiz ? (parent.height - height) / 2 : dockWin.side === "arriba" ? dockWin.gap : parent.height - dockWin.gap - height
-        width: dockWin.horiz ? dockCol.implicitWidth + dockWin.pad * 2 : dockWin.thick
-        height: dockWin.horiz ? dockWin.thick : dockCol.implicitHeight + dockWin.pad * 2
+        // en píxeles enteros: a medio píxel la fila del borde queda a medio cubrir y el desenfoque la deja blanca
+        x: dockWin.horiz ? Math.round((parent.width - width) / 2) : dockWin.side === "izquierda" ? dockWin.gap : parent.width - dockWin.gap - width
+        y: !dockWin.horiz ? Math.round((parent.height - height) / 2) : dockWin.side === "arriba" ? dockWin.gap : parent.height - dockWin.gap - height
+        width: dockWin.horiz ? Math.round(dockCol.implicitWidth) + dockWin.pad * 2 : dockWin.thick
+        height: dockWin.horiz ? dockWin.thick : Math.round(dockCol.implicitHeight) + dockWin.pad * 2
         radius: dockWin.radius
         kind: "panel"
-        // Como las píldoras de la barra: con cristal, sin trazo (el filo lo da el propio vidrio)
-        showBorder: !Theme.glassy
         opacity: dockWin.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { id: fade; duration: Theme.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         transform: Translate {
@@ -380,19 +379,13 @@ PanelWindow {
                     color: cell.tone === 0 ? Theme.pcText : cell.tone === 1 ? Theme.t : Theme.scText
                 }
             }
-            // «Aplicaciones»: rejilla monocroma y fondo transparente; solo un velo discreto al pasar el cursor
-            Rectangle {
-                anchors.fill: parent
+            // «Aplicaciones»: rejilla monocroma sin fondo; al pasar el cursor bastan el color y el nombre
+            Icon {
+                anchors.centerIn: parent
                 visible: cell.launcher
-                radius: cell.win.tileRadius
-                color: cell.hovered ? Theme.fill2 : "transparent"
-                Behavior on color { ColorAnimation { duration: Theme.durShort } }
-                Icon {
-                    anchors.centerIn: parent
-                    name: "apps"
-                    size: cell.size * 0.58
-                    color: cell.hovered ? Theme.t : Theme.tv
-                }
+                name: "apps"
+                size: cell.size * 0.58
+                color: cell.hovered ? Theme.t : Theme.tv
             }
         }
 
