@@ -1,11 +1,11 @@
 // Los programas abiertos y lo que gastan: en un espacio (workspace: su id; módulo «Ventanas del espacio» de la barra, a la
 // izquierda; y la barra sencilla de las otras pantallas, a la derecha) o en cualquier espacio (workspace: 0). Una
-// entrada por programa (por su clase: dos kitty abiertos por separado son dos procesos, pero un solo programa): icono, CPU (% de todo el equipo)
-// y memoria propia (sin bibliotecas ni memoria compartida, que con el RSS contaban una vez por proceso), sumando cada proceso con todos sus hijos (SysStats.tree: pestañas de Chrome, apps Electron, lo que
-// corre en una terminal). Orden fijo (los abiertos antes, primero); si hay más de `max`, los que más gastan y «+N».
-// En rojo la CPU si pasa del 25 % y la memoria si pasa de 2 GB: dice qué ventana está frenando el equipo.
-// Clic: ir a su ventana (con varias, una tras otra) · clic central: cerrarla · al pasar el cursor: nombre, ventanas
-// y procesos.
+// entrada por programa (por su clase: dos kitty abiertos por separado son dos procesos, pero un solo programa). En la
+// barra se ve solo el icono; al pasar el cursor dice cuánto gasta ese programa: CPU (% de todo el equipo, sumando cada
+// proceso con todos sus hijos: SysStats.tree, pestañas de Chrome, apps Electron, lo que corre en una terminal) y
+// memoria propia (sin bibliotecas ni compartida). Orden fijo (los abiertos antes, primero); si hay más de `max`, los
+// que más gastan y «+N».
+// Clic: ir a su ventana (con varias, una tras otra) · clic central: cerrarla.
 import QtQuick
 import ".."
 import "../components"
@@ -77,28 +77,6 @@ Row {
                     source: HyprClients.iconFor(chip.win.class ?? "")
                     asynchronous: true
                 }
-                Txt {
-                    visible: chip.modelData.length > 1
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "×" + chip.modelData.length
-                    size: 10.5; muted: true
-                }
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(implicitWidth, 28)
-                    horizontalAlignment: Text.AlignRight
-                    tabular: true
-                    text: Math.round(chip.use.cpu) + " %"
-                    color: chip.use.cpu >= 25 ? Theme.danger : Theme.t
-                }
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(implicitWidth, 32)
-                    horizontalAlignment: Text.AlignRight
-                    tabular: true
-                    text: root.mem(chip.use.mem)
-                    color: chip.use.mem >= 2147483648 ? Theme.danger : Theme.tv
-                }
             }
             MouseArea {
                 id: ma
@@ -116,7 +94,10 @@ Row {
             BarTip {
                 target: ma
                 text: chip.name + (chip.modelData.length > 1 ? " · " + chip.modelData.length + " ventanas" : "")
-                      + " · " + chip.use.n + (chip.use.n === 1 ? " proceso" : " procesos") + " · memoria propia (sin la compartida) · clic central: cerrar"
+                      + " · CPU " + Math.round(chip.use.cpu) + " %" + (chip.use.cpu >= 25 ? " (alta)" : "")
+                      + " · RAM " + root.mem(chip.use.mem) + (chip.use.mem >= 2147483648 ? " (alta)" : "")
+                      + " · " + chip.use.n + (chip.use.n === 1 ? " proceso" : " procesos")
+                      + " · memoria propia (sin la compartida) · clic central: cerrar"
             }
         }
     }

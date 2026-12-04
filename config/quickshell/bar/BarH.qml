@@ -58,12 +58,12 @@ Item {
         AppsBtn { id: apps; visible: !root.secondary }   // Aplicaciones (Spotlight): logo de la distribución
         Workspaces { id: ws; visible: Settings.barHas("espacios") || root.secondary; screen: root.barWindow.screen }
         Divider { visible: Settings.barHas("espacios") && title.visible }
-        // Ventanas del espacio activo de esta pantalla (módulo «titulo»): icono y consumo de cada programa; caben tantos
-        // como deje titleMax (unos 84 px cada uno) y el resto va en «+N»
+        // Ventanas del espacio activo de esta pantalla (módulo «titulo»): solo el icono de cada programa (el consumo,
+        // al pasar el cursor); caben tantos como deje titleMax (unos 30 px cada uno) y el resto va en «+N»
         WindowUsage {
             id: title
             workspace: Hyprland.monitorFor(root.barWindow.screen)?.activeWorkspace?.id ?? -1
-            max: Math.max(1, Math.floor(root.titleMax / 84))
+            max: Math.max(1, Math.floor(root.titleMax / 30))
             visible: Settings.barHas("titulo") && !root.secondary && groups.length > 0 && root.titleMax >= 48
             Layout.leftMargin: 2
         }

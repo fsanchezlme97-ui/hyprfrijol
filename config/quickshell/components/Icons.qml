@@ -60,6 +60,7 @@ Singleton {
         "mic_off": '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>',
         "shield": '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
         "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+        "eye_off": '<path d="M2 12s3.5-7 10-7c1.8 0 3.4.4 4.8 1M22 12s-3.5 7-10 7c-1.8 0-3.4-.4-4.8-1"/><path d="M3 3l18 18"/>',
         "fingerprint": '<path d="M12 11v4M8.5 8.5a5 5 0 0 1 8 4v2M7 13v1a5 5 0 0 0 2 4M17 17a8 8 0 0 1-1 3M5 10a7 7 0 0 1 12-4"/>',
         "key": '<circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l2 2M15 7l2 2"/>',
         "accessibility": '<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8h14M12 8v6M9 21l3-7 3 7"/>',

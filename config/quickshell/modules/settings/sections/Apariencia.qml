@@ -65,6 +65,7 @@ ColumnLayout {
     readonly property var palShown: palKeys.filter(k => {
         const p = pals[k];
         if (p.group === "propio") return false;     // los propios van en «Mis temas» (ui/MyThemes.qml)
+        if (p.hide) return false;                    // bases internas de conversión: no se eligen
         if (palGroup === "oscuro" && p.light) return false;
         if (palGroup === "claro" && !p.light) return false;
         return palQuery === "" || norm(p.name).includes(norm(palQuery)) || norm(k).includes(norm(palQuery));

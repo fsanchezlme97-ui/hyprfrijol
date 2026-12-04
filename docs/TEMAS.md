@@ -28,6 +28,11 @@ Cada paleta tiene al menos estos roles:
 | `light` | `true` si es variante clara |
 | `pair` | Clave de la pareja oscura/clara (opcional) |
 | `variant` | `true` si es la variante clara de un par (opcional) |
+| `hide` | `true` si no se ofrece en el selector (bases internas de la conversión al otro modo) |
+
+En Ajustes › Apariencia › Temas los oscuros y los claros van en grupos separados (pastillas «Oscuros»/«Claros»).
+Solo se ofrecen paletas de su modo: las claras derivadas invirtiendo una oscura se quitaron del catálogo; al pasar al
+modo claro sin pareja, `hq-apply` deriva la variante al vuelo.
 
 ## Crear un tema propio
 

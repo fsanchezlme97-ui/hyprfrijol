@@ -484,10 +484,12 @@ def system_prompt_base(s=None):
         "que solo se ejecuta si el usuario lo confirma." + FORMAT_DOC + ("\n\n" + read if read else ""))
 
 def palette_keys():
-    """Los temas de config/themes/palettes.json, uno por pareja (el oscuro; el claro sale con themeMode)."""
+    """Los temas oscuros elegibles de config/themes/palettes.json (los mismos que ofrece Ajustes › Apariencia;
+    el modo claro se pide con themeMode, y las bases internas de conversión no se ofrecen)."""
     try:
         pals = json.loads((ROOT / "config/themes/palettes.json").read_text())
-        return "|".join(k for k, v in pals.items() if v.get("pair") and not v.get("light")) or "grafito"
+        return "|".join(k for k, v in pals.items()
+                        if not v.get("light") and not v.get("hide") and k != "atardecer") or "grafito"
     except (OSError, ValueError):
         return "grafito"
 SCHEMA_DOC = SCHEMA_DOC.replace("@PALETTES@", palette_keys())

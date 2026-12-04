@@ -1,10 +1,10 @@
 // Bandeja del sistema (StatusNotifierItem: OBS, Steam, Discord, Nextcloud, Valent…). Quickshell hace de
 // StatusNotifierWatcher si no hay otro, así que las apps se registran solas.
 // Ajustes › Barra › Bandeja del sistema:
-//   barTray        (sí)  enseñarla
-//   barTrayMax     (3)   iconos a la vista; si hay más, como en Windows, se ocultan todos en el «›», que dice
-//                        cuántas apps hay en segundo plano. Los «pasivos» (la app pide no molestar) siempre van al «›»
-//   barTrayHidden  ([])  ids que el usuario mandó al «›» (menú de cada icono: «Ocultar de la barra»)
+//   barTray        (sí)    enseñarla
+//   barTrayFold    (no)    ocultarlas todas en el «›» (el botón del ojo de la barra lo alterna); sin plegar se ven
+//                          todas las activas, y el «›» solo junta las pasivas y las que desmarcaste una a una
+//   barTrayHidden  ([])    ids que el usuario mandó al «›» (menú de cada icono: «Ocultar de la barra»)
 // Iconos y clics: TrayItem.qml · menú con el estilo del shell: TrayMenu.qml.
 import QtQuick
 import Quickshell
@@ -18,10 +18,10 @@ Item {
     required property var barWindow
     property bool vertical: false
     readonly property var hiddenIds: Settings.get("barTrayHidden", [])
-    readonly property int maxShown: Math.max(0, Number(Settings.get("barTrayMax", 3)) || 0)
+    readonly property bool folded: Settings.get("barTrayFold", false)
     readonly property var all: SystemTray.items.values
     readonly property var candidates: all.filter(i => i.status !== Status.Passive && !hiddenIds.includes(i.id))
-    readonly property bool collapsed: candidates.length > maxShown
+    readonly property bool collapsed: root.folded
     readonly property var shownItems: collapsed ? [] : candidates
     readonly property var extraItems: all.filter(i => !shownItems.includes(i))
     readonly property bool any: all.length > 0
@@ -41,6 +41,23 @@ Item {
                 item: modelData
                 onMenuRequested: from => menu.open(modelData, from)
             }
+        }
+        // el ojo: ocultar o mostrar todas de golpe
+        Rectangle {
+            id: fold
+            visible: root.candidates.length > 0
+            width: root.vertical ? 24 : 20
+            height: 22
+            radius: Theme.r(6)
+            color: foldMa.containsMouse ? Theme.fill2 : "transparent"
+            Icon {
+                anchors.centerIn: parent
+                name: root.folded ? "eye_off" : "eye"
+                size: 13; color: root.folded ? Theme.o : Theme.tv
+            }
+            MouseArea { id: foldMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: Settings.set("barTrayFold", !root.folded) }
+            BarTip { target: foldMa; text: root.folded ? "Mostrar todas las de la bandeja" : "Ocultar todas las de la bandeja" }
         }
         // «›»: el resto (con su número)
         Rectangle {

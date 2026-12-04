@@ -225,11 +225,11 @@
   "barStatsStyle": "texto",
   "barStatsShow": [
     "cpu",
-    "gpu",
-    "ram"
+    "ram",
+    "gpu"
   ],
   "barTray": true,
-  "barTrayMax": 3,
+  "barTrayFold": false,
   "barTrayHidden": [],
   "hotCorners": {
     "tl": "vista",

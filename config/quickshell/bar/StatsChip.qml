@@ -22,7 +22,7 @@ BarChip {
     readonly property real disk: SysStats.diskTotal > 0 ? SysStats.diskUsed / SysStats.diskTotal : 0
     readonly property bool hot: SysStats.cpuTemp >= 85
     readonly property bool gpuOk: SysStats.gpu >= 0
-    // medidas con barra (0–1), en el orden de la lista
+    // medidas con barra (0–1), siempre en el orden CPU · RAM · GPU · Disco (da igual el orden del ajuste)
     readonly property var meters: {
         const all = {
             cpu: { k: "cpu", l: "CPU", i: "cpu", v: SysStats.cpu / 100, c: Theme.p, h: SysStats.cpuHist },
@@ -30,7 +30,7 @@ BarChip {
             gpu: { k: "gpu", l: "GPU", i: "gpu", v: Math.max(0, SysStats.gpu) / 100, c: Theme.tv, h: SysStats.gpuHist },
             disco: { k: "disco", l: "Disco", i: "disk", v: disk, c: Theme.o, h: SysStats.diskHist }
         };
-        return show.filter(k => all[k] && (k !== "gpu" || gpuOk)).map(k => all[k]);
+        return ["cpu", "ram", "gpu", "disco"].filter(k => show.includes(k) && all[k] && (k !== "gpu" || gpuOk)).map(k => all[k]);
     }
     readonly property bool showTemp: show.includes("temp") && SysStats.cpuTemp > 0
     readonly property bool showNet: show.includes("red")

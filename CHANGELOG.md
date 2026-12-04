@@ -1,5 +1,22 @@
 # Cambios de hyprQ
 
+## [0.47.0] — 2026-12-03
+
+### Novedades
+- **Bandeja: se ven todos los indicadores** y un botón del ojo los pliega todos en el «›» cuando estorban
+  (Ajustes › Barra › «Ocultarlas todas», `barTrayFold`). Antes, con más iconos que `barTrayMax` se escondían
+  todos solos; ese ajuste ya no existe.
+- **Temas separados y sin conversiones**: el selector ya ofrecía oscuros y claros por separado; ahora las claras
+  derivadas invirtiendo una oscura («X · claro») salen del catálogo (45), quedan los 5 claros originales y los
+  61 oscuros, y se añaden **10 parejas nuevas** originales (Basalto/Niebla, Volcán/Arena, Selva/Brote, Abismo/Bruma,
+  Carbón ámbar/Papel, Mediterráneo/Cala, Granito/Mármol, Pizarra/Tiza, Humo/Lino y Nocturno/Alba): 71 oscuros y
+  15 claros. Al pasar al modo claro sin pareja, `hq-apply` sigue derivando la variante al vuelo.
+
+### Cambios
+- **Widget «Sistema» de la barra en orden CPU · RAM · GPU** (y disco), da igual el orden del ajuste `barStatsShow`.
+- **Ventanas de la barra: solo el icono**; al pasar el cursor dice cuánto gasta ese programa (CPU, memoria propia,
+  procesos y ventanas). Caben más a la vez en el mismo ancho.
+
 ## [0.46.1] — 2026-12-03
 
 ### Corregido
