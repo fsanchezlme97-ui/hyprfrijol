@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.50.5] — 2026-12-04
+
+### Arreglos
+- **Ampliación del dock suave y sutil:** el icono bajo el cursor crece poco (×1,2) y en su sitio; los demás ya no se
+  desplazan ni el dock se alarga.
+
 ## [0.50.4] — 2026-12-04
 
 ### Novedades

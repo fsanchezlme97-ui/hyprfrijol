@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.50.3",
+ "hyprq": "v0.50.4",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-04 09:12",
+ "saved": "2026-12-04 09:23",
  "services": [
   "ufw",
   "cups.socket",
@@ -233,7 +233,7 @@
   "clipExpireDays": 0,
   "colorMode": "elegir",
   "deskIconSize": "pequeno",
-  "deskIcons": "no",
+  "deskIcons": "ordenado",
   "deskSort": "tipo",
   "deskWidgets": false,
   "deskWidgetsList": [

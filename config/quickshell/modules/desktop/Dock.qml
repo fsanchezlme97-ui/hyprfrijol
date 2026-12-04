@@ -49,11 +49,11 @@ PanelWindow {
     // El redondeo de las ventanas (tema o Ajustes › Apariencia); lo de dentro, concéntrico y nunca más curvo que el dock
     readonly property real radius: Settings.get("rounding", null) ?? Theme.winRadius
     readonly property real tileRadius: Math.min(radius, Theme.inner(radius, pad))
-    // Ampliación: el icono bajo el cursor crece hasta ×magMax y sus vecinos menos, hasta magReach iconos de distancia;
-    // crecen hacia fuera de la pantalla y el dock se alarga. Se calcula sobre las posiciones en reposo (no las ampliadas),
-    // así no tiembla. Se apaga al arrastrar, con el menú abierto y sin animaciones.
-    readonly property real magMax: 1.55
-    readonly property real magReach: 2.6
+    // Ampliación sutil: el icono bajo el cursor crece hasta ×magMax y sus vecinos la mitad, en su sitio (hacia fuera de la
+    // pantalla): nadie se desplaza ni el dock se alarga. Con ×1,2 caben sin tocarse en el aire entre iconos (space). Se
+    // apaga al arrastrar, con el menú abierto y sin animaciones.
+    readonly property real magMax: 1.2
+    readonly property real magReach: 2
     readonly property int slots: desk.dockItems.length + 1                     // las apps y «Aplicaciones»
     readonly property int firstOpen: desk.pinned.length > 0 && desk.pinned.length < desk.dockItems.length ? desk.pinned.length : -1
     function hasSep(i: int): bool { return i === firstOpen || (i === slots - 1 && slots > 1); }
@@ -68,7 +68,7 @@ PanelWindow {
     Timer { id: magHold; interval: 140 }
     function track(area, e): void { const p = area.mapToItem(full, e.x, e.y); cursorAlong = horiz ? p.x : p.y; }
     property real magT: magOn ? 1 : 0
-    Behavior on magT { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
+    Behavior on magT { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
     property real cursorAlong: 0
     function mag(i: int): real {
         if (magT <= 0 || i === slots - 1) return 1;     // «Aplicaciones» no crece
@@ -322,12 +322,12 @@ PanelWindow {
         readonly property real lead: cell.win.space / 2 + (sep ? cell.win.sepGap : 0)
         // hacia fuera de la pantalla: + a la izquierda / arriba del dock, − a la derecha / abajo
         readonly property int outward: cell.win.side === "izquierda" || cell.win.side === "arriba" ? 1 : -1
-        readonly property real iconX: cell.win.horiz ? lead + (cell.win.icon * cell.win.mag(slot) - size) / 2
+        readonly property real iconX: cell.win.horiz ? lead + (cell.win.icon - size) / 2
                                     : cell.win.side === "izquierda" ? cell.win.edgePad : cell.win.thick - cell.win.edgePad - size
-        readonly property real iconY: !cell.win.horiz ? lead + (cell.win.icon * cell.win.mag(slot) - size) / 2
+        readonly property real iconY: !cell.win.horiz ? lead + (cell.win.icon - size) / 2
                                     : cell.win.side === "arriba" ? cell.win.edgePad : cell.win.thick - cell.win.edgePad - size
-        width: cell.win.horiz ? cell.win.icon * cell.win.mag(slot) + cell.win.space + (sep ? cell.win.sepGap : 0) : cell.win.thick
-        height: cell.win.horiz ? cell.win.thick : cell.win.icon * cell.win.mag(slot) + cell.win.space + (sep ? cell.win.sepGap : 0)
+        width: cell.win.horiz ? cell.win.step + (sep ? cell.win.sepGap : 0) : cell.win.thick
+        height: cell.win.horiz ? cell.win.thick : cell.win.step + (sep ? cell.win.sepGap : 0)
 
         // separador: una raya fina centrada en su aire
         Rectangle {
@@ -393,9 +393,9 @@ PanelWindow {
         Rectangle {
             visible: cell.running
             width: 4; height: 4; radius: 2
-            x: cell.win.horiz ? cell.lead + cell.win.icon * cell.win.mag(cell.slot) / 2 - 2
+            x: cell.win.horiz ? cell.lead + cell.win.icon / 2 - 2
                              : cell.win.side === "izquierda" ? (cell.win.edgePad - width) / 2 : cell.win.thick - (cell.win.edgePad + width) / 2
-            y: !cell.win.horiz ? cell.lead + cell.win.icon * cell.win.mag(cell.slot) / 2 - 2
+            y: !cell.win.horiz ? cell.lead + cell.win.icon / 2 - 2
                               : cell.win.side === "arriba" ? (cell.win.edgePad - height) / 2 : cell.win.thick - (cell.win.edgePad + height) / 2
             color: Theme.t
             opacity: cell.dim ? 0.35 : 0.85
