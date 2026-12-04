@@ -24,12 +24,17 @@ Item {
         id: area
         anchors.fill: parent
         preventStealing: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton       // derecho: menú del widget (DeskMenu.qml)
         cursorShape: dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property bool dragging: false
         property point from                // cursor y bloque al pulsar, en coordenadas del lienzo (no se mueven con él)
         property point at
-        onPressed: e => { from = mapToItem(tile.parent, e.x, e.y); at = Qt.point(tile.x, tile.y); }
+        onPressed: e => {
+            from = mapToItem(tile.parent, e.x, e.y); at = Qt.point(tile.x, tile.y);
+            if (e.button === Qt.RightButton) tile.canvas.openMenu(tile.key, from);
+        }
         onPositionChanged: e => {
+            if (!(pressedButtons & Qt.LeftButton)) return;
             const p = mapToItem(tile.parent, e.x, e.y), dx = p.x - from.x, dy = p.y - from.y;
             if (!dragging && Math.abs(dx) + Math.abs(dy) < 8) return;
             dragging = true;

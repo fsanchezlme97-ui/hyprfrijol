@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.54.0] — 2026-12-04
+
+### Novedades
+- **Cada widget en la pantalla y el espacio que quieras:** clic derecho sobre él para moverlo a otra pantalla,
+  dejarlo solo en el espacio actual o en todos, o quitarlo del escritorio.
+
 ## [0.53.0] — 2026-12-04
 
 ### Novedades

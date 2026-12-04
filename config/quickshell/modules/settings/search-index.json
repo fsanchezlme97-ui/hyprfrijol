@@ -251,7 +251,7 @@
   {"f": "Escritorio", "l": "Escritorio, iconos y widgets", "t": "card"},
   {"f": "Escritorio", "l": "Iconos del escritorio", "t": "row", "g": "Escritorio, iconos y widgets"},
   {"f": "Escritorio", "l": "Ordenar el escritorio", "t": "row", "g": "Escritorio, iconos y widgets"},
-  {"f": "Escritorio", "l": "Widgets sobre el escritorio", "t": "row", "s": "calendario, próxima reunión, zonas horarias y los demás de Super + G, en la pantalla principal, debajo de las ventanas; arrástralos para colocarlos", "g": "Escritorio, iconos y widgets"},
+  {"f": "Escritorio", "l": "Widgets sobre el escritorio", "t": "row", "s": "calendario, próxima reunión, zonas horarias y los demás de Super + G, debajo de las ventanas; arrástralos para colocarlos y con clic derecho elige pantalla y espacio", "g": "Escritorio, iconos y widgets"},
   {"f": "Escritorio", "l": "Esquina inicial", "t": "row", "g": "Escritorio, iconos y widgets"},
   {"f": "Escritorio", "l": "Carpeta de la galería", "t": "row", "s": "vacío = tus fondos", "g": "Escritorio, iconos y widgets"},
   {"f": "Escritorio", "l": "Ciudad del clima", "t": "row", "g": "Escritorio, iconos y widgets"},

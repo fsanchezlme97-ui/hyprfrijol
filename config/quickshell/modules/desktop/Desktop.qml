@@ -266,7 +266,13 @@ Scope {
             all[monitor][key] = [Math.max(0, column), Math.max(0, row)];
             Settings.set("deskLayout", all);
         }
-        function reset(): void { Settings.reset(["deskLayout"]); }
+        // desk place sudoku VGA-1 0   (pantalla y espacio; 0 = en todos)
+        function place(key: string, monitor: string, ws: int): void {
+            const all = Object.assign({}, Settings.get("deskWidgetsAt", ({})));
+            all[key] = { mon: monitor, ws: Math.max(0, ws) };
+            Settings.set("deskWidgetsAt", all);
+        }
+        function reset(): void { Settings.reset(["deskLayout", "deskWidgetsAt"]); }
     }
     // IPC (scripts y pruebas):  qs ipc call dock click 0 · dock menu 0 · dock items · dock move 0 2 · dock wheel 0 1
     signal menuRequested(int index)
@@ -324,8 +330,9 @@ Scope {
                 id: desk
                 screen: perScreen.modelData
                 iconsShown: perScreen.deskOn || deskFade.running
-                // widgets: ajuste "deskWidgets", apagado de fábrica; solo en la pantalla principal (Shell.primaryScreen)
-                widgetsShown: Settings.get("deskWidgets", false) && perScreen.modelData === (Shell.primaryScreen ?? Quickshell.screens[0]) && !Shell.focusMode
+                // widgets: ajuste "deskWidgets", apagado de fábrica; cada lienzo enseña los que le tocan ("deskWidgetsAt")
+                widgetsShown: Settings.get("deskWidgets", false) && !Shell.focusMode
+                wsId: perScreen.wsId
                 // junto al dock si no reserva su franja (como DeskIcons)
                 margins.left: perScreen.dockSide === "izquierda" ? perScreen.dockFree : 0
                 margins.right: perScreen.dockSide === "derecha" ? perScreen.dockFree : 0

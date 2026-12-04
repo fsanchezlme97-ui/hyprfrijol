@@ -310,7 +310,7 @@ ColumnLayout {
             Seg { model: [["tipo", "Por tipo"], ["fecha", "Por fecha"], ["nombre", "Por nombre"]]; current: Settings.get("deskSort", "tipo"); onPicked: k => Settings.set("deskSort", k) }
         }
         // Los widgets se abren como ventanas desde sus chips de la barra (Ajustes › Barra); si quieres, también sobre el escritorio
-        SwRow { label: "Widgets sobre el escritorio"; sub: "calendario, próxima reunión, zonas horarias y los demás de Super + G, en la pantalla principal, debajo de las ventanas; arrástralos para colocarlos"; key: "deskWidgets" }
+        SwRow { label: "Widgets sobre el escritorio"; sub: "calendario, próxima reunión, zonas horarias y los demás de Super + G, debajo de las ventanas; arrástralos para colocarlos y con clic derecho elige pantalla y espacio"; key: "deskWidgets" }
         LabeledRow {
             visible: Settings.get("deskWidgets", false)
             label: "Esquina inicial"
@@ -336,9 +336,9 @@ ColumnLayout {
         }
         // Panel de iconos y widgets movidos a mano (ajuste "deskLayout")
         Button {
-            visible: Object.keys(Settings.get("deskLayout", ({}))).length > 0
+            visible: Object.keys(Settings.get("deskLayout", ({}))).length > 0 || Object.keys(Settings.get("deskWidgetsAt", ({}))).length > 0
             text: "Volver el escritorio a su sitio inicial"
-            onClicked: Settings.reset(["deskLayout"])
+            onClicked: Settings.reset(["deskLayout", "deskWidgetsAt"])
         }
         LinkRow { label: "Widgets (clima, sistema, impresora)"; section: "barra"; sectionLabel: "Barra"; target: "Clima"; value: "ventanas desde la barra · Super + G" }
         LabeledRow {

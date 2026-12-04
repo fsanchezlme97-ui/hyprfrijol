@@ -1,11 +1,13 @@
 // Lienzo del escritorio, uno por pantalla (lo crea Desktop.qml), en la capa inferior, debajo de las ventanas. Sus
 // bloques (DeskTile.qml) se mueven a gusto sobre una grilla: el panel de iconos (hijo que pone Desktop.qml) y, con
 // "deskWidgets", un bloque por widget de "deskWidgetsList" (los de Super + G, modules/widgets/WidgetColumn.qml).
+// Cada widget está en una pantalla y, si se quiere, en un solo espacio (clic derecho, DeskMenu.qml): ajuste
+// "deskWidgetsAt" = { widget: { mon, ws } }. Sin entrada, o con su pantalla desconectada: la principal, en todos.
 // Sitios: ajuste "deskLayout" = { pantalla: { bloque: [columna, fila] } }. Sin sitio guardado, el panel va arriba a la
 // izquierda y los widgets apilados en la esquina "deskWidgetsPos" (sup-der · sup-izq · inf-der · inf-izq).
 // La grilla se ve solo mientras se arrastra; el resto del lienzo deja pasar el ratón.
-// shortcut: los widgets salen solo en la pantalla principal y los bloques no cruzan de pantalla ni
-// se apartan entre sí (si uno crece, puede tapar al de abajo); subir a un ajuste por pantalla si hace falta.
+// shortcut: cada widget está en un solo sitio, no se arrastra de una pantalla a otra (se mueve por el menú) y los
+// bloques no se apartan entre sí (si uno crece, puede tapar al de abajo); subir a un ajuste por pantalla si hace falta.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -15,7 +17,8 @@ import "../widgets"
 PanelWindow {
     id: win
     property bool iconsShown: false     // panel de iconos a la vista (o desvaneciéndose)
-    property bool widgetsShown: false
+    property bool widgetsShown: false   // widgets encendidos (cada lienzo enseña los suyos)
+    property int wsId: -1               // espacio activo de la pantalla
     default property alias tiles: field.data
 
     readonly property int cell: 24
@@ -23,6 +26,26 @@ PanelWindow {
     readonly property int widgetW: 332
     readonly property string monName: screen?.name ?? ""
     readonly property var saved: Settings.get("deskLayout", ({}))[monName] ?? ({})
+    readonly property var places: Settings.get("deskWidgetsAt", ({}))
+    // Los de este lienzo, en texto: así el modelo solo cambia (y se rehacen los bloques) cuando cambia la lista
+    readonly property string mine: {
+        if (!widgetsShown) return "";
+        const primary = (Shell.primaryScreen ?? Quickshell.screens[0])?.name ?? "";
+        const names = Quickshell.screens.map(s => s.name);
+        return (Settings.get("deskWidgetsList", ["calendario", "proxima", "zonas"]) ?? []).filter(k => {
+            const at = places[k], own = at && names.includes(at.mon);
+            return (own ? at.mon : primary) === monName && (!own || !at.ws || at.ws === wsId);
+        }).join(",");
+    }
+    property string menuKey: ""
+    property point menuAt
+    function openMenu(key: string, p: point): void { if (key !== "iconos") { menuAt = p; menuKey = key; } }
+    onMineChanged: menuKey = ""
+    function setPlace(key: string, mon: string, ws: int): void {
+        const all = Object.assign({}, places);
+        all[key] = { mon: mon, ws: ws };
+        Settings.set("deskWidgetsAt", all);
+    }
     readonly property var shownTiles: Array.from(field.children).filter(c => c.isTile === true && c.visible)
     readonly property var dragged: shownTiles.find(t => t.dragging) ?? null
 
@@ -70,7 +93,7 @@ PanelWindow {
         Settings.set("deskLayout", all);
     }
 
-    visible: iconsShown || widgetsShown
+    visible: iconsShown || mine !== ""
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "hq-desk"
@@ -78,8 +101,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     anchors { top: true; bottom: true; left: true; right: true }
-    // Entrada: los bloques; mientras se arrastra uno, toda la ventana
-    mask: Region { item: win.dragged ? field : null; regions: regs.instances }
+    // Entrada: los bloques; mientras se arrastra uno o está el menú abierto, toda la ventana
+    mask: Region { item: win.dragged || win.menuKey ? field : null; regions: regs.instances }
     Variants {
         id: regs
         model: win.shownTiles
@@ -119,7 +142,7 @@ PanelWindow {
         // Un bloque por widget; solo existen (y sus servicios solo miden) mientras están a la vista
         Repeater {
             id: widgets
-            model: win.widgetsShown ? (Settings.get("deskWidgetsList", ["calendario", "proxima", "zonas"]) ?? []) : []
+            model: win.mine ? win.mine.split(",") : []
             delegate: DeskTile {
                 id: wt
                 required property string modelData
@@ -131,6 +154,18 @@ PanelWindow {
                     showButtons: false
                 }
             }
+        }
+
+        // Menú del widget; un clic fuera lo cierra
+        MouseArea { anchors.fill: parent; z: 200; visible: win.menuKey !== ""; acceptedButtons: Qt.AllButtons; onPressed: win.menuKey = "" }
+        DeskMenu {
+            z: 201
+            visible: win.menuKey !== ""
+            key: win.menuKey
+            canvas: win
+            x: Math.max(0, Math.min(win.menuAt.x, field.width - width))
+            y: Math.max(0, Math.min(win.menuAt.y, field.height - height))
+            onDone: win.menuKey = ""
         }
     }
 }

@@ -36,10 +36,6 @@ ColumnLayout {
         l.splice(i, 1); l.splice(j, 0, k); setKeys(l);
     }
 
-    // Usuarios de los servicios (solo miden mientras la columna existe)
-    Component.onCompleted: { SysStats.users++; Weather.users++; Printer.users++; }
-    Component.onDestruction: { SysStats.users--; Weather.users--; Printer.users--; }
-
     Repeater {
         model: col.keys
         delegate: Item {
@@ -152,6 +148,8 @@ ColumnLayout {
     Component {
         id: weatherC
         WCard {
+            Component.onCompleted: Weather.users++
+            Component.onDestruction: Weather.users--
             editing: col.editing
             clickable: !col.editing && col.showButtons
             onClicked: Shell.open("w-clima")
@@ -198,6 +196,8 @@ ColumnLayout {
     Component {
         id: printerC
         WCard {
+            Component.onCompleted: Printer.users++
+            Component.onDestruction: Printer.users--
             editing: col.editing
             title: "Impresora 3D"
             icon: "printer"
@@ -299,6 +299,8 @@ ColumnLayout {
     Component {
         id: systemC
         WCard {
+            Component.onCompleted: SysStats.users++
+            Component.onDestruction: SysStats.users--
             editing: col.editing
             spacing: 8
             title: "Sistema"
