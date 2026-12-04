@@ -323,7 +323,9 @@ ColumnLayout {
         }
         Repeater {
             model: Settings.get("deskWidgets", false) ? [["calendario", "Calendario"], ["proxima", "Próxima reunión"], ["zonas", "Zonas horarias"], ["clima", "Clima"], ["sistema", "Sistema"], ["agenda", "Agenda"], ["notas", "Notas"], ["pomodoro", "Pomodoro"], ["reproductor", "Reproductor"], ["galeria", "Galería"], ["red", "Red"],
-                ["calculadora", "Calculadora"], ["sudoku", "Sudoku"], ["rompecabezas", "Rompecabezas"], ["laberinto", "Laberinto"]] : []
+                ["calculadora", "Calculadora"], ["sudoku", "Sudoku"], ["rompecabezas", "Rompecabezas"], ["laberinto", "Laberinto"],
+                ["reloj", "Reloj"], ["monitor", "Monitor"], ["procesos", "Procesos"], ["volumen", "Volumen"], ["tareas", "Tareas"],
+                ["temporizador", "Temporizador"], ["2048", "2048"], ["memoria", "Memoria"]] : []
             SwRow {
                 id: dw
                 required property var modelData

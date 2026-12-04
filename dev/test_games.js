@@ -31,6 +31,23 @@ assert.strictEqual(G.slide(G.solvedTiles(4), 14, 4)[15], 15);
 assert.strictEqual(G.walk([2, 10, 8], 3, 0, 2), 2);
 assert.strictEqual(G.walk([0, 10, 8], 3, 0, 2), 0, "con pared no se pasa");
 
+// 2048
+assert.strictEqual(G.merge([2, 2, 2, 2]).line.join(), "4,4,0,0");
+assert.strictEqual(G.merge([4, 4, 8, 0]).line.join(), "8,8,0,0", "una ficha recién unida no vuelve a unirse");
+assert.strictEqual(G.merge([2, 0, 0, 2]).points, 4);
+const b = [2, 0, 0, 2,  0, 0, 0, 0,  0, 0, 0, 0,  2, 0, 0, 0];
+assert.strictEqual(G.shift(b, "der").board.slice(0, 4).join(), "0,0,0,4");
+assert.strictEqual(G.shift(b, "abajo").board[12], 4);
+assert(!G.shift(G.shift(b, "izq").board, "izq").moved);
+assert(G.stuck([2, 4, 2, 4,  4, 2, 4, 2,  2, 4, 2, 4,  4, 2, 4, 2]) && !G.stuck(G.start2048()));
+// memoria
+let m = { cards: [0, 1, 0, 1], open: [], found: [], tries: 0 };
+m = G.flip(G.flip(m, 0), 2);
+assert(m.found.join() === "0,2" && m.open.length === 0 && m.tries === 1);
+m = G.flip(G.flip(G.flip(m, 1), 1), 0);            // repetir o pulsar una ya hallada no cuenta
+assert(m.open.join() === "1" && m.tries === 1);
+assert.strictEqual(G.deck(8).slice().sort((x, y) => x - y).join(), "0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7");
+
 const run = keys => keys.split(" ").reduce(G.calc, G.calcStart()).shown;
 assert.strictEqual(run("1 2 + 3 ="), "15");
 assert.strictEqual(run("2 + 3 × 4 ="), "20");

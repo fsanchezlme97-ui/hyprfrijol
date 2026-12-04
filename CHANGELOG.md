@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.55.0] — 2026-12-04
+
+### Novedades
+- **Ocho widgets más:** Reloj grande, Monitor (CPU, memoria, GPU y red con gráficas), Procesos, Volumen, Tareas,
+  Temporizador y cronómetro, 2048 y Memoria.
+
 ## [0.54.1] — 2026-12-04
 
 ### Arreglos

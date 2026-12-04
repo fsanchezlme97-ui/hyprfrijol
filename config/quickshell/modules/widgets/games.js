@@ -124,6 +124,51 @@ function walk(m, w, from, to) {
     return to;
 }
 
+// ---------- 2048: 16 casillas (0 = vacía); dir: "izq" · "der" · "arriba" · "abajo" ----------
+// Junta una fila hacia su principio: cada ficha se une como mucho una vez por jugada
+function merge(line) {
+    const v = line.filter(x => x), out = [];
+    let points = 0;
+    for (let i = 0; i < v.length; i++) {
+        if (v[i] === v[i + 1]) { out.push(v[i] * 2); points += v[i] * 2; i++; }
+        else out.push(v[i]);
+    }
+    while (out.length < 4) out.push(0);
+    return { line: out, points: points };
+}
+function lineOf(dir, n) {
+    const idx = range(4).map(k => dir === "izq" || dir === "der" ? n * 4 + k : k * 4 + n);
+    return dir === "der" || dir === "abajo" ? idx.reverse() : idx;
+}
+function shift(board, dir) {
+    const out = board.slice();
+    let points = 0;
+    for (let n = 0; n < 4; n++) {
+        const idx = lineOf(dir, n), m = merge(idx.map(i => board[i]));
+        points += m.points;
+        idx.forEach((i, k) => out[i] = m.line[k]);
+    }
+    return { board: out, points: points, moved: out.some((v, i) => v !== board[i]) };
+}
+function spawn(board) {
+    const free = range(16).filter(i => !board[i]), out = board.slice();
+    if (free.length) out[free[Math.floor(Math.random() * free.length)]] = Math.random() < 0.9 ? 2 : 4;
+    return out;
+}
+function start2048() { return spawn(spawn(range(16).map(() => 0))); }
+function stuck(board) { return board.length === 16 && ["izq", "der", "arriba", "abajo"].every(d => !shift(board, d).moved); }
+
+// ---------- memoria: 8 parejas ----------
+function deck(pairs) { return shuffle(range(pairs).concat(range(pairs))); }
+// Pulsar la carta i. s = { cards, open: [índices boca arriba sin pareja], found: [índices], tries }
+function flip(s, i) {
+    if (s.found.includes(i) || s.open.includes(i) || s.open.length > 1) return s;
+    const open = s.open.concat([i]);
+    if (open.length < 2) return Object.assign({}, s, { open: open });
+    const same = s.cards[open[0]] === s.cards[open[1]];
+    return Object.assign({}, s, { open: same ? [] : open, found: same ? s.found.concat(open) : s.found, tries: s.tries + 1 });
+}
+
 // ---------- calculadora (como la de mano: opera en el orden en que se pulsa) ----------
 function calcStart() { return { shown: "0", acc: null, op: "", fresh: true }; }
 function calcRun(a, op, b) { return op === "+" ? a + b : op === "−" ? a - b : op === "×" ? a * b : b === 0 ? NaN : a / b; }
