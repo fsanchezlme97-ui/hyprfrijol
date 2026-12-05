@@ -1,5 +1,11 @@
 # Cambios de hyprQ
 
+## [0.57.3] — 2026-12-05
+
+### Arreglos
+- Con el fondo animado, una pantalla que vuelve cuando no quedaba ningún reproductor ya no depende del aviso de
+  Hyprland: se busca cada 3 s, como antes.
+
 ## [0.57.2] — 2026-12-05
 
 ### Rendimiento

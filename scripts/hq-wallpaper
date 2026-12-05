@@ -416,7 +416,8 @@ case "${1:-next}" in
                for p in $PIDS; do kill -0 "$p" 2>/dev/null || { gone=1; break 2; }; done
                [ "$T" != '*' ] || continue
                mon_mark; n=$((n + 1))
-               [ "$MARK" != "$seen" ] || [ "$n" -ge 20 ] || continue
+               # (sin reproductor, la pantalla está negra hasta que vuelva la suya: ahí sí se pregunta cada vuelta)
+               [ -z "$PIDS" ] || [ "$MARK" != "$seen" ] || [ "$n" -ge 20 ] || continue
                seen="$MARK"; n=0
                [ "$(outs)" = "$SIG" ] || break                     # cambiaron las pantallas: repartir de nuevo
              done

@@ -70,7 +70,9 @@ PSS del shell en sesión anidada, una pantalla, 0.57.1 (±5 MB entre medidas). Q
 | `//@ pragma DropExpensiveFonts` | igual | descartado |
 | Quitar un módulo o un elemento de la barra | igual | el gasto es compartido: de uno en uno no se nota |
 | Sin `warm` en Spotlight y centro de control | −32 tras usarlos | cambia lo que tarda en reabrirse |
-| Decodificar el vídeo del bloqueo con Vulkan | — | el shell se cayó una vez al bloquear |
+| Cargar las vistas diferidas por URL (quitado el bloque `LazyView`) | −16 a −23 | 11 son la precarga; el resto, ruido |
+| Pantalla bloqueada con vídeo (copia a la altura de pantalla) | 350 MB | 17 % de CPU los 2 min que se mueve; luego 1 % |
+| Decodificar el vídeo del bloqueo con Vulkan | — | descartado: sin ventaja clara, +VRAM y el shell se cayó una vez al bloquear |
 
 ## Módulos
 Un módulo = carpeta `config/quickshell/modules/<nombre>/` con su `.qml` principal (normalmente un `Overlay`
