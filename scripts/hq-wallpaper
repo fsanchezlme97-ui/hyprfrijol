@@ -260,6 +260,9 @@ motion_cfg() {
 
 # ── Reproductores por pantalla ──
 outs() { hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null | sort | tr '\n' ' ' || true; }
+# Marca que Hyprland cambia al conectar o quitar una pantalla (config/hypr/hq/look.lua), leída sin lanzar procesos
+# (deja MARK): el vigilante solo pregunta por las pantallas (outs) cuando cambia
+mon_mark() { MARK=""; read -r MARK 2>/dev/null < "${XDG_RUNTIME_DIR:-/tmp}/hq-monitors-${HYPRLAND_INSTANCE_SIGNATURE:-}" || true; }
 # Pantallas del reproductor global: '*' si ninguna tiene fondo propio; si no, las demás (vacío: todas lo tienen).
 # HQ_ALSO: una pantalla que está dejando de tener fondo propio (vuelve al global antes de quitarle el suyo).
 targets() {
@@ -369,6 +372,7 @@ case "${1:-next}" in
   # Con OUT (6.º argumento) es el vídeo propio de esa pantalla; sin él, el global: en todas ('*') o, si alguna tiene
   # fondo propio, un mpvpaper en cada una de las demás (se relanza si se conectan o quitan pantallas).
   _motion) F="$2"; FPS="$3"; SOCK="${4:-}"; PLAY="${5:-$2}"; OUT="${6:-}"; MK="${OUT:+-$OUT}"; fails=0; first=1
+           exec 7<> <(:)                                           # para esperar con «read», sin un «sleep» por vuelta
            while :; do
              [ "$first" = 1 ] || sleep 2
              first=0
@@ -380,12 +384,16 @@ case "${1:-next}" in
              # (por su socket: con el monitor apagándose y encendiéndose, hyprctl llegaba a tardar más de 3 s y el
              # vigilante se iba dejando el escritorio en negro)
              [ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket.sock" ] || { mlog "sesión cerrada"; exit 0; }
+             mon_mark; seen="$MARK"                                # antes de mirar: un cambio durante el arranque no se pierde
              SIG="$(outs)"
              if [ -n "$OUT" ]; then T="$OUT"; [[ " $SIG " == *" $OUT "* ]] || { sleep 3; continue; }   # desconectada: espera
              else T="$(targets)"; fi
              PIDS=""; s="$SOCK"; read -ra TA <<< "$T"   # (sin expandir el '*' a nombres de archivo)
+             # La copia ya está a la altura de la pantalla: casi no hay que escalar, y «fast» ahorra unos 80 MB de
+             # memoria de vídeo sin diferencia visible (un original más grande sí necesita el escalado bueno)
+             light=""; [[ "$PLAY" != "$SCALED"/* ]] || light=" profile=fast"
              for o in "${TA[@]}"; do
-               setsid mpvpaper -o "no-audio loop panscan=1.0 $(hwdec) vf=fps=$FPS${s:+ input-ipc-server=$s}" "$o" "$PLAY" >/dev/null 2>&1 &
+               setsid mpvpaper -o "no-audio loop panscan=1.0 $(hwdec) vf=fps=$FPS$light${s:+ input-ipc-server=$s}" "$o" "$PLAY" >/dev/null 2>&1 7>&- &
                PIDS+="$! "; s=""
              done
              PIDS="${PIDS% }"; trap 'kill $PIDS 2>/dev/null; kill -CONT $PIDS 2>/dev/null; exit 0' TERM
@@ -399,11 +407,18 @@ case "${1:-next}" in
              # Sin reproductor (ninguna pantalla le toca: la suya se desconectó) no hay nada que parar; con set -e, el
              # kill sin pids cerraba el vigilante y, al volver la pantalla, el escritorio se quedaba sin fondo
              [ -n "$PIDS" ] && [ -e "$MSTATE/paused" ] && kill -STOP $PIDS 2>/dev/null || true
-             gone=0
-             while sleep 3; do
-               [ "$(cat "$MSTATE/motion$MK.pid" 2>/dev/null)" = "$PIDS" ] || { mlog "lo cerró hq-wallpaper"; exit 0; }   # otro fondo, sin movimiento
+             gone=0; n=0
+             # Cada 3 s y sin lanzar procesos. Las pantallas solo se preguntan si cambia la marca o, por si Hyprland aún
+             # no la escribe (config sin recargar), una vez por minuto
+             while read -rt 3 -u 7 _ || true; do
+               cur=""; read -r cur 2>/dev/null < "$MSTATE/motion$MK.pid" || true
+               [ "$cur" = "$PIDS" ] || { mlog "lo cerró hq-wallpaper"; exit 0; }   # otro fondo, sin movimiento
                for p in $PIDS; do kill -0 "$p" 2>/dev/null || { gone=1; break 2; }; done
-               [ "$T" != '*' ] && [ "$(outs)" != "$SIG" ] && break   # cambiaron las pantallas: repartir de nuevo
+               [ "$T" != '*' ] || continue
+               mon_mark; n=$((n + 1))
+               [ "$MARK" != "$seen" ] || [ "$n" -ge 20 ] || continue
+               seen="$MARK"; n=0
+               [ "$(outs)" = "$SIG" ] || break                     # cambiaron las pantallas: repartir de nuevo
              done
              for p in $PIDS; do { kill "$p"; kill -CONT "$p"; } 2>/dev/null || true; done
              # Se cerró porque su pantalla se fue (el monitor se apaga y se desconecta): no es un fallo

@@ -1,5 +1,14 @@
 # Cambios de hyprQ
 
+## [0.57.2] — 2026-12-05
+
+### Rendimiento
+- **El vigilante del fondo animado ya no lanza procesos en reposo** (pasaba de 120 por minuto a 5): Hyprland le avisa
+  cuando se conecta o se quita una pantalla.
+- **El fondo animado ocupa unos 80 MB menos de memoria de vídeo** cuando reproduce la copia a la medida de la
+  pantalla (perfil `fast` de mpv).
+- `dev/perf.sh` mide también el PSS, y `dev/DESARROLLO.md` apunta lo ya probado.
+
 ## [0.57.1] — 2026-12-04
 
 ### Arreglos

@@ -57,6 +57,21 @@ La sesión anidada no tiene tus ventanas ni tus pantallas: para ver qué gasta e
 Con el shell en reposo no debería haber nada que se repita cada segundo: un `onRead` por línea de un proceso que
 escribe mucho o un enlace a `Time.now` en una vista cerrada pero cargada son los culpables típicos.
 
+### Ya probado (no repetir sin un motivo nuevo)
+PSS del shell en sesión anidada, una pantalla, 0.57.1 (±5 MB entre medidas). Quickshell vacío: 60 MB.
+
+| Prueba | PSS | Veredicto |
+|---|---|---|
+| Reposo | 165 MB | referencia (217 MB tras abrir todas las vistas y esperar a que se descarguen) |
+| `QSG_RHI_BACKEND=vulkan` | 140 MB | pendiente: lo heredan las apps lanzadas y, sin controlador, no pinta nada ni se cae |
+| `MALLOC_ARENA_MAX=2` y umbrales de glibc | −5 a −10 | dentro o al borde del ruido |
+| `QSG_RENDER_LOOP=basic`, `mesa_glthread=false`, sin tema Qt de KDE | igual | descartado |
+| `QV4_FORCE_INTERPRETER=1` | sin medida válida | |
+| `//@ pragma DropExpensiveFonts` | igual | descartado |
+| Quitar un módulo o un elemento de la barra | igual | el gasto es compartido: de uno en uno no se nota |
+| Sin `warm` en Spotlight y centro de control | −32 tras usarlos | cambia lo que tarda en reabrirse |
+| Decodificar el vídeo del bloqueo con Vulkan | — | el shell se cayó una vez al bloquear |
+
 ## Módulos
 Un módulo = carpeta `config/quickshell/modules/<nombre>/` con su `.qml` principal (normalmente un `Overlay`
 con `view: "<vista>"`) y sus piezas. Se registra en `modules/Modules.qml`.

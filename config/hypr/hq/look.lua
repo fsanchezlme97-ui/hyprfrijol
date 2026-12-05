@@ -109,3 +109,17 @@ end
 cursorPorGpu()
 hl.on("monitor.added", cursorPorGpu)
 hl.on("monitor.removed", cursorPorGpu)
+
+-- Marca para el vigilante del fondo animado (scripts/hq-wallpaper): cambia al conectar o quitar una pantalla, así no
+-- tiene que preguntar por ellas cada pocos segundos
+local cambios = 0
+local function marcaPantallas()
+    local rt, sig = os.getenv("XDG_RUNTIME_DIR"), os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+    local f = rt and sig and io.open(rt .. "/hq-monitors-" .. sig, "w")
+    if not f then return end
+    cambios = cambios + 1
+    f:write(os.time(), " ", cambios, "\n")
+    f:close()
+end
+hl.on("monitor.added", marcaPantallas)
+hl.on("monitor.removed", marcaPantallas)

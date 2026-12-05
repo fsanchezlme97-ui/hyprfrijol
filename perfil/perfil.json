@@ -140,11 +140,11 @@
   "storage",
   "video"
  ],
- "hyprq": "v0.57.0",
+ "hyprq": "v0.57.1",
  "ollama": [
   "gemma4:e4b"
  ],
- "saved": "2026-12-04 11:38",
+ "saved": "2026-12-05 13:24",
  "services": [
   "ufw",
   "cups.socket",
@@ -233,10 +233,10 @@
   "clipExpireDays": 0,
   "colorMode": "elegir",
   "deskIconSize": "pequeno",
-  "deskIcons": "todos",
-  "deskIconsSide": "derecha",
+  "deskIcons": "no",
+  "deskIconsSide": "izquierda",
   "deskSort": "tipo",
-  "deskWidgets": true,
+  "deskWidgets": false,
   "deskWidgetsList": [],
   "deskWidgetsPos": "sup-der",
   "dictationEngine": "hibrido",
@@ -253,7 +253,7 @@
    "com.t3tools.T3Code"
   ],
   "dockBehavior": "esquivar",
-  "dockInTiling": true,
+  "dockInTiling": false,
   "dockOnTop": false,
   "dockPos": "izquierda",
   "estilo": "math",
@@ -315,7 +315,7 @@
   "numlock": true,
   "osdOffset": 4,
   "osdPos": "arriba",
-  "palette": "oxocarbon",
+  "palette": "neocarbon",
   "pip": true,
   "pipAuto": false,
   "pipCorner": "sup-der",
@@ -376,7 +376,7 @@
   "windowMode": "mosaico",
   "workspaceAnim": "auto",
   "wsBarNames": false,
-  "wsNumerals": "japonesa",
+  "wsNumerals": "puntos",
   "wsShowAll": true
  },
  "userServices": [

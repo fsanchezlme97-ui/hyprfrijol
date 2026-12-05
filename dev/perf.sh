@@ -9,7 +9,8 @@
 #                             (anónima) tras cada vuelta; si sigue subiendo después de la primera, algo no se libera
 #
 # Imprime CPU del hilo principal de Quickshell (JS/QML), de los hilos de render, de los procesos que lanza, y la
-# memoria (RSS). Sirve para comparar antes y después de un cambio: la sesión anidada no recibe tu teclado ni tu ratón.
+# memoria (RSS y PSS, que reparte lo compartido; debajo, el PSS de cada programa de la sesión de más de 3 MB).
+# Sirve para comparar antes y después de un cambio: la sesión anidada no recibe tu teclado ni tu ratón.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 T=20; VIEW=""; CYC=0
@@ -47,6 +48,15 @@ measure() {
   printf '  %-10s principal %5s %%  render %5s %%  otros hilos %5s %%  procesos lanzados %5s %%   RSS %s MB\n' "\$1" \
     "\$(pc \$((m1-m0)))" "\$(pc \$((r1-r0)))" "\$(pc \$((o1-o0)))" "\$(pc \$((h1-h0)))" "\$((\$(awk '/VmRSS/{print \$2}' /proc/\$q/status) / 1024))"
 }
+pss() { awk '/^Pss:/{p=\$2} /^Pss_Anon:/{a=\$2} END{printf "%d %d", p/1024, a/1024}' /proc/\$1/smaps_rollup 2>/dev/null; }
+others() {   # todo lo que corre en la sesión de prueba, sin Hyprland: PSS en MB por programa
+  local p k
+  for p in \$(pgrep -u "\$(id -u)"); do
+    { tr '\0' '\n' < /proc/\$p/environ; } 2>/dev/null | grep -qx "HYPRLAND_INSTANCE_SIGNATURE=\$HYPRLAND_INSTANCE_SIGNATURE" || continue
+    k=\$(awk '/^Pss:/{print \$2}' /proc/\$p/smaps_rollup 2>/dev/null); [ -n "\$k" ] || continue
+    [ "\$k" -gt 3000 ] && echo "      \$((k/1024)) MB  \$(tr '\0' ' ' < /proc/\$p/cmdline | cut -c1-90)"
+  done | sort -rn
+}
 anon() { echo \$((\$(awk '/RssAnon/{print \$2}' /proc/\$q/status) / 1024)); }
 if [ "$CYC" -gt 0 ]; then
   Q="\${QS:-qs -p $ROOT/config/quickshell}"
@@ -60,6 +70,8 @@ if [ "$CYC" -gt 0 ]; then
   exit 0
 fi
 measure reposo
+read -r P A < <(pss \$q); echo "  qs PSS \$P MB · PSS anónima \$A MB · hilos \$(ls /proc/\$q/task | wc -l)"
+others
 if [ -n "$VIEW" ]; then \$QS ipc call shell open "$VIEW"; sleep 3; measure "$VIEW"; fi
 EOF
 chmod +x "$TMP/probe.sh"
